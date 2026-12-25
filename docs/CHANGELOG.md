@@ -6,6 +6,10 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Added
 
+- The cross-checks: same device, audio-video sync, audio follows the picture and whole setups in
+  the combined snapshot's `links` (`crates/icecaps-rules`), and `icecaps_can_play`; scenario
+  fixtures captured from icesuite-lab's living room, desk and Deck.
+
 - The bundle: `libicecaps.so.1` carrying AudioCaps 1.1.3, DisplayCaps 1.0.0 and InputCaps 1.0.0's C
   APIs unchanged, `include/icecaps.h`, `icecaps_probe` and the combined snapshot
   (`icecaps-snapshot-v1`), the `icecaps` CLI, and examples in C, C++, Python and .NET.

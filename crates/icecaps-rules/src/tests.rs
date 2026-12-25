@@ -601,3 +601,28 @@ fn every_link_has_the_envelope() {
         );
     }
 }
+
+#[test]
+fn an_ir_receiver_leaves_a_desk_a_desk() {
+    // The av guest's case: a monitor with an HDMI block, keyboards and mice, and the rc-loopback
+    // receiver that InputCaps lists as a remote.
+    let mut mon = dc("card0-Virtual-1", "virtual", Some("LNX-1000"), (1920, 1080));
+    mon["sink"]["link"] = kv(json!({ "max_tmds_character_rate_khz": 340000 }));
+    let d = display(vec![mon]);
+    let i = input(&["keyboard", "mouse", "remote"], None);
+    let s = setup_of(None, Some(&d), Some(&i));
+    assert_eq!(
+        (s["result"]["name"].as_str(), s["confidence"].as_str()),
+        (Some("desk"), Some("likely"))
+    );
+}
+
+#[test]
+fn a_living_room_with_a_keyboard_and_a_pad_is_a_living_room() {
+    let mut tv = dc("card0-Virtual-1", "virtual", Some("LNX-1003"), (3840, 2160));
+    tv["sink"]["link"] = kv(json!({ "max_tmds_character_rate_khz": 600000 }));
+    let d = display(vec![tv]);
+    let i = input(&["keyboard", "mouse", "remote", "gamepad"], None);
+    let s = setup_of(None, Some(&d), Some(&i));
+    assert_eq!(s["result"]["name"], "living_room");
+}

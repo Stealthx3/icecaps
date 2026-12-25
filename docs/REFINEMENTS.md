@@ -11,3 +11,14 @@ during P3 (coordinator, 25 Dec): its rules work with what the libraries report t
 | 3 | AudioCaps | Report a virtual node's target endpoint (where `node:game_output` and similar end up) | *Audio follows the picture* needs the hardware the default sink feeds | `unknown` when the default sink is a virtual node |
 | 4 | all three | One field name and form for an HDMI CEC physical address (AudioCaps: `link.physical_address` as a number; InputCaps: `remotes.cec.*.physical_address`) | The same-device check joins on it across libraries | IceCaps reads each library's own form (`icecaps-rules/src/paths.rs`) |
 | 5 | AudioCaps, DisplayCaps | Run IceCaps' parity set in CI from a pinned commit | Drift in the EDID parser copies fails the library's own build | Requested 25 Dec; AudioCaps queued, DisplayCaps after R1 |
+| 6 | DisplayCaps | The EDID's physical size (or a handheld hint) | Through a VM every connector is `virtual`, so a handheld's panel can only be told by its 1280x800 mode; the Deck setup is `likely` there | The setup table counts eDP/LVDS/DSI or class `internal` as extra evidence |
+
+## For icesuite-lab (labkit)
+
+Found while capturing P3's scenarios on `lab-icesuite-lab-av` (coordinator's option (b), 25 Dec).
+
+| # | Gap | What IceCaps did meanwhile |
+| --- | --- | --- |
+| L1 | No labkit command to run a command in, or copy files to and from, the av guest (`hw av exec`, `hw av put`, `hw av get`); its ssh helper is internal | Used the ssh endpoint `hw av status` prints (127.0.0.1:22222, the lab user) for the three capture binaries, their runs and the captures, under the device lock |
+| L2 | No way to hold a scenario's devices still for a capture: `hw play` runs its timeline straight through, and `hw attach` doesn't take the stock USB devices (the desk's keyboard and mouse) | Played each scenario at `--speed 0.1` and captured in the window before its first change |
+| L3 | The av guest has no sound server tools (`pw-dump`, `pactl` not installed), so the libraries read no default sink there | *Audio follows the picture* is `unknown` in all three scenario captures; the unit cases and the real htpc and workstation captures cover it |

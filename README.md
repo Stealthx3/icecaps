@@ -6,7 +6,7 @@ three: one shared library, one header and one command, plus the answers no singl
 because they need two of them at once (which display, audio sink and CEC remote are the same TV; the
 lip-sync offset to start from; whether sound follows the picture; which setup this is).
 
-**Status:** in development (P2, the bundle, built; cross-checks next). Not released.
+**Status:** in development (P3, the cross-checks, built; packaging next). Not released.
 
 ## What's here today
 
@@ -16,6 +16,10 @@ lip-sync offset to start from; whether sound follows the picture; which setup th
   against one library moves to IceCaps by changing only what it links.
 - The `icecaps` command (`crates/icecaps-cli`): `icecaps probe`, `icecaps replay DIR`,
   `icecaps --version`.
+- The cross-checks, in the combined snapshot's `links` (`crates/icecaps-rules`): which display,
+  HDMI audio sink and CEC device are the same box; the lip-sync delay to start from (known,
+  estimated or unknown); whether sound follows the picture; which setup this is (Deck handheld or
+  docked, desk, living room). `icecaps_can_play` answers for a film's picture and sound together.
 - Examples in C, C++, Python and .NET (`examples/`).
 - `parity/`: the shared EDID parity vectors that AudioCaps and DisplayCaps must read identically,
   with expected answers ([parity/README.md](parity/README.md)), and the runner
@@ -32,8 +36,6 @@ icecaps_context_free(ctx);
 
 ## Coming (see [docs/PLAN.md](docs/PLAN.md))
 
-- Cross-checks: same device, audio-video sync, audio follows the picture, whole setups and
-  `icecaps_can_play` (P3), filling the snapshot's `links`.
 - Packaging for Flatpak and Snap (P4).
 
 ## Building and testing

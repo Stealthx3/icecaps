@@ -59,13 +59,13 @@ session. IceCaps' part is the vectors it must pass.
 
 ## P3 Cross-checks
 
-- [ ] 3.1 Same device: DisplayCaps' EDID identity and AudioCaps' sink key (*matched*), InputCaps' CEC devices by physical address
-- [ ] 3.2 Audio-video sync: the EDID's HDMI latency fields plus each hop; *known*, *estimated* or *unknown*
-- [ ] 3.3 Audio follows the picture: display output against the default audio endpoint
-- [ ] 3.4 Whole setups: Deck handheld, Deck docked, living room, desk, as fixed rules with their evidence
-- [ ] 3.5 `icecaps_can_play`: `ac_can_play` and DisplayCaps' `can_show` together, with both reasons
-- [ ] 3.6 Cross-check fixtures from icesuite-lab's scenarios; each check has a case whose answer must be *unknown* (guest slots agreed with the sessions using them)
-- [ ] 3.7 Gate: against icesuite-lab's standard scenarios (living room, Deck, desk) each cross-check gives the expected answer, and *unknown* where a profile lacks the data
+- [x] 3.1 Same device: DisplayCaps' EDID identity and AudioCaps' sink key (*matched*), InputCaps' CEC devices by physical address
+- [x] 3.2 Audio-video sync: the EDID's HDMI latency fields plus each hop; *known*, *estimated* or *unknown*
+- [x] 3.3 Audio follows the picture: display output against the default audio endpoint
+- [x] 3.4 Whole setups: Deck handheld, Deck docked, living room, desk, as fixed rules with their evidence
+- [x] 3.5 `icecaps_can_play`: `ac_can_play` and DisplayCaps' `can_show` together, with both reasons
+- [x] 3.6 Cross-check fixtures from icesuite-lab's scenarios; each check has a case whose answer must be *unknown* (captured on the shared av guest under labkit's lock, coordinator's option (b))
+- [ ] 3.7 Gate (evidence in `docs/gates/P3.md`; the gate is the owner's): against icesuite-lab's standard scenarios (living room, Deck, desk) each cross-check gives the expected answer, and *unknown* where a profile lacks the data
 
 ## P4 1.0
 

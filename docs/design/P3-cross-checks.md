@@ -103,10 +103,10 @@ there, `likely` when the core pieces are (marked in the table), otherwise no set
 | --- | --- |
 | `deck_handheld` | **an internal panel (eDP) connected at 1280×800**, **a gamepad** (Steam's virtual pad or the Deck's own controls), built-in analog speakers |
 | `deck_docked` | **an internal panel at 1280×800 that is not the only connected display**, **a gamepad** |
-| `living_room` | **an external HDMI display with a CTA block**, **a gamepad or a remote** (IR or CEC), HDMI audio to it or a receiver |
-| `desk` | **an external display**, **a keyboard and a mouse**, no remote |
+| `desk` | **an external display**, **a keyboard and a mouse**, **no gamepad**, no remote (IR receiver or CEC) |
+| `living_room` | **an HDMI display** (an HDMI connector, or a TMDS limit where the connector type doesn't say), **a gamepad or a remote** (IR or CEC), a remote, HDMI audio linked to a display |
 
-The first matching setup in table order wins; each names its evidence. Apps treat it as a default
+The first matching setup in table order wins; each names its evidence. Desk comes before living room since the scenario captures (25 Dec): an IR receiver alone, which a machine may have without a remote in use, must not turn a desk into a living room. Apps treat it as a default
 the user can change (plan, risks).
 
 ### 3.5 Picture and sound together (`icecaps_can_play`)
@@ -132,10 +132,13 @@ two libraries decide, IceCaps only joins them.
 
 - **Unit cases** (`icecaps-rules`): per check, hand-made JSON for every row of its table, each check
   with at least one `unknown` case (plan, Testing).
-- **Real hardware, composed** (`tests/fixtures/workstation`): AudioCaps' and DisplayCaps' committed
-  `workstation` captures are the same machine (same connectors, same monitors), so together they
-  give real `matched` same-device links (two DP monitors with audio). Symlinked from the pinned
-  checkouts, not copied.
+- **Real hardware** (`tests/scenarios/htpc`, `workstation`): AudioCaps' committed `htpc` capture
+  (a TV on HDMI with its audio sink) is read by both AudioCaps and DisplayCaps, since both read the
+  same sysfs DRM tree: one machine at one moment, giving a real `matched` same-device link.
+  AudioCaps' and DisplayCaps' committed `workstation` captures are the same machine too, but its
+  HDMI/DP audio shows no sink, so it gives no pair; it is kept as the real `elsewhere` case
+  (an analog default sink). Corrected 25 Dec: the first edition expected matched DP monitors on the
+  workstation. Both come from the pinned checkouts, not copied.
 - **The scenarios** (the gate): `living-room`, `deck` and `desk` from icesuite-lab, each captured
   with the three libraries' own `capture` commands (pinned versions, redacted) **in one guest at one
   moment**, so connector names and identities agree, while the scenario's devices are present.

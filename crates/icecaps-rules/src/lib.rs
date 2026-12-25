@@ -588,6 +588,18 @@ fn setup(p: &Parts, pairs: &[Pair]) -> Value {
             )],
         ),
         (
+            "desk",
+            vec![
+                (
+                    f.displays >= 1 && f.internal.is_none() && f.panel_800p.is_none(),
+                    "an external display".into(),
+                ),
+                (f.keyboard && f.mouse, "a keyboard and a mouse".into()),
+                (!f.gamepad, "no gamepad".into()),
+            ],
+            vec![(!f.remote, "no remote (an IR receiver or CEC remote)".into())],
+        ),
+        (
             "living_room",
             vec![
                 (
@@ -603,18 +615,6 @@ fn setup(p: &Parts, pairs: &[Pair]) -> Value {
                 (f.remote, "a remote".into()),
                 (f.hdmi_audio_linked, "HDMI audio linked to a display".into()),
             ],
-        ),
-        (
-            "desk",
-            vec![
-                (
-                    f.displays >= 1 && f.internal.is_none() && f.panel_800p.is_none(),
-                    "an external display".into(),
-                ),
-                (f.keyboard && f.mouse, "a keyboard and a mouse".into()),
-                (!f.remote, "no remote".into()),
-            ],
-            vec![(!f.gamepad, "no gamepad".into())],
         ),
     ];
     for (name, core, extra) in rows {

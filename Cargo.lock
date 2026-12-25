@@ -570,6 +570,7 @@ version = "0.1.0"
 dependencies = [
  "audiocaps-ffi",
  "displaycaps-ffi",
+ "icecaps-rules",
  "inputcaps-ffi",
  "serde_json",
 ]
@@ -584,6 +585,13 @@ dependencies = [
  "displaycaps-model",
  "displaycaps-parse",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "icecaps-rules"
+version = "0.1.0"
+dependencies = [
  "serde_json",
 ]
 

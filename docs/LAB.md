@@ -29,3 +29,13 @@ and the toolchain `rust-toolchain.toml` pins. Idempotent.
 `tools/parity/export-sources.sh` runs on the host, because the sibling checkouts are there: it only
 runs `git show` in them to copy the pinned source files into `build/parity-src/`, which the guest
 receives with the working tree.
+
+## The shared av guest (P3's scenario captures)
+- icesuite-lab's `lab-icesuite-lab-av` (a plain QEMU process, not a libvirt guest) is the only guest
+  with the scenarios' audio devices. IceCaps uses it only through `icesuite lab matrix --only
+  scenario-captures` (`lab-matrix.json`), so labkit holds its `av` device lock for the whole run, and
+  only through labkit's commands plus the libraries' capture commands (`scripts/capture-scenarios.sh`).
+  Nothing is installed there; a guest the script starts is shut down at the end. It counts toward
+  the 3-guest cap while it runs: count first.
+- Then `icesuite lab put build/captures /home/lab/src/build` and
+  `icesuite lab run 'bash scripts/import-scenarios.sh'` make `tests/fixtures/scenarios/`.
