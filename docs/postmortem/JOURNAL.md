@@ -1,0 +1,2 @@
+# Journal
+- 2026-12-25 · claude-code · S1 · did: repository created locally (plan, decisions, standards, devkit pin, licence); P0 design: 14 vectors from AudioCaps v1.1.3, DisplayCaps v1.0.0 and icesuite-lab only, model names as placeholders, expected answers from an independent reference decoder, runner over both libraries' parsers · issues: the lab was at the 3-guest cap at first · corrections: none
