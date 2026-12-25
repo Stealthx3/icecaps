@@ -19,7 +19,11 @@
   "lab": {
     "env": "lab.env",
     "roles": [
-      "main"
+      "main",
+      "snap"
+    ],
+    "extraEnvs": [
+      "lab.snap.env"
     ]
   },
   "progress": {

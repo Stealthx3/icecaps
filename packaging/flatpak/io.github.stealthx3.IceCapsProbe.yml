@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Adapted from DisplayCaps v1.0.0 packaging/flatpak/io.github.stealthx3.DisplayCapsProbe.yml.
+# Test app for IceCaps' sandbox gate: the `icecaps` CLI and libicecaps.so.1 in the freedesktop
+# runtime, with the union of the three libraries' minimum finish-args. Lab only, not published
+# (the ID follows the libraries' probe apps; a published ID would be the owner's).
+#
+# The gate builds without flatpak-builder (prebuilt binary, `flatpak build-init/finish/export`);
+# this manifest is the equivalent for flatpak-builder users.
+app-id: io.github.stealthx3.IceCapsProbe
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: icecaps
+finish-args:
+  - --socket=wayland
+  - --device=dri
+  - --socket=pulseaudio
+  - --device=input
+modules:
+  - name: icecaps
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 icecaps /app/bin/icecaps
+      - install -Dm755 libicecaps.so.1 /app/lib/libicecaps.so.1
+      - install -Dm644 icecaps.h /app/include/icecaps.h
+      - install -Dm644 audiocaps.h /app/include/audiocaps.h
+      - install -Dm644 displaycaps.h /app/include/displaycaps.h
+      - install -Dm644 inputcaps.h /app/include/inputcaps.h
+    sources:
+      - type: file
+        path: ../../target/portable/icecaps
+      - type: file
+        path: ../../target/portable/libicecaps.so.1
+      - type: file
+        path: ../../include/icecaps.h
+      - type: file
+        path: ../../include/audiocaps.h
+      - type: file
+        path: ../../include/displaycaps.h
+      - type: file
+        path: ../../include/inputcaps.h

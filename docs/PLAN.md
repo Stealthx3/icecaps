@@ -69,10 +69,11 @@ session. IceCaps' part is the vectors it must pass.
 
 ## P4 1.0
 
-- [ ] 4.1 Packaging for Flatpak and Snap
-- [ ] 4.2 The consumer guide
+- [x] 4.1 Packaging for Flatpak and Snap (templates, portable build, sandbox gate PASS: `packaging/README.md`)
+- [x] 4.2 The consumer guide (`docs/consumers.md`); the 1.0 readiness page (`docs/RELEASE-1.0.md`)
+- [x] 4.2b The Kotlin binding's shape for IceBreaker 2.0, agreed with the coordinating session; icesuite-desktop lands it in its 1.1
 - [ ] 4.3 Release through icesuite-release — the owner's
-- [ ] 4.4 Gate: IceFin Player 2.0's branch links IceCaps in place of AudioCaps and its tests still pass
+- [ ] 4.4 Gate: IceFin Player 2.0's branch links IceCaps in place of AudioCaps and its tests still pass — IceFin Player's session, when its readiness rules allow building IceCaps in
 
 ## Testing (all phases)
 

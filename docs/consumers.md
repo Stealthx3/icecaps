@@ -1,0 +1,122 @@
+# Using IceCaps from your application
+
+IceCaps is AudioCaps, DisplayCaps and InputCaps in one library, plus the answers that need two of
+them at once. This guide is about wiring it up. The libraries' own guides (their
+`docs/consumers.md`) stay the reference for what each part reports; everything they say holds for
+the same calls through IceCaps.
+
+| You ship | Where it comes from |
+| --- | --- |
+| `libicecaps.so.1` | `scripts/build-portable.sh` (glibc 2.34 or newer; runs in the freedesktop 24.08 runtime and core24) |
+| `icecaps.h`, `audiocaps.h`, `displaycaps.h`, `inputcaps.h` | `include/` (the three library headers are the libraries' own, unchanged) |
+| The `icecaps` command (optional) | `target/portable/icecaps` |
+| Permissions | `packaging/flatpak/finish-args.yml`, `packaging/snap/snapcraft.yaml` |
+
+Inside: AudioCaps 1.1.3, DisplayCaps 1.0.0, InputCaps 1.0.0 (`icecaps --version`; the combined
+snapshot's `libraries`). Licence: LGPL-2.1-or-later; InputCaps' code under its own MIT OR
+Apache-2.0 terms (NOTICE).
+
+## Moving from a single library
+
+Link `libicecaps.so.1` instead of `libaudiocaps.so.1` (or the other two) and include `icecaps.h`
+(or keep including the library's own header, shipped beside it). Nothing else changes: the `ac_*`,
+`dc_*` and `inc_*` calls are the libraries' own code, and the gate checks that each library's own
+examples print byte-identical output through IceCaps.
+
+- C and C++: `-licecaps` instead of `-laudiocaps`.
+- Python (ctypes): load `libicecaps.so.1` where you loaded `libaudiocaps.so.1`.
+- .NET: `DllImport("icecaps")`, or map the old name to `libicecaps.so` (`<dllmap>` on Mono).
+- Kotlin (JNA): icesuite-desktop's binding, extended to `icecaps.h` in its 1.1 (package
+  `io.github.stealthx3.icesuite.caps`: `IceCaps.live()` / `IceCaps.fixture(dir)`, `probe()` returning
+  an `IceCapsSnapshot` with `linksJson()`, the parts' JSON, `canPlay()`; results as JSON text). It
+  lives in icesuite-desktop's repository so every app shares it.
+
+Use one library's context or IceCaps' context, not both for the same thing: each context has its
+own probe thread and generations.
+
+## The model
+
+```c
+#include "icecaps.h"
+
+icecaps_context  *ctx  = icecaps_context_new();             /* or icecaps_context_new_fixture(dir) */
+icecaps_snapshot *snap = icecaps_probe(ctx, NULL, NULL);     /* everything, default options */
+if (!snap) { fprintf(stderr, "%s\n", icecaps_last_error()); /* "audiocaps: …" names the library */ }
+
+const ac_snapshot  *audio   = icecaps_audio(snap);    /* AudioCaps' own snapshot, as is (NULL if left out) */
+const dc_snapshot  *display = icecaps_display(snap);
+const inc_snapshot *input   = icecaps_input(snap);
+size_t n = ac_snapshot_endpoint_count(audio);         /* the libraries' calls, unchanged */
+
+char *links = icecaps_links_json(snap);               /* what the bundle adds */
+icecaps_string_free(links);
+icecaps_snapshot_free(snap);                          /* frees the three parts too */
+icecaps_context_free(ctx);
+```
+
+- The parts are borrowed until `icecaps_snapshot_free`; `ac_snapshot_clone` (and the others) keep
+  one longer.
+- Strings: `char *` is yours (free `icecaps_*` strings with `icecaps_string_free`, a library's with
+  that library's `*_string_free`); `const char *` is borrowed.
+- Snapshots are immutable; the bundle's generation counts its successful probes, and each part keeps
+  its library's own.
+
+## Scope and options
+
+One object each, with a section per library, passed to that library unchanged:
+
+```json
+{ "audio": { "endpoint_classes": ["hardware"] }, "display": null, "input": false }
+```
+
+A missing or `null` section means that library's default (everything, or its default options);
+`false` leaves the library out of this probe (its part is NULL). `icecaps_probe(ctx, NULL, NULL)`
+probes all three with their defaults. Ask only for what you need, as the libraries' guides say:
+CEC, DDC/CI and the other opt-ins stay opt-ins.
+
+## The links
+
+`icecaps_links_json` (and the snapshot's `links`) is a list. Every link has `kind`, `confidence`
+(`matched`: the same identity read in two libraries; `likely`: inferred from the path; `unknown`:
+the data to tell is missing), `members` (`{part, id}`), `evidence` (one sentence per fact) and, for
+the questions, `result`.
+
+| Kind | Answers | `result` |
+| --- | --- | --- |
+| `same_device` | Which display, HDMI audio endpoint and CEC device are one box | — |
+| `av_sync` | The audio delay to start from so sound meets the picture | `{state: known\|estimated\|unknown, audio_delay_ms}` |
+| `audio_follows_picture` | Whether sound goes to the screen showing the picture | `{state: to_display\|other_device\|elsewhere\|unknown}` |
+| `setup` | Which setup this is | `{name: deck_handheld\|deck_docked\|desk\|living_room\|null}` |
+
+Treat each answer as a default the user can change. An `unknown` always says what was missing; a
+`likely` setup says which piece of evidence it didn't see. IceCaps reports; applying a delay or
+choosing a profile stays your app's job.
+
+```c
+char *why = NULL;
+int a = icecaps_can_play(snap, "alsa:card1/pcm9p", NULL /* the display linked to it */,
+                         "pipe_wire", "{\"codec\":\"eac3\",\"channels\":6}",
+                         NULL, "{\"width\":3840,\"height\":2160,\"frame_rate_millihz\":24000}", &why);
+/* ICECAPS_YES, ICECAPS_NO (either library said no), ICECAPS_UNKNOWN, ICECAPS_ERROR */
+icecaps_string_free(why);   /* {"audio": {...}, "display": {...}, "display_id": "..."} */
+```
+
+## Fixtures
+
+`icecaps_context_new_fixture(dir)` replays `dir/audio`, `dir/display` and `dir/input`, each one
+library's fixture (from that library's `capture` and `import` commands); any subset works. Capture
+all three at the same moment on the same machine, or the connector names and identities won't line
+up (`scripts/capture-scenarios.sh` shows how). `tests/fixtures/scenarios/` has the lab's living
+room, desk and Deck.
+
+## Sandboxes
+
+`packaging/README.md`: the union of the three libraries' permissions, and what the bundle's sandbox
+gate showed. Nothing fails for want of a permission; each library names what it can't see and the
+fix.
+
+## Not in 1.0
+
+Windows (IceCaps 1.1, after the three libraries' Windows releases), macOS, a bundle-level watch
+(use each library's watch on a context of its own meanwhile), and new probing: anything new goes
+into one of the three libraries.

@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# IceCaps permission template for Flatpak apps: the union of AudioCaps', DisplayCaps' and InputCaps'
+# templates (their packaging/flatpak/finish-args.yml at the pinned tags), which each library
+# verified in its own sandbox gate. Copy what your app needs. IceCaps never fails without a
+# permission: each library reports the layers it can't see as `unknown` (reason `not_granted`) and
+# names the missing permission (AudioCaps and DisplayCaps: SANDBOX_PERMISSION_MISSING; InputCaps:
+# SANDBOX_NO_INPUT_DEVICES, SANDBOX_NO_GAMEPADS). Never require --device=all for IceCaps' sake.
+#
+# The bundle in the sandbox: scripts/gate-sandbox.sh (results in packaging/README.md).
+finish-args:
+  # ---- DisplayCaps ----
+  # Minimum. The compositor layer on Wayland (outputs, HDR image descriptions).
+  - --socket=wayland
+  # Minimum. Read-only KMS on the card nodes (active mode, max bpc, HDR metadata, VRR).
+  - --device=dri
+  # Full. The X11 layer (RandR) when there's no Wayland session.
+  - --socket=fallback-x11
+  # Full, GNOME. Mutter's HDR, colour mode and VRR state.
+  - --talk-name=org.gnome.Mutter.DisplayConfig
+  # ---- AudioCaps ----
+  # Minimum. The PulseAudio protocol (pipewire-pulse on PipeWire systems): devices, routing.
+  - --socket=pulseaudio
+  # Full. PipeWire's native socket, read only: the graph, clock and quantum.
+  - --filesystem=xdg-run/pipewire-0:ro
+  # Full. Bluetooth audio codecs through BlueZ.
+  - --system-talk-name=org.bluez
+  # ---- InputCaps ----
+  # Minimum. The input event nodes (capability ioctls only; never grabs, never reads key contents).
+  - --device=input
+  # ---- Opt-ins only (all three): DDC/CI, CEC, raw HID. Grants every device node.
+  # - --device=all

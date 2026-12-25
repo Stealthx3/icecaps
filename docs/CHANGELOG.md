@@ -6,6 +6,10 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Added
 
+- Packaging: Flatpak and snap permission templates (the three libraries' union), the portable build
+  (`scripts/build-portable.sh`) and the bundle's sandbox gate (`scripts/gate-sandbox.sh`); the
+  consumer guide (`docs/consumers.md`) and the 1.0 readiness page (`docs/RELEASE-1.0.md`).
+
 - The cross-checks: same device, audio-video sync, audio follows the picture and whole setups in
   the combined snapshot's `links` (`crates/icecaps-rules`), and `icecaps_can_play`; scenario
   fixtures captured from icesuite-lab's living room, desk and Deck.

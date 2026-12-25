@@ -14,12 +14,14 @@ _Standard: VM-LAB-STANDARD v1.4 · Created 2026-12-25_
 ## Guest decision (§2)
 | Role | Kind | Rule | Note |
 |---|---|---|---|
+| snap | vm | 2 | The sandbox gate's snap half: strict confinement needs Ubuntu's AppArmor (`lab.snap.env`, LAB_BASE=noble) |
 | main | vm | 2 | Rust build and tests; AudioCaps' backends link ALSA, PipeWire, PulseAudio and JACK client libraries; no devices needed (fixtures only) |
 
 ## Guests (watch in virt-manager → QEMU/KVM)
 | Guest | Kind | Base | vCPU/RAM | Disk | Purpose |
 |---|---|---|---|---|---|
-| lab-icecaps-main | vm | the suite's Rust image (`LAB_BASE=rust`) | 4 / 6 GB | 24 GB thin overlay in VMDisks | build, tests, parity runs, edid-decode cross-check |
+| lab-icecaps-main | vm | the suite's Rust image (`LAB_BASE=rust`) | 4 / 6 GB | 24 GB thin overlay in VMDisks | build, tests, parity runs, edid-decode cross-check, portable build (podman), Flatpak gate |
+| lab-icecaps-snap | vm | Ubuntu 24.04 (`LAB_BASE=noble`) | 4 / 6 GB | 16 GB thin overlay in VMDisks | the strict-snap half of the sandbox gate (run it with main shut down: one IceCaps guest at a time) |
 
 ## Provisioning
 `scripts/provision.sh`: the PulseAudio and JACK headers the Rust image lacks, edid-decode, Python 3,

@@ -12,7 +12,7 @@ need=()
 for p in build-essential pkg-config git python3 libasound2-dev libpipewire-0.3-dev libspa-0.2-dev \
          libpulse-dev libjack-jackd2-dev libdbus-1-dev libclang-dev clang edid-decode \
          mono-mcs mono-runtime valgrind binutils python3-jsonschema \
-         libdrm-dev libwayland-dev libxcb1-dev libxcb-randr0-dev libudev-dev; do
+         libdrm-dev libwayland-dev libxcb1-dev libxcb-randr0-dev libudev-dev podman; do
   dpkg -s "$p" >/dev/null 2>&1 || need+=("$p")
 done
 if [ "${#need[@]}" -gt 0 ]; then

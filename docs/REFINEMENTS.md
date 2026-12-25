@@ -12,6 +12,8 @@ during P3 (coordinator, 25 Dec): its rules work with what the libraries report t
 | 4 | all three | One field name and form for an HDMI CEC physical address (AudioCaps: `link.physical_address` as a number; InputCaps: `remotes.cec.*.physical_address`) | The same-device check joins on it across libraries | IceCaps reads each library's own form (`icecaps-rules/src/paths.rs`) |
 | 5 | AudioCaps, DisplayCaps | Run IceCaps' parity set in CI from a pinned commit | Drift in the EDID parser copies fails the library's own build | Requested 25 Dec; AudioCaps queued, DisplayCaps after R1 |
 | 6 | DisplayCaps | The EDID's physical size (or a handheld hint) | Through a VM every connector is `virtual`, so a handheld's panel can only be told by its 1280x800 mode; the Deck setup is `likely` there | The setup table counts eDP/LVDS/DSI or class `internal` as extra evidence |
+| 7 | all three | One finding code for a missing sandbox permission (AudioCaps and DisplayCaps: `SANDBOX_PERMISSION_MISSING`; InputCaps: `SANDBOX_NO_INPUT_DEVICES`, `SANDBOX_NO_GAMEPADS`) | An app reading the bundle checks one code | IceCaps' sandbox gate accepts any `SANDBOX_*` code |
+| 8 | AudioCaps | In a snap, tell a plug that isn't connected from one with nothing to reach (no sound card, no server) | With every plug connected, a headless guest still lists `audio-playback` and `alsa` as missing | Documented in `packaging/README.md` |
 
 ## For icesuite-lab (labkit)
 

@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# IceCaps permission template for strict snaps: the union of AudioCaps', DisplayCaps' and
+# InputCaps' plugs (their packaging/snap/snapcraft.yaml at the pinned tags). Copy the plugs your app
+# needs. IceCaps never fails without one: each library reports the hidden layers as `unknown` and
+# names the missing plug.
+#
+# scripts/gate-sandbox.sh stages the portable build itself; the `parts` build below is the
+# snapcraft equivalent.
+name: icecaps-probe
+base: core24
+version: '0.1'
+summary: IceCaps sandbox test
+description: The icecaps CLI in a strict snap, for IceCaps' sandbox gate.
+grade: devel
+confinement: strict
+
+apps:
+  icecaps-probe:
+    command: bin/icecaps
+    environment:
+      LD_LIBRARY_PATH: $SNAP/lib:$SNAP/usr/lib/x86_64-linux-gnu
+    plugs:
+      # DisplayCaps. Minimum: the compositor layer (auto-connected).
+      - wayland
+      # DisplayCaps. Minimum: read-only KMS and the DRM connectors' EDID and status (auto-connected).
+      - opengl
+      # DisplayCaps. The X11 layer (auto-connected).
+      - x11
+      # AudioCaps. Minimum: the sound server (auto-connected).
+      - audio-playback
+      # AudioCaps. PipeWire's native socket (auto-connected on desktops).
+      - pipewire
+      # AudioCaps. ALSA device nodes and /proc/asound (manual).
+      - alsa
+      # AudioCaps, DisplayCaps, InputCaps. udev and device attributes (manual).
+      - hardware-observe
+      # AudioCaps, DisplayCaps. /sys/module driver parameters (manual).
+      - kernel-module-observe
+      # AudioCaps. Bluetooth audio through BlueZ (manual).
+      - bluez
+      # InputCaps. Game controllers' event and joystick nodes (manual).
+      - joystick
+      # InputCaps. Other input event nodes (manual).
+      - raw-input
+      # InputCaps. Processes that may grab or shadow devices (manual).
+      - system-observe
+      # The session bus (auto-connected).
+      - desktop
+      # AudioCaps' audio-record is for its capture endpoints only; DisplayCaps' gpu-2404 for its
+      # decode opt-in only.
+      # - audio-record
+      # - gpu-2404
+
+parts:
+  icecaps:
+    plugin: rust
+    source: ../..
+    rust-cargo-parameters: [--package, icecaps-cli]
+    build-packages: [pkg-config, clang, libclang-dev, libasound2-dev, libpipewire-0.3-dev, libspa-0.2-dev, libpulse-dev, libjack-jackd2-dev, libdbus-1-dev, libdrm-dev, libwayland-dev, libxcb1-dev]
+    stage-packages: [libasound2t64, libpipewire-0.3-0t64, libpulse0, libxcb1]

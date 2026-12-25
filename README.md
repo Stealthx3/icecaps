@@ -6,7 +6,9 @@ three: one shared library, one header and one command, plus the answers no singl
 because they need two of them at once (which display, audio sink and CEC remote are the same TV; the
 lip-sync offset to start from; whether sound follows the picture; which setup this is).
 
-**Status:** in development (P3, the cross-checks, built; packaging next). Not released.
+**Status:** 1.0 candidate (P0–P4 built; the release is the owner's, see [docs/RELEASE-1.0.md](docs/RELEASE-1.0.md)). Not released.
+
+Using it: [docs/consumers.md](docs/consumers.md). Packaging: [packaging/README.md](packaging/README.md).
 
 ## What's here today
 
@@ -36,7 +38,7 @@ icecaps_context_free(ctx);
 
 ## Coming (see [docs/PLAN.md](docs/PLAN.md))
 
-- Packaging for Flatpak and Snap (P4).
+- The release through icesuite-release (the owner's), and IceCaps for Windows (1.1).
 
 ## Building and testing
 
