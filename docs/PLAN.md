@@ -47,15 +47,15 @@ session. IceCaps' part is the vectors it must pass.
 
 ## P2 The bundle
 
-- [ ] 2.1 The IceCaps crate linking the three libraries at their pinned versions into `libicecaps.so.1`
-- [ ] 2.2 `icecaps.h`: includes `audiocaps.h`, `displaycaps.h` and `inputcaps.h` unchanged, plus the `icecaps_` calls
-- [ ] 2.3 `icecaps_context_new`, `icecaps_context_new_fixture`, `icecaps_probe` (one scope, one generation), `icecaps_audio`, `icecaps_display`, `icecaps_input`, `icecaps_links_json`, frees
-- [ ] 2.4 The combined snapshot schema, versioned like the libraries' (`icecaps-snapshot-v1`); the links section empty until P3
-- [ ] 2.5 The `icecaps` CLI: the combined report, as each library's CLI prints its own
-- [ ] 2.6 Pass-through tests: every single-library fixture gives byte-identical JSON through IceCaps
-- [ ] 2.7 Symbol check: only `ac_`, `dc_`, `inc_` and `icecaps_` exported, nothing from Rust's internals
-- [ ] 2.8 The C, C++, Python and .NET examples (copied from AudioCaps' set) call all three APIs through IceCaps
-- [ ] 2.9 Gate: the four examples print the same output through IceCaps as through the single libraries, on the same fixtures
+- [x] 2.1 The IceCaps crate linking the three libraries at their pinned versions into `libicecaps.so.1` (`crates/icecaps-ffi`; design in `docs/design/P2-bundle.md`)
+- [x] 2.2 `icecaps.h`: includes `audiocaps.h`, `displaycaps.h` and `inputcaps.h` unchanged, plus the `icecaps_` calls
+- [x] 2.3 `icecaps_context_new`, `icecaps_context_new_fixture`, `icecaps_probe` (one scope, one generation), `icecaps_audio`, `icecaps_display`, `icecaps_input`, `icecaps_links_json`, frees
+- [x] 2.4 The combined snapshot schema, versioned like the libraries' (`icecaps-snapshot-v1`); the links section empty until P3
+- [x] 2.5 The `icecaps` CLI: the combined report, as each library's CLI prints its own
+- [x] 2.6 Pass-through tests: every single-library fixture gives byte-identical JSON through IceCaps (21 fixtures)
+- [x] 2.7 Symbol check: only `ac_`, `dc_`, `inc_` and `icecaps_` exported, nothing from Rust's internals
+- [x] 2.8 The C, C++, Python and .NET examples (copied from AudioCaps' set) call all three APIs through IceCaps
+- [ ] 2.9 Gate: the four examples print the same output through IceCaps as through the single libraries, on the same fixtures — evidence in `docs/gates/P2.md` (all pass); the gate is the owner's
 
 ## P3 Cross-checks
 

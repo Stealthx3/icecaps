@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+[package]
+name = "icecaps-ffi"
+description = "IceCaps: AudioCaps, DisplayCaps and InputCaps in one C library (libicecaps.so.1, include/icecaps.h)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "icecaps"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+audiocaps-ffi.workspace = true
+displaycaps-ffi.workspace = true
+inputcaps-ffi.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

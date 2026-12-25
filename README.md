@@ -6,24 +6,35 @@ three: one shared library, one header and one command, plus the answers no singl
 because they need two of them at once (which display, audio sink and CEC remote are the same TV; the
 lip-sync offset to start from; whether sound follows the picture; which setup this is).
 
-**Status:** in development (P0, the shared EDID parity vectors). Not released.
+**Status:** in development (P2, the bundle, built; cross-checks next). Not released.
 
 ## What's here today
 
-- `parity/` — the shared EDID parity vectors: EDIDs that AudioCaps and DisplayCaps must read
-  identically, with expected answers ([parity/README.md](parity/README.md)).
-- `crates/icecaps-parity` — runs every vector through both libraries' EDID parsers at their pinned
-  releases and reports each difference.
-- `tools/parity/` — how the set is built: the source list, the builder and an independent
-  reference decoder for the expected answers.
+- `libicecaps.so.1` (`crates/icecaps-ffi`) and `include/icecaps.h`: the three libraries' C APIs
+  (`ac_`, `dc_`, `inc_`), unchanged, plus `icecaps_probe`, which probes all three with one scope
+  and returns a combined snapshot (`schema/icecaps-snapshot-v1.schema.json`). An app written
+  against one library moves to IceCaps by changing only what it links.
+- The `icecaps` command (`crates/icecaps-cli`): `icecaps probe`, `icecaps replay DIR`,
+  `icecaps --version`.
+- Examples in C, C++, Python and .NET (`examples/`).
+- `parity/`: the shared EDID parity vectors that AudioCaps and DisplayCaps must read identically,
+  with expected answers ([parity/README.md](parity/README.md)), and the runner
+  (`crates/icecaps-parity`).
+
+```c
+icecaps_context  *ctx  = icecaps_context_new();
+icecaps_snapshot *snap = icecaps_probe(ctx, NULL, NULL);
+const ac_snapshot *audio = icecaps_audio(snap);      /* AudioCaps' own snapshot, as is */
+size_t n = ac_snapshot_endpoint_count(audio);
+icecaps_snapshot_free(snap);
+icecaps_context_free(ctx);
+```
 
 ## Coming (see [docs/PLAN.md](docs/PLAN.md))
 
-- `libicecaps.so.1` and `icecaps.h`, carrying the three libraries' C APIs unchanged (`ac_`, `dc_`,
-  `inc_`) plus `icecaps_probe` and a combined snapshot.
-- The `icecaps` command, printing the combined report.
 - Cross-checks: same device, audio-video sync, audio follows the picture, whole setups and
-  `icecaps_can_play`.
+  `icecaps_can_play` (P3), filling the snapshot's `links`.
+- Packaging for Flatpak and Snap (P4).
 
 ## Building and testing
 
@@ -32,7 +43,9 @@ Everything builds and runs in a lab VM (VM Lab Standard; see [docs/LAB.md](docs/
 ```bash
 scripts/lab.sh up
 scripts/lab.sh run 'bash scripts/provision.sh'
-scripts/lab.sh run 'cargo test -p icecaps-parity && python3 tools/parity/build.py --check'
+scripts/vendor-deps.sh        # on the host: InputCaps v1.0.0 and the libraries' headers, via git
+scripts/lab.sh put build/deps /home/lab/src/build
+scripts/lab.sh run 'cargo test && bash scripts/gate-examples.sh'
 ```
 
 ## Licence

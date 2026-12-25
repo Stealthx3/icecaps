@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# scripts/link-gcc.sh keeps libicecaps.so's soname libicecaps.so.1 (see the script); for every other
+# output it is plain cc.
+[target.x86_64-unknown-linux-gnu]
+linker = "scripts/link-gcc.sh"

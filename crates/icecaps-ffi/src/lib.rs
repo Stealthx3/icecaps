@@ -1,0 +1,571 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+//! IceCaps C ABI (`libicecaps.so.1`, header `include/icecaps.h`): AudioCaps, DisplayCaps and
+//! InputCaps in one library, plus one probe over all three.
+//!
+//! Design (`docs/design/P2-bundle.md`):
+//! - The three libraries' FFI crates are linked in as rlibs, so their C APIs (`ac_*`, `dc_*`,
+//!   `inc_*`) are exported from this library unchanged, beside the `icecaps_*` calls below.
+//! - This crate uses the libraries **only through those C functions**: the bundle depends on what
+//!   the libraries promise apps (their ABI v1), not on their Rust internals.
+//! - Conventions are the libraries': `char *` results are owned (free with
+//!   [`icecaps_string_free`]), `const` results are borrowed from their handle, NULL plus
+//!   [`icecaps_last_error`] on failure, NULL ignored by frees.
+//!
+//! This is the bundle's only crate with `unsafe`; it holds no logic beyond marshalling.
+
+#![allow(unsafe_code)]
+
+use std::cell::RefCell;
+use std::ffi::{CStr, CString, c_char};
+use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use audiocaps::{AcContext, AcSnapshot};
+use displaycaps::{DcContext, DcSnapshot};
+use inputcaps::{IncContext, IncSnapshot};
+use serde_json::Value;
+
+/// ABI version of `libicecaps.so.1`. Keep in step with build.rs and `include/icecaps.h`.
+pub const ICECAPS_ABI_VERSION: u32 = 1;
+
+/// Schema id of the combined snapshot (`schema/icecaps-snapshot-v1.schema.json`).
+pub const SCHEMA: &str = "icecaps-snapshot-v1";
+
+/// The libraries inside this build and their pinned versions, as `Cargo.lock` records them
+/// (checked by a test). An IceCaps release names exactly these.
+pub const LIBRARIES: [(&str, &str); 3] = [
+    ("audiocaps", "1.1.3"),
+    ("displaycaps", "1.0.0"),
+    ("inputcaps", "1.0.0"),
+];
+
+/// The scope and options sections, one per library, in [`LIBRARIES`] order.
+const PARTS: [&str; 3] = ["audio", "display", "input"];
+
+thread_local! {
+    static LAST_ERROR: RefCell<CString> = RefCell::new(CString::default());
+}
+
+fn set_error(msg: impl Into<String>) {
+    let msg = msg.into().replace('\0', " ");
+    LAST_ERROR.with(|e| *e.borrow_mut() = CString::new(msg).unwrap_or_default());
+}
+
+fn owned(s: String) -> *mut c_char {
+    CString::new(s).map_or(std::ptr::null_mut(), CString::into_raw)
+}
+
+/// Reads a borrowed C string from one of the libraries.
+///
+/// # Safety
+/// `p` must be NULL or a valid NUL-terminated string.
+unsafe fn text(p: *const c_char) -> String {
+    if p.is_null() {
+        return String::new();
+    }
+    // SAFETY: caller guarantee.
+    unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned()
+}
+
+/// Takes ownership of a string one of the libraries returned and frees it with `free`.
+///
+/// # Safety
+/// `p` must be NULL or a string from the library whose `*_string_free` is `free`.
+unsafe fn take(p: *mut c_char, free: unsafe extern "C" fn(*mut c_char)) -> Option<String> {
+    if p.is_null() {
+        return None;
+    }
+    // SAFETY: caller guarantee; freed once below.
+    let s = unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned();
+    // SAFETY: `p` came from this library.
+    unsafe { free(p) };
+    Some(s)
+}
+
+/// # Safety
+/// `p` must be NULL or a valid NUL-terminated string.
+unsafe fn cstr<'a>(p: *const c_char) -> Option<&'a str> {
+    if p.is_null() {
+        return None;
+    }
+    // SAFETY: caller guarantee.
+    unsafe { CStr::from_ptr(p) }.to_str().ok()
+}
+
+/// A bundle context: one context per library (NULL where a fixture leaves a library out).
+pub struct IcecapsContext {
+    audio: *mut AcContext,
+    display: *mut DcContext,
+    input: *mut IncContext,
+    generation: AtomicU64,
+}
+
+impl Drop for IcecapsContext {
+    fn drop(&mut self) {
+        // SAFETY: each pointer is NULL or a context from its library, owned by this handle.
+        unsafe {
+            audiocaps::ac_context_free(self.audio);
+            displaycaps::dc_context_free(self.display);
+            inputcaps::inc_context_free(self.input);
+        }
+    }
+}
+
+/// A combined snapshot: the three libraries' snapshots, as they are, plus the bundle's own part.
+pub struct IcecapsSnapshot {
+    generation: u64,
+    audio: *mut AcSnapshot,
+    display: *mut DcSnapshot,
+    input: *mut IncSnapshot,
+    json: String,
+}
+
+impl Drop for IcecapsSnapshot {
+    fn drop(&mut self) {
+        // SAFETY: each pointer is NULL or a snapshot from its library, owned by this handle.
+        unsafe {
+            audiocaps::ac_snapshot_free(self.audio);
+            displaycaps::dc_snapshot_free(self.display);
+            inputcaps::inc_snapshot_free(self.input);
+        }
+    }
+}
+
+/// The ABI version of the loaded library ([`ICECAPS_ABI_VERSION`]).
+#[unsafe(no_mangle)]
+pub extern "C" fn icecaps_abi_version() -> u32 {
+    ICECAPS_ABI_VERSION
+}
+
+/// IceCaps' version, e.g. `"0.1.0"` (static string).
+#[unsafe(no_mangle)]
+pub extern "C" fn icecaps_version() -> *const c_char {
+    static V: std::sync::OnceLock<CString> = std::sync::OnceLock::new();
+    V.get_or_init(|| CString::new(env!("CARGO_PKG_VERSION")).unwrap_or_default())
+        .as_ptr()
+}
+
+/// The combined snapshot's schema id, `"icecaps-snapshot-v1"` (static string).
+#[unsafe(no_mangle)]
+pub extern "C" fn icecaps_schema_version() -> *const c_char {
+    static V: std::sync::OnceLock<CString> = std::sync::OnceLock::new();
+    V.get_or_init(|| CString::new(SCHEMA).unwrap_or_default())
+        .as_ptr()
+}
+
+/// The last `icecaps_*` error on this thread (empty if none). Valid until the next failing call
+/// on the thread. A library's failure reads `<library>: <its message>`.
+#[unsafe(no_mangle)]
+pub extern "C" fn icecaps_last_error() -> *const c_char {
+    LAST_ERROR.with(|e| e.borrow().as_ptr())
+}
+
+/// Frees a string returned by an `icecaps_*` call. NULL is ignored.
+///
+/// # Safety
+/// `s` must be NULL or a string returned by an `icecaps_*` call, freed once.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn icecaps_string_free(s: *mut c_char) {
+    if !s.is_null() {
+        // SAFETY: `s` came from CString::into_raw in this crate.
+        drop(unsafe { CString::from_raw(s) });
+    }
+}
+
+fn boxed(ctx: IcecapsContext) -> *mut IcecapsContext {
+    Box::into_raw(Box::new(ctx))
+}
+
+/// A context for the running system: one per library. NULL on error (any library failing).
+#[unsafe(no_mangle)]
+pub extern "C" fn icecaps_context_new() -> *mut IcecapsContext {
+    let mut ctx = IcecapsContext {
+        audio: std::ptr::null_mut(),
+        display: std::ptr::null_mut(),
+        input: std::ptr::null_mut(),
+        generation: AtomicU64::new(0),
+    };
+    ctx.audio = audiocaps::ac_context_new();
+    if ctx.audio.is_null() {
+        // SAFETY: the library's static error string.
+        set_error(format!("audiocaps: {}", unsafe {
+            text(audiocaps::ac_last_error())
+        }));
+        return std::ptr::null_mut();
+    }
+    ctx.display = displaycaps::dc_context_new();
+    if ctx.display.is_null() {
+        // SAFETY: as above.
+        set_error(format!("displaycaps: {}", unsafe {
+            text(displaycaps::dc_last_error())
+        }));
+        return std::ptr::null_mut();
+    }
+    ctx.input = inputcaps::inc_context_new();
+    if ctx.input.is_null() {
+        // SAFETY: as above.
+        set_error(format!("inputcaps: {}", unsafe {
+            text(inputcaps::inc_last_error())
+        }));
+        return std::ptr::null_mut();
+    }
+    boxed(ctx)
+}
+
+/// A context that replays a combined fixture: `dir/audio`, `dir/display` and `dir/input`, each one
+/// library's fixture. A missing subdirectory leaves that library out (its part is NULL); at least
+/// one must exist. Never falls back to the live system. NULL on error.
+///
+/// # Safety
+/// `dir` must be a valid NUL-terminated path.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn icecaps_context_new_fixture(dir: *const c_char) -> *mut IcecapsContext {
+    // SAFETY: forwarded caller guarantee.
+    let Some(d) = (unsafe { cstr(dir) }) else {
+        set_error("dir is NULL or not UTF-8");
+        return std::ptr::null_mut();
+    };
+    let sub = |name: &str| {
+        let p = Path::new(d).join(name);
+        p.is_dir()
+            .then(|| CString::new(p.to_string_lossy().into_owned()).ok())
+            .flatten()
+    };
+    let mut ctx = IcecapsContext {
+        audio: std::ptr::null_mut(),
+        display: std::ptr::null_mut(),
+        input: std::ptr::null_mut(),
+        generation: AtomicU64::new(0),
+    };
+    let (a, v, i) = (sub(PARTS[0]), sub(PARTS[1]), sub(PARTS[2]));
+    if a.is_none() && v.is_none() && i.is_none() {
+        set_error(format!("{d}: no audio, display or input fixture inside"));
+        return std::ptr::null_mut();
+    }
+    if let Some(p) = a {
+        // SAFETY: `p` is a valid C string.
+        ctx.audio = unsafe { audiocaps::ac_context_new_fixture(p.as_ptr()) };
+        if ctx.audio.is_null() {
+            // SAFETY: the library's error string.
+            set_error(format!("audiocaps: {}", unsafe {
+                text(audiocaps::ac_last_error())
+            }));
+            return std::ptr::null_mut();
+        }
+    }
+    if let Some(p) = v {
+        // SAFETY: as above.
+        ctx.display = unsafe { displaycaps::dc_context_new_fixture(p.as_ptr()) };
+        if ctx.display.is_null() {
+            // SAFETY: as above.
+            set_error(format!("displaycaps: {}", unsafe {
+                text(displaycaps::dc_last_error())
+            }));
+            return std::ptr::null_mut();
+        }
+    }
+    if let Some(p) = i {
+        // SAFETY: as above.
+        ctx.input = unsafe { inputcaps::inc_context_new_fixture(p.as_ptr()) };
+        if ctx.input.is_null() {
+            // SAFETY: as above.
+            set_error(format!("inputcaps: {}", unsafe {
+                text(inputcaps::inc_last_error())
+            }));
+            return std::ptr::null_mut();
+        }
+    }
+    boxed(ctx)
+}
+
+/// Frees a context. Snapshots taken from it stay valid. NULL is ignored.
+///
+/// # Safety
+/// `ctx` must be NULL or a context from this library, freed once.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn icecaps_context_free(ctx: *mut IcecapsContext) {
+    if !ctx.is_null() {
+        // SAFETY: from Box::into_raw in this crate.
+        drop(unsafe { Box::from_raw(ctx) });
+    }
+}
+
+/// One library's section of the combined scope or options: `None` leaves the library out of
+/// this probe, `Some(None)` means the library's default (NULL), `Some(Some(json))` is passed on.
+type Section = Option<Option<CString>>;
+
+/// Splits `{"audio": …, "display": …, "input": …}` (NULL: `{}`) into the three sections.
+fn sections(what: &str, json: Option<&str>) -> Result<[Section; 3], String> {
+    let doc: Value = match json {
+        None => Value::Object(Default::default()),
+        Some(s) => serde_json::from_str(s).map_err(|e| format!("{what}: {e}"))?,
+    };
+    let Value::Object(map) = doc else {
+        return Err(format!(
+            "{what}: want an object with \"audio\", \"display\" and \"input\" sections"
+        ));
+    };
+    if let Some(k) = map.keys().find(|k| !PARTS.contains(&k.as_str())) {
+        return Err(format!(
+            "{what}: unknown section \"{k}\" (want audio, display, input)"
+        ));
+    }
+    let one = |part: &str| -> Result<Section, String> {
+        Ok(match map.get(part) {
+            None | Some(Value::Null) | Some(Value::Bool(true)) => Some(None),
+            Some(Value::Bool(false)) => None,
+            Some(v) => Some(Some(
+                CString::new(v.to_string()).map_err(|e| format!("{what}.{part}: {e}"))?,
+            )),
+        })
+    };
+    Ok([one(PARTS[0])?, one(PARTS[1])?, one(PARTS[2])?])
+}
+
+fn ptr(s: &Option<CString>) -> *const c_char {
+    s.as_ref().map_or(std::ptr::null(), |c| c.as_ptr())
+}
+
+/// The `libraries` object of the combined snapshot.
+fn libraries_json() -> String {
+    // SAFETY: the libraries' static strings.
+    let schemas = unsafe {
+        [
+            text(audiocaps::ac_schema_version()),
+            text(displaycaps::dc_schema_version()),
+            text(inputcaps::inc_schema_version()),
+        ]
+    };
+    let abis = [
+        audiocaps::ac_abi_version(),
+        displaycaps::dc_abi_version(),
+        inputcaps::inc_abi_version(),
+    ];
+    let mut m = serde_json::Map::new();
+    for (i, (name, version)) in LIBRARIES.iter().enumerate() {
+        m.insert(
+            (*name).to_string(),
+            serde_json::json!({ "version": version, "abi": abis[i], "schema": schemas[i] }),
+        );
+    }
+    Value::Object(m).to_string()
+}
+
+/// Probes every library in the context with its section of `scope_json` and `options_json`
+/// (`{"audio": …, "display": …, "input": …}`; a missing or `null` section means that library's
+/// default, `false` leaves it out; NULL means `{}`). Returns a combined snapshot to free with
+/// [`icecaps_snapshot_free`], or NULL on error.
+///
+/// # Safety
+/// `ctx` must be a valid context; the strings NULL or valid NUL-terminated UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn icecaps_probe(
+    ctx: *mut IcecapsContext,
+    scope_json: *const c_char,
+    options_json: *const c_char,
+) -> *mut IcecapsSnapshot {
+    // SAFETY: caller passes a valid context or NULL.
+    let Some(ctx) = (unsafe { ctx.as_ref() }) else {
+        set_error("ctx is NULL");
+        return std::ptr::null_mut();
+    };
+    // SAFETY: forwarded caller guarantee.
+    let (scope, opts) = unsafe { (cstr(scope_json), cstr(options_json)) };
+    if (!scope_json.is_null() && scope.is_none()) || (!options_json.is_null() && opts.is_none()) {
+        set_error("scope or options is not UTF-8");
+        return std::ptr::null_mut();
+    }
+    let (scope, opts) = match (sections("scope", scope), sections("options", opts)) {
+        (Ok(s), Ok(o)) => (s, o),
+        (Err(e), _) | (_, Err(e)) => {
+            set_error(e);
+            return std::ptr::null_mut();
+        }
+    };
+    let mut snap = IcecapsSnapshot {
+        generation: 0,
+        audio: std::ptr::null_mut(),
+        display: std::ptr::null_mut(),
+        input: std::ptr::null_mut(),
+        json: String::new(),
+    };
+    let wanted = |i: usize| scope[i].is_some() && opts[i].is_some();
+    // One after another (a seam: parallel probes are an internal change for later).
+    if !ctx.audio.is_null() && wanted(0) {
+        let (s, o) = (
+            scope[0].as_ref().unwrap_or(&None),
+            opts[0].as_ref().unwrap_or(&None),
+        );
+        // SAFETY: valid context and C strings.
+        snap.audio = unsafe { audiocaps::ac_probe(ctx.audio, ptr(s), ptr(o)) };
+        if snap.audio.is_null() {
+            // SAFETY: the library's error string.
+            set_error(format!("audiocaps: {}", unsafe {
+                text(audiocaps::ac_last_error())
+            }));
+            return std::ptr::null_mut();
+        }
+    }
+    if !ctx.display.is_null() && wanted(1) {
+        let (s, o) = (
+            scope[1].as_ref().unwrap_or(&None),
+            opts[1].as_ref().unwrap_or(&None),
+        );
+        // SAFETY: as above.
+        snap.display = unsafe { displaycaps::dc_probe(ctx.display, ptr(s), ptr(o)) };
+        if snap.display.is_null() {
+            // SAFETY: as above.
+            set_error(format!("displaycaps: {}", unsafe {
+                text(displaycaps::dc_last_error())
+            }));
+            return std::ptr::null_mut();
+        }
+    }
+    if !ctx.input.is_null() && wanted(2) {
+        let (s, o) = (
+            scope[2].as_ref().unwrap_or(&None),
+            opts[2].as_ref().unwrap_or(&None),
+        );
+        // SAFETY: as above.
+        snap.input = unsafe { inputcaps::inc_probe(ctx.input, ptr(s), ptr(o)) };
+        if snap.input.is_null() {
+            // SAFETY: as above.
+            set_error(format!("inputcaps: {}", unsafe {
+                text(inputcaps::inc_last_error())
+            }));
+            return std::ptr::null_mut();
+        }
+    }
+    // Every part succeeded: this probe counts (a failed probe leaves the bundle's generation).
+    let generation = ctx.generation.fetch_add(1, Ordering::SeqCst) + 1;
+    snap.generation = generation;
+    // The parts are the libraries' own JSON, embedded byte for byte.
+    // SAFETY: each snapshot is NULL or valid; each string is freed by its own library.
+    let parts = unsafe {
+        [
+            if snap.audio.is_null() {
+                None
+            } else {
+                take(
+                    audiocaps::ac_snapshot_json(snap.audio),
+                    audiocaps::ac_string_free,
+                )
+            },
+            if snap.display.is_null() {
+                None
+            } else {
+                take(
+                    displaycaps::dc_snapshot_json(snap.display),
+                    displaycaps::dc_string_free,
+                )
+            },
+            if snap.input.is_null() {
+                None
+            } else {
+                take(
+                    inputcaps::inc_snapshot_json(snap.input),
+                    inputcaps::inc_string_free,
+                )
+            },
+        ]
+    };
+    let part = |p: &Option<String>| p.as_deref().unwrap_or("null").to_string();
+    snap.json = format!(
+        "{{\"schema\":{},\"icecaps\":{},\"generation\":{generation},\"libraries\":{},\"audio\":{},\"display\":{},\"input\":{},\"links\":[]}}",
+        Value::from(SCHEMA),
+        Value::from(env!("CARGO_PKG_VERSION")),
+        libraries_json(),
+        part(&parts[0]),
+        part(&parts[1]),
+        part(&parts[2]),
+    );
+    Box::into_raw(Box::new(snap))
+}
+
+/// Frees a combined snapshot and the three snapshots it holds. NULL is ignored.
+///
+/// # Safety
+/// `snap` must be NULL or a snapshot from [`icecaps_probe`], freed once.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn icecaps_snapshot_free(snap: *mut IcecapsSnapshot) {
+    if !snap.is_null() {
+        // SAFETY: from Box::into_raw in this crate.
+        drop(unsafe { Box::from_raw(snap) });
+    }
+}
+
+/// The bundle's generation: 1 for the context's first successful probe, then counting up (a failed
+/// probe does not count). Each part keeps its own library's generation.
+///
+/// # Safety
+/// `snap` must be NULL or a valid snapshot.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn icecaps_snapshot_generation(snap: *const IcecapsSnapshot) -> u64 {
+    // SAFETY: caller passes a valid snapshot or NULL.
+    unsafe { snap.as_ref() }.map_or(0, |s| s.generation)
+}
+
+/// The AudioCaps snapshot, as AudioCaps made it (borrowed; valid until [`icecaps_snapshot_free`]),
+/// or NULL when AudioCaps was left out.
+///
+/// # Safety
+/// `snap` must be NULL or a valid snapshot.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn icecaps_audio(snap: *const IcecapsSnapshot) -> *const AcSnapshot {
+    // SAFETY: caller passes a valid snapshot or NULL.
+    unsafe { snap.as_ref() }.map_or(std::ptr::null(), |s| s.audio)
+}
+
+/// The DisplayCaps snapshot (borrowed), or NULL when DisplayCaps was left out.
+///
+/// # Safety
+/// `snap` must be NULL or a valid snapshot.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn icecaps_display(snap: *const IcecapsSnapshot) -> *const DcSnapshot {
+    // SAFETY: caller passes a valid snapshot or NULL.
+    unsafe { snap.as_ref() }.map_or(std::ptr::null(), |s| s.display)
+}
+
+/// The InputCaps snapshot (borrowed), or NULL when InputCaps was left out.
+///
+/// # Safety
+/// `snap` must be NULL or a valid snapshot.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn icecaps_input(snap: *const IcecapsSnapshot) -> *const IncSnapshot {
+    // SAFETY: caller passes a valid snapshot or NULL.
+    unsafe { snap.as_ref() }.map_or(std::ptr::null(), |s| s.input)
+}
+
+/// The links between the three libraries' views (owned JSON array). Empty until the
+/// cross-checks (P3).
+///
+/// # Safety
+/// `snap` must be a valid snapshot.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn icecaps_links_json(snap: *const IcecapsSnapshot) -> *mut c_char {
+    // SAFETY: caller passes a valid snapshot or NULL.
+    match unsafe { snap.as_ref() } {
+        Some(_) => owned("[]".to_string()),
+        None => {
+            set_error("snapshot is NULL");
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// The combined snapshot as JSON (`icecaps-snapshot-v1`; owned). The parts are the libraries'
+/// own JSON, byte for byte.
+///
+/// # Safety
+/// `snap` must be a valid snapshot.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn icecaps_snapshot_json(snap: *const IcecapsSnapshot) -> *mut c_char {
+    // SAFETY: caller passes a valid snapshot or NULL.
+    match unsafe { snap.as_ref() } {
+        Some(s) => owned(s.json.clone()),
+        None => {
+            set_error("snapshot is NULL");
+            std::ptr::null_mut()
+        }
+    }
+}

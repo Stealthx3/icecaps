@@ -2,6 +2,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# build/deps holds InputCaps v1.0.0 (scripts/vendor-deps.sh), its own workspace.
+exclude = ["build"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,9 +13,16 @@ license = "LGPL-2.1-or-later"
 repository = "https://github.com/Stealthx3/icecaps"
 publish = false
 
-# The three libraries at their pinned releases (an IceCaps release names exactly these). P0 needs
-# only the EDID parsers; P2 adds the FFI crates and InputCaps.
+# The three libraries at their pinned releases (an IceCaps release names exactly these; keep in
+# step with scripts/vendor-deps.sh and crates/icecaps-ffi/src/lib.rs LIBRARIES). The bundle links
+# only the FFI crates and calls only their C functions; the parity runner reads the EDID parsers.
+# InputCaps has no public repository yet: a path to its v1.0.0 export (scripts/vendor-deps.sh)
+# until `Stealthx3/inputcaps` exists, then `{ git = ".../inputcaps", tag = "v1.0.0" }`.
 [workspace.dependencies]
+audiocaps-ffi = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.3" }
+displaycaps-ffi = { git = "https://github.com/Stealthx3/displaycaps", tag = "v1.0.0" }
+inputcaps-ffi = { path = "build/deps/inputcaps-v1.0.0/crates/inputcaps-ffi" }
+icecaps-ffi = { path = "crates/icecaps-ffi" }
 audiocaps-parse = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.3" }
 audiocaps-model = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.3" }
 audiocaps-backends = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.3" }

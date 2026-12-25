@@ -6,6 +6,10 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Added
 
+- The bundle: `libicecaps.so.1` carrying AudioCaps 1.1.3, DisplayCaps 1.0.0 and InputCaps 1.0.0's C
+  APIs unchanged, `include/icecaps.h`, `icecaps_probe` and the combined snapshot
+  (`icecaps-snapshot-v1`), the `icecaps` CLI, and examples in C, C++, Python and .NET.
+
 - The repository: plan, decision log, vendored standards, devkit 1.2.0 pin, licence.
 - The shared EDID parity vectors (`parity/`, set version 1) with expected answers from an
   independent reference decoder, and the runner that checks AudioCaps 1.1.3 and DisplayCaps 1.0.0
