@@ -28,12 +28,12 @@ DisplayCaps' fixtures and icesuite-lab's display profiles (only files already co
 - [ ] 0.2 `Stealthx3/icecaps` on GitHub — the owner's (sitting queue, beside InputCaps' row 41); until then branches and commit ranges go to the coordinating session
 - [x] 0.3 Vector sources listed at pinned commits (`tools/parity/sources.json`) and exported with `git show` only
 - [x] 0.4 Reference decoder for the expected answers, written from the specifications (`tools/parity/edid_facts.py`) and the facts schema (`parity/schema/`)
-- [ ] 0.5 The set built: `parity/edid/`, `parity/expected/`, `parity/manifest.json` (built; `build.py --check` and the runner in the lab guest still to run)
-- [ ] 0.6 Expected answers cross-checked against `edid-decode` (`tools/parity/oracle-check.sh`)
-- [ ] 0.7 The runner (`icecaps-parity`): AudioCaps 1.1.3 and DisplayCaps 1.0.0 against every vector
-- [ ] 0.8 Every difference fixed in the expected answers (if the decoder was wrong) or filed as a bug in `parity/known-differences.tsv`
+- [x] 0.5 The set built: `parity/edid/`, `parity/expected/`, `parity/manifest.json`; `build.py --check` clean in the lab guest (byte-identical rebuild from the exported sources)
+- [x] 0.6 Expected answers cross-checked against `edid-decode` (`tools/parity/oracle-check.sh`): 13 vectors, 0 mismatches
+- [x] 0.7 The runner (`icecaps-parity`): AudioCaps 1.1.3 and DisplayCaps 1.0.0 against every vector, with a negative control
+- [x] 0.8 Every difference fixed in the expected answers (if the decoder was wrong) or filed as a bug in `parity/known-differences.tsv`: none found (0 differences in 14 x 2 runs)
 - [ ] 0.9 Requests through the coordinating session: AudioCaps' CI and DisplayCaps' CI run the pinned set (their repositories' work)
-- [ ] 0.10 Gate: both libraries pass every vector, or each difference is a filed bug with its fix planned
+- [ ] 0.10 Gate: both libraries pass every vector, or each difference is a filed bug with its fix planned — evidence in `docs/gates/P0.md` (both pass every vector); the gate is the owner's
 
 ## P1 Back-port (AudioCaps 1.3) — AudioCaps' session
 

@@ -25,7 +25,14 @@ fn template() -> Result<&'static Path, String> {
     DIR.get_or_init(|| {
         let ws = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.toml");
         let out = std::process::Command::new(env!("CARGO"))
-            .args(["metadata", "--format-version", "1", "--offline", "--manifest-path"])
+            .args([
+                "metadata",
+                "--format-version",
+                "1",
+                "--filter-platform",
+                "x86_64-unknown-linux-gnu",
+                "--manifest-path",
+            ])
             .arg(&ws)
             .output()
             .map_err(|e| format!("cargo metadata: {e}"))?;
@@ -125,5 +132,12 @@ pub fn facts(name: &str, raw: &[u8]) -> Result<Value, String> {
     // AudioCaps decodes CTA blocks and lists every other extension block's tag.
     let mut tags: Vec<u8> = vec![0x02; e.cta.len()];
     tags.extend(&e.other_extensions);
-    Ok(edid_facts!(name, raw, e, audiocaps_parse::edid::Latency, tags, key))
+    Ok(edid_facts!(
+        name,
+        raw,
+        e,
+        audiocaps_parse::edid::Latency,
+        tags,
+        key
+    ))
 }

@@ -7,17 +7,15 @@
 //! the same facts document ([`SCHEMA`]); [`run`] compares both with the expected answers. A
 //! difference passes the gate only when `known-differences.tsv` names the bug filed for it.
 
-pub mod audiocaps;
-pub mod displaycaps;
 #[macro_use]
 mod facts;
+pub mod audiocaps;
+pub mod displaycaps;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-
-
 
 /// Facts schema id, as in `parity/schema/icecaps-parity-edid-facts-v1.json`.
 pub const SCHEMA: &str = "icecaps-parity-edid-facts-v1";
@@ -71,7 +69,12 @@ pub fn default_dir() -> PathBuf {
 }
 
 /// Compares `got` with `expected`, appending a [`Difference`] per differing leaf.
-fn diff(path: &str, expected: Option<&Value>, got: Option<&Value>, out: &mut Vec<(String, String, String)>) {
+fn diff(
+    path: &str,
+    expected: Option<&Value>,
+    got: Option<&Value>,
+    out: &mut Vec<(String, String, String)>,
+) {
     match (expected, got) {
         (Some(Value::Object(e)), Some(Value::Object(g))) => {
             let mut keys: Vec<&String> = e.keys().chain(g.keys()).collect();
@@ -133,11 +136,17 @@ pub fn run(dir: &Path) -> Result<Report, String> {
     let manifest: Value =
         serde_json::from_slice(&read(dir.join("manifest.json"))?).map_err(|e| e.to_string())?;
     if manifest["schema"] != SCHEMA {
-        return Err(format!("manifest schema is {}, want {SCHEMA}", manifest["schema"]));
+        return Err(format!(
+            "manifest schema is {}, want {SCHEMA}",
+            manifest["schema"]
+        ));
     }
     let mut known = known(dir)?;
     let mut report = Report::default();
-    for v in manifest["vectors"].as_array().ok_or("manifest has no vectors")? {
+    for v in manifest["vectors"]
+        .as_array()
+        .ok_or("manifest has no vectors")?
+    {
         let name = v["name"].as_str().ok_or("vector without a name")?;
         let raw = read(dir.join(v["edid"].as_str().ok_or("vector without edid")?))?;
         let expected: Value = serde_json::from_slice(&read(

@@ -115,7 +115,8 @@ def compare(name, exp, got):
         chk("manufacturer_pnp", idn["manufacturer_pnp"], got.get("manufacturer_pnp"))
     chk("product_code", idn["product_code"], got.get("product_code"))
     chk("name", idn["name"], got.get("name"))
-    chk("extension_count", st["extension_count"], got.get("extension_count"))
+    # edid-decode prints "Extension blocks: N" only when N > 0.
+    chk("extension_count", st["extension_count"], got.get("extension_count", 0))
     chk("base_checksum_ok", st["base_checksum_ok"], got["blocks"][0]["checksum_ok"])
     ctas = [b for b in got["blocks"] if b["kind"].startswith("CTA-861")]
     chk("cta block count", len(st["cta_blocks"]), len(ctas))

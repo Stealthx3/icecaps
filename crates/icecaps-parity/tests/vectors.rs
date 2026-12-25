@@ -8,10 +8,23 @@ fn every_vector_matches_or_is_a_filed_bug() {
     assert!(report.vectors.len() >= 14, "the set has every vector");
     let unexplained: Vec<String> = report
         .unexplained()
-        .map(|d| format!("{} {} {}: expected {}, got {}", d.library, d.vector, d.field, d.expected, d.got))
+        .map(|d| {
+            format!(
+                "{} {} {}: expected {}, got {}",
+                d.library, d.vector, d.field, d.expected, d.got
+            )
+        })
         .collect();
-    assert!(unexplained.is_empty(), "unexplained differences:\n{}", unexplained.join("\n"));
-    assert!(report.stale.is_empty(), "fixed, remove from known-differences.tsv: {:?}", report.stale);
+    assert!(
+        unexplained.is_empty(),
+        "unexplained differences:\n{}",
+        unexplained.join("\n")
+    );
+    assert!(
+        report.stale.is_empty(),
+        "fixed, remove from known-differences.tsv: {:?}",
+        report.stale
+    );
 }
 
 #[test]
