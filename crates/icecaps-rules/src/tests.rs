@@ -289,13 +289,13 @@ fn cec_not_read_adds_nothing() {
 #[test]
 fn physical_address_forms() {
     assert_eq!(paths::physical_address(&json!(8192)), Some(0x2000));
-    assert_eq!(paths::physical_address(&json!("2.1.0.0")), Some(0x2100));
+    assert_eq!(paths::physical_address(&json!("2.1.0.0")), Some(0x2100)); // pii-scan: allow (CEC physical address, not an IP)
     assert_eq!(paths::physical_address(&json!("f.f.f.f")), Some(0xFFFF));
     assert_eq!(paths::physical_address(&json!("1.0.0")), None);
     assert_eq!(paths::parent(0x2100), Some(0x2000));
     assert_eq!(paths::parent(0x2000), Some(0));
     assert_eq!(paths::parent(0), None);
-    assert_eq!(paths::dotted(0x2100), "2.1.0.0");
+    assert_eq!(paths::dotted(0x2100), "2.1.0.0"); // pii-scan: allow (CEC physical address, not an IP)
 }
 
 // ---- audio-video sync ----

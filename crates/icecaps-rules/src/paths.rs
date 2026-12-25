@@ -100,7 +100,7 @@ pub fn dotted(pa: u16) -> String {
     )
 }
 
-/// The parent of a physical address: its last non-zero nibble cleared (2.1.0.0 → 2.0.0.0 → 0.0.0.0).
+/// The parent of a physical address: its last non-zero nibble cleared (2.1.0.0 → 2.0.0.0 → 0.0.0.0).  pii-scan: allow (CEC physical addresses, not IPs)
 /// None for the root (0.0.0.0) or the invalid address (f.f.f.f).
 pub fn parent(pa: u16) -> Option<u16> {
     if pa == 0 || pa == 0xFFFF {
