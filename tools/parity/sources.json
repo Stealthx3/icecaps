@@ -1,0 +1,39 @@
+{
+  "comment": "Where every parity vector comes from: a file already committed in AudioCaps, DisplayCaps or icesuite-lab, at a pinned commit. export-sources.sh copies them with `git show`; build.py turns them into parity/. Nothing else enters the set.",
+  "repos": {
+    "audiocaps": { "tag": "v1.1.3", "commit": "e9dfe6d367de2b50885a54f50a55bdca457dc406" },
+    "displaycaps": { "tag": "v1.0.0", "commit": "287b95382fe6f59a9a9dfd2a3921c4b2c2eac928" },
+    "icesuite-lab": { "tag": null, "commit": "cbf8057cf39050e33d86be32adad42283a198ac6" }
+  },
+  "vectors": [
+    { "name": "empty", "repo": "audiocaps", "path": "tests/fixtures/htpc/root/sys/devices/pci0000:00/0000:00:03.1/0000:07:00.0/0000:08:00.0/0000:09:00.0/drm/card1/card1-Writeback-1/edid",
+      "what": "An empty EDID file: a connector with nothing attached. Both parsers must refuse it as empty" },
+    { "name": "qemu-virtual", "repo": "audiocaps", "path": "tests/fixtures/lab-pipewire/root/sys/devices/pci0000:00/0000:00:01.0/drm/card0/card0-Virtual-1/edid",
+      "what": "QEMU's virtual monitor (EDID 1.4, CTA extension without audio). Not a real device" },
+    { "name": "tv-hdmi", "repo": "audiocaps", "path": "tests/fixtures/synthetic-hdmi-earc-cec/root/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card0/card0-HDMI-A-1/edid",
+      "what": "A TV on HDMI: CTA extension with audio descriptors, speaker allocation, HDMI and HDMI Forum blocks. Serials already zeroed in the source; the model name becomes a placeholder",
+      "placeholder_name": "TV A" },
+    { "name": "monitor-dp-a", "repo": "displaycaps", "path": "tests/fixtures/workstation/root/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/drm/card1/card1-DP-2/edid", "pii": "pii-scan: allow (PCI bus path, not an address)",
+      "what": "A DisplayPort monitor with three blocks. Serials redacted and the model name already a placeholder in the source" },
+    { "name": "monitor-dp-b", "repo": "displaycaps", "path": "tests/fixtures/workstation/root/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/drm/card1/card1-DP-3/edid", "pii": "pii-scan: allow (PCI bus path, not an address)",
+      "what": "A DisplayPort monitor with a CTA extension. Serials redacted and the model name already a placeholder in the source" },
+    { "name": "synthetic-serial-number", "repo": "displaycaps", "path": "tests/fixtures/parity/edid/synthetic-serial-number.bin",
+      "what": "tv-hdmi with a made-up numeric serial: the sink key's serial-hash form", "placeholder_name": "TV A" },
+    { "name": "synthetic-serial-string", "repo": "displaycaps", "path": "tests/fixtures/parity/edid/synthetic-serial-string.bin",
+      "what": "tv-hdmi with a made-up serial-number descriptor", "placeholder_name": "TV A" },
+    { "name": "synthetic-serial-both", "repo": "displaycaps", "path": "tests/fixtures/parity/edid/synthetic-serial-both.bin",
+      "what": "tv-hdmi with a made-up numeric serial and serial descriptor (joined by /)", "placeholder_name": "TV A" },
+    { "name": "synthetic-invalid-pnp", "repo": "displaycaps", "path": "tests/fixtures/parity/edid/synthetic-invalid-pnp.bin",
+      "what": "tv-hdmi with an all-zero manufacturer id and a made-up serial: the raw-hex sink key form", "placeholder_name": "TV A" },
+    { "name": "synthetic-no-name", "repo": "displaycaps", "path": "tests/fixtures/parity/edid/synthetic-no-name.bin",
+      "what": "tv-hdmi with its name descriptor retagged: no model name" },
+    { "name": "lab-sdr-1080p", "repo": "icesuite-lab", "path": "profiles/display/sdr-1080p.json", "json_hex": "edid",
+      "what": "icesuite-lab's SDR 1080p display (manufacturer LNX, built by kit/edid.py). Not a real device" },
+    { "name": "lab-hdr-pq-1080p", "repo": "icesuite-lab", "path": "profiles/display/hdr-pq-1080p.json", "json_hex": "edid",
+      "what": "icesuite-lab's HDR (PQ, BT.2020) 1080p display. Not a real device" },
+    { "name": "lab-hdr-pq-2160p", "repo": "icesuite-lab", "path": "profiles/display/hdr-pq-2160p.json", "json_hex": "edid",
+      "what": "icesuite-lab's 4K HDR TV with an HDMI Forum block. Not a real device" },
+    { "name": "lab-deck-panel-800p", "repo": "icesuite-lab", "path": "profiles/display/deck-panel-800p.json", "json_hex": "edid",
+      "what": "icesuite-lab's handheld 1280x800 panel (EDID 1.4, eDP, one block, no audio). Not a real device" }
+  ]
+}
