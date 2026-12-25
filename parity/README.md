@@ -14,7 +14,7 @@ report. These vectors keep the copies honest (IceCaps plan, *Keeping the copies 
 
 ## Where the vectors come from
 
-Only from files already committed in AudioCaps (v1.1.3), DisplayCaps (v1.0.0) and icesuite-lab
+Version 1: only from files already committed in AudioCaps (v1.1.3), DisplayCaps (v1.0.0) and icesuite-lab
 (`cbf8057`), listed in `tools/parity/sources.json`, so nothing new about anyone's hardware enters
 the set. Two changes are made, both removals:
 
@@ -25,6 +25,14 @@ the set. Two changes are made, both removals:
   vectors carry serials, and theirs are made up (DisplayCaps' sink-key vectors).
 
 The vector names say what each EDID is, not whose it is.
+
+**Set version 1.1** (coordinator's call, 25 Dec, the owner's veto open) adds seven synthetic vectors
+for what no committed fixture has: the HDMI latency fields (P3's audio-video sync reads them;
+progressive only, progressive plus interlaced, and the "not supported" and "not given" raw values),
+a truncated CTA data block collection, a missing extension block, and the `too_short` and
+`bad_header` errors. Each is made from `tv-hdmi` by one transform in `tools/parity/synth.py`, is
+named `synthetic-…`, and its manifest entry gives `"synthetic": true`, its `base` and the transform.
+Their values are made up.
 
 ## Where the expected answers come from
 
@@ -67,5 +75,5 @@ IceCaps'.
 
 Add the source to `tools/parity/sources.json` (a file already committed in one of the three
 repositories), run `tools/parity/export-sources.sh` on the host (it only runs `git show` in those
-checkouts), then `python3 tools/parity/build.py` in the lab, and bump `SET_VERSION` in `build.py`
+checkouts), then `python3 tools/parity/build.py` in the lab, or add a synthetic vector under `synthetic` (a transform in `synth.py` over a vector already in the set), and bump `SET_VERSION` in `build.py`
 when an existing vector or the schema changes. Libraries move their pin when they are ready.

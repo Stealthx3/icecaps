@@ -88,7 +88,12 @@ def decode(path):
                 elif re.match(r"(Video|Audio) latency:", s):
                     which = "video_latency" if s.startswith("Video") else "audio_latency"
                     ms = re.search(r"(\d+) ms", s)
-                    h[which] = {"ms": int(ms.group(1))} if ms else "not_supported"
+                    if ms:
+                        h[which] = {"ms": int(ms.group(1))}
+                    elif "not supported" in s:
+                        h[which] = "not_supported"
+                    else:                                  # "Unknown": raw 0, not given
+                        h[which] = None
             elif section and section.startswith("Vendor-Specific Data Block (HDMI Forum), OUI C4-5D-D8"):
                 f = o["hf"] = o["hf"] or {"scdc": False, "max_frl_rate": 0}
                 if s.startswith("Version:"):
@@ -157,20 +162,41 @@ def compare(name, exp, got):
     return bad
 
 
+def accepted():
+    out = {}
+    for line in open("tools/parity/oracle-accepted.tsv"):
+        if line.startswith("#") or not line.strip():
+            continue
+        vector, field, reason = line.rstrip("\n").split("\t", 2)
+        out[(vector, field)] = reason
+    return out
+
+
 def main():
     manifest = json.load(open("parity/manifest.json"))
-    problems, checked = [], 0
+    ok = accepted()
+    problems, seen, checked = [], set(), 0
     for v in manifest["vectors"]:
         exp = json.load(open("parity/" + v["expected"]))
         if exp["result"] != "ok":
             continue
         got = decode("parity/" + v["edid"])
-        problems += compare(v["name"], exp, got)
+        for p in compare(v["name"], exp, got):
+            key = (v["name"], p.split(": ")[1])
+            if key in ok:
+                seen.add(key)
+                print(f"oracle-check: accepted {p} ({ok[key]})")
+            else:
+                problems.append(p)
         checked += 1
+    stale = sorted(set(ok) - seen)
     for p in problems:
         print("oracle-check: " + p)
-    print(f"oracle-check: {checked} vectors against edid-decode, {len(problems)} mismatches")
-    return 1 if problems else 0
+    for v, f in stale:
+        print(f"oracle-check: stale accepted difference {v} {f}: remove it from oracle-accepted.tsv")
+    print(f"oracle-check: {checked} vectors against edid-decode, {len(seen)} accepted, "
+          f"{len(problems)} mismatches, {len(stale)} stale")
+    return 1 if problems or stale else 0
 
 
 if __name__ == "__main__":

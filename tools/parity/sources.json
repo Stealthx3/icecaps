@@ -1,40 +1,184 @@
 {
-  "comment": "Where every parity vector comes from: a file already committed in AudioCaps, DisplayCaps or icesuite-lab, at a pinned commit. export-sources.sh copies them with `git show`; build.py turns them into parity/. Nothing else enters the set.",
+  "comment": "Where every parity vector comes from. Version 1: files already committed in AudioCaps, DisplayCaps or icesuite-lab at a pinned commit (export-sources.sh copies them with `git show`). Version 1.1 adds synthetic vectors, each made from a vector above by one transform in synth.py (coordinator's call, 25 Dec, the owner's veto open). build.py turns them into parity/.",
   "repos": {
-    "audiocaps": { "tag": "v1.1.3", "commit": "e9dfe6d367de2b50885a54f50a55bdca457dc406" },
-    "displaycaps": { "tag": "v1.0.0", "commit": "287b95382fe6f59a9a9dfd2a3921c4b2c2eac928" },
-    "icesuite-lab": { "tag": null, "commit": "cbf8057cf39050e33d86be32adad42283a198ac6" }
+    "audiocaps": {
+      "tag": "v1.1.3",
+      "commit": "e9dfe6d367de2b50885a54f50a55bdca457dc406"
+    },
+    "displaycaps": {
+      "tag": "v1.0.0",
+      "commit": "287b95382fe6f59a9a9dfd2a3921c4b2c2eac928"
+    },
+    "icesuite-lab": {
+      "tag": null,
+      "commit": "cbf8057cf39050e33d86be32adad42283a198ac6"
+    }
   },
   "vectors": [
-    { "name": "empty", "repo": "audiocaps", "path": "tests/fixtures/htpc/root/sys/devices/pci0000:00/0000:00:03.1/0000:07:00.0/0000:08:00.0/0000:09:00.0/drm/card1/card1-Writeback-1/edid",
-      "what": "An empty EDID file: a connector with nothing attached. Both parsers must refuse it as empty" },
-    { "name": "qemu-virtual", "repo": "audiocaps", "path": "tests/fixtures/lab-pipewire/root/sys/devices/pci0000:00/0000:00:01.0/drm/card0/card0-Virtual-1/edid",
-      "what": "QEMU's virtual monitor (EDID 1.4, CTA extension without audio). Not a real device" },
-    { "name": "tv-hdmi", "repo": "audiocaps", "path": "tests/fixtures/synthetic-hdmi-earc-cec/root/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card0/card0-HDMI-A-1/edid",
+    {
+      "name": "empty",
+      "repo": "audiocaps",
+      "path": "tests/fixtures/htpc/root/sys/devices/pci0000:00/0000:00:03.1/0000:07:00.0/0000:08:00.0/0000:09:00.0/drm/card1/card1-Writeback-1/edid",
+      "what": "An empty EDID file: a connector with nothing attached. Both parsers must refuse it as empty"
+    },
+    {
+      "name": "qemu-virtual",
+      "repo": "audiocaps",
+      "path": "tests/fixtures/lab-pipewire/root/sys/devices/pci0000:00/0000:00:01.0/drm/card0/card0-Virtual-1/edid",
+      "what": "QEMU's virtual monitor (EDID 1.4, CTA extension without audio). Not a real device"
+    },
+    {
+      "name": "tv-hdmi",
+      "repo": "audiocaps",
+      "path": "tests/fixtures/synthetic-hdmi-earc-cec/root/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card0/card0-HDMI-A-1/edid",
       "what": "A TV on HDMI: CTA extension with audio descriptors, speaker allocation, HDMI and HDMI Forum blocks. Serials already zeroed in the source; the model name becomes a placeholder",
-      "placeholder_name": "TV A" },
-    { "name": "monitor-dp-a", "repo": "displaycaps", "path": "tests/fixtures/workstation/root/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/drm/card1/card1-DP-2/edid", "pii": "pii-scan: allow (PCI bus path, not an address)",
-      "what": "A DisplayPort monitor with three blocks. Serials redacted and the model name already a placeholder in the source" },
-    { "name": "monitor-dp-b", "repo": "displaycaps", "path": "tests/fixtures/workstation/root/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/drm/card1/card1-DP-3/edid", "pii": "pii-scan: allow (PCI bus path, not an address)",
-      "what": "A DisplayPort monitor with a CTA extension. Serials redacted and the model name already a placeholder in the source" },
-    { "name": "synthetic-serial-number", "repo": "displaycaps", "path": "tests/fixtures/parity/edid/synthetic-serial-number.bin",
-      "what": "tv-hdmi with a made-up numeric serial: the sink key's serial-hash form", "placeholder_name": "TV A" },
-    { "name": "synthetic-serial-string", "repo": "displaycaps", "path": "tests/fixtures/parity/edid/synthetic-serial-string.bin",
-      "what": "tv-hdmi with a made-up serial-number descriptor", "placeholder_name": "TV A" },
-    { "name": "synthetic-serial-both", "repo": "displaycaps", "path": "tests/fixtures/parity/edid/synthetic-serial-both.bin",
-      "what": "tv-hdmi with a made-up numeric serial and serial descriptor (joined by /)", "placeholder_name": "TV A" },
-    { "name": "synthetic-invalid-pnp", "repo": "displaycaps", "path": "tests/fixtures/parity/edid/synthetic-invalid-pnp.bin",
-      "what": "tv-hdmi with an all-zero manufacturer id and a made-up serial: the raw-hex sink key form", "placeholder_name": "TV A" },
-    { "name": "synthetic-no-name", "repo": "displaycaps", "path": "tests/fixtures/parity/edid/synthetic-no-name.bin",
+      "placeholder_name": "TV A"
+    },
+    {
+      "name": "monitor-dp-a",
+      "repo": "displaycaps",
+      "path": "tests/fixtures/workstation/root/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/drm/card1/card1-DP-2/edid",
+      "what": "A DisplayPort monitor with three blocks. Serials redacted and the model name already a placeholder in the source"
+    },
+    {
+      "name": "monitor-dp-b",
+      "repo": "displaycaps",
+      "path": "tests/fixtures/workstation/root/sys/devices/pci0000:00/0000:00:03.1/0000:0a:00.0/drm/card1/card1-DP-3/edid",
+      "what": "A DisplayPort monitor with a CTA extension. Serials redacted and the model name already a placeholder in the source"
+    },
+    {
+      "name": "synthetic-serial-number",
+      "repo": "displaycaps",
+      "path": "tests/fixtures/parity/edid/synthetic-serial-number.bin",
+      "what": "tv-hdmi with a made-up numeric serial: the sink key's serial-hash form",
+      "placeholder_name": "TV A"
+    },
+    {
+      "name": "synthetic-serial-string",
+      "repo": "displaycaps",
+      "path": "tests/fixtures/parity/edid/synthetic-serial-string.bin",
+      "what": "tv-hdmi with a made-up serial-number descriptor",
+      "placeholder_name": "TV A"
+    },
+    {
+      "name": "synthetic-serial-both",
+      "repo": "displaycaps",
+      "path": "tests/fixtures/parity/edid/synthetic-serial-both.bin",
+      "what": "tv-hdmi with a made-up numeric serial and serial descriptor (joined by /)",
+      "placeholder_name": "TV A"
+    },
+    {
+      "name": "synthetic-invalid-pnp",
+      "repo": "displaycaps",
+      "path": "tests/fixtures/parity/edid/synthetic-invalid-pnp.bin",
+      "what": "tv-hdmi with an all-zero manufacturer id and a made-up serial: the raw-hex sink key form",
+      "placeholder_name": "TV A"
+    },
+    {
+      "name": "synthetic-no-name",
+      "repo": "displaycaps",
+      "path": "tests/fixtures/parity/edid/synthetic-no-name.bin",
       "what": "tv-hdmi with its name descriptor retagged to a dummy descriptor: no model name. The dummy keeps the old text, which becomes the placeholder too",
-      "placeholder_name": "TV A" },
-    { "name": "lab-sdr-1080p", "repo": "icesuite-lab", "path": "profiles/display/sdr-1080p.json", "json_hex": "edid",
-      "what": "icesuite-lab's SDR 1080p display (manufacturer LNX, built by kit/edid.py). Not a real device" },
-    { "name": "lab-hdr-pq-1080p", "repo": "icesuite-lab", "path": "profiles/display/hdr-pq-1080p.json", "json_hex": "edid",
-      "what": "icesuite-lab's HDR (PQ, BT.2020) 1080p display. Not a real device" },
-    { "name": "lab-hdr-pq-2160p", "repo": "icesuite-lab", "path": "profiles/display/hdr-pq-2160p.json", "json_hex": "edid",
-      "what": "icesuite-lab's 4K HDR TV with an HDMI Forum block. Not a real device" },
-    { "name": "lab-deck-panel-800p", "repo": "icesuite-lab", "path": "profiles/display/deck-panel-800p.json", "json_hex": "edid",
-      "what": "icesuite-lab's handheld 1280x800 panel (EDID 1.4, eDP, one block, no audio). Not a real device" }
+      "placeholder_name": "TV A"
+    },
+    {
+      "name": "lab-sdr-1080p",
+      "repo": "icesuite-lab",
+      "path": "profiles/display/sdr-1080p.json",
+      "json_hex": "edid",
+      "what": "icesuite-lab's SDR 1080p display (manufacturer LNX, built by kit/edid.py). Not a real device"
+    },
+    {
+      "name": "lab-hdr-pq-1080p",
+      "repo": "icesuite-lab",
+      "path": "profiles/display/hdr-pq-1080p.json",
+      "json_hex": "edid",
+      "what": "icesuite-lab's HDR (PQ, BT.2020) 1080p display. Not a real device"
+    },
+    {
+      "name": "lab-hdr-pq-2160p",
+      "repo": "icesuite-lab",
+      "path": "profiles/display/hdr-pq-2160p.json",
+      "json_hex": "edid",
+      "what": "icesuite-lab's 4K HDR TV with an HDMI Forum block. Not a real device"
+    },
+    {
+      "name": "lab-deck-panel-800p",
+      "repo": "icesuite-lab",
+      "path": "profiles/display/deck-panel-800p.json",
+      "json_hex": "edid",
+      "what": "icesuite-lab's handheld 1280x800 panel (EDID 1.4, eDP, one block, no audio). Not a real device"
+    }
+  ],
+  "synthetic": [
+    {
+      "name": "synthetic-latency",
+      "base": "tv-hdmi",
+      "transform": {
+        "op": "hdmi_latency",
+        "video": 41,
+        "audio": 21
+      },
+      "what": "tv-hdmi with HDMI latency fields: video 80 ms, audio 40 ms (the A/V sync input P3 reads). Made-up values"
+    },
+    {
+      "name": "synthetic-latency-interlaced",
+      "base": "tv-hdmi",
+      "transform": {
+        "op": "hdmi_latency",
+        "video": 41,
+        "audio": 21,
+        "i_video": 61,
+        "i_audio": 31
+      },
+      "what": "tv-hdmi with progressive (80 / 40 ms) and interlaced (120 / 60 ms) latency fields: parsers must report the progressive pair"
+    },
+    {
+      "name": "synthetic-latency-unsupported",
+      "base": "tv-hdmi",
+      "transform": {
+        "op": "hdmi_latency",
+        "video": 255,
+        "audio": 0
+      },
+      "what": "tv-hdmi with latency fields present but video 255 (no video on this path) and audio 0 (not given)"
+    },
+    {
+      "name": "synthetic-truncated-cta",
+      "base": "tv-hdmi",
+      "transform": {
+        "op": "cta_dtd_offset",
+        "offset": 60
+      },
+      "what": "tv-hdmi with the CTA DTD offset inside the HDMI VSDB: the data block collection is truncated and the VSDB and later blocks are lost"
+    },
+    {
+      "name": "synthetic-missing-extension",
+      "base": "tv-hdmi",
+      "transform": {
+        "op": "keep_bytes",
+        "n": 128
+      },
+      "what": "tv-hdmi's base block alone: it announces one extension block that is missing"
+    },
+    {
+      "name": "synthetic-too-short",
+      "base": "tv-hdmi",
+      "transform": {
+        "op": "keep_bytes",
+        "n": 100
+      },
+      "what": "tv-hdmi cut to 100 bytes: shorter than one block, both parsers must refuse it as too short"
+    },
+    {
+      "name": "synthetic-bad-header",
+      "base": "tv-hdmi",
+      "transform": {
+        "op": "header_byte",
+        "index": 7,
+        "value": 255
+      },
+      "what": "tv-hdmi with the header's last byte 0xff instead of 0x00: both parsers must refuse it as a bad header"
+    }
   ]
 }

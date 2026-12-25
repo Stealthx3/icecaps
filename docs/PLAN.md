@@ -32,7 +32,8 @@ DisplayCaps' fixtures and icesuite-lab's display profiles (only files already co
 - [x] 0.6 Expected answers cross-checked against `edid-decode` (`tools/parity/oracle-check.sh`): 13 vectors, 0 mismatches
 - [x] 0.7 The runner (`icecaps-parity`): AudioCaps 1.1.3 and DisplayCaps 1.0.0 against every vector, with a negative control
 - [x] 0.8 Every difference fixed in the expected answers (if the decoder was wrong) or filed as a bug in `parity/known-differences.tsv`: none found (0 differences in 14 x 2 runs)
-- [ ] 0.9 Requests through the coordinating session: AudioCaps' CI and DisplayCaps' CI run the pinned set (their repositories' work)
+- [x] 0.11 Set version 1.1: synthetic vectors for HDMI latency, a truncated CTA block, a missing extension, `too_short` and `bad_header` (coordinator, 25 Dec); both libraries pass all 21
+- [x] 0.9 Requests through the coordinating session: AudioCaps' CI and DisplayCaps' CI run the pinned set (their repositories' work): sent 25 Dec; AudioCaps queued for the devkit session (vendors `parity/` until the GitHub repo exists), DisplayCaps parked until a session runs, after refinement pass R1
 - [ ] 0.10 Gate: both libraries pass every vector, or each difference is a filed bug with its fix planned — evidence in `docs/gates/P0.md` (both pass every vector); the gate is the owner's
 
 ## P1 Back-port (AudioCaps 1.3) — AudioCaps' session

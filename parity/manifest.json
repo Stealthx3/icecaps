@@ -1,6 +1,6 @@
 {
   "set": "icecaps-parity-edid",
-  "version": 1,
+  "version": "1.1",
   "schema": "icecaps-parity-edid-facts-v1",
   "generator": "tools/parity/build.py",
   "vectors": [
@@ -253,6 +253,160 @@
         "sha256": "092ee250e2e4f68d5db230f5ec8da007515d6054a13146cf380b1724a1a1972a"
       },
       "transforms": []
+    },
+    {
+      "name": "synthetic-latency",
+      "edid": "edid/synthetic-latency.bin",
+      "expected": "expected/synthetic-latency.json",
+      "sha256": "fff5b75720f9b4bcd30aef112c7e345924f5ab970d1d7aa0fd670ba7557e4c16",
+      "length": 256,
+      "result": "ok",
+      "what": "tv-hdmi with HDMI latency fields: video 80 ms, audio 40 ms (the A/V sync input P3 reads). Made-up values",
+      "synthetic": true,
+      "base": "tv-hdmi",
+      "source": {
+        "repo": "audiocaps",
+        "tag": "v1.1.3",
+        "commit": "e9dfe6d367de2b50885a54f50a55bdca457dc406",
+        "path": "tests/fixtures/synthetic-hdmi-earc-cec/root/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card0/card0-HDMI-A-1/edid",
+        "sha256": "3f7f4b4f5418ea15660fbe2895eccf8e043e77d8f9d196d5e0c6d2baae673d4e"
+      },
+      "transforms": [
+        "model name -> placeholder 'TV A', base checksum fixed",
+        "from tv-hdmi: HDMI VSDB latency fields set (raw video 41, audio 21); VSDB and DTD offset grown, padding shortened, checksum fixed"
+      ]
+    },
+    {
+      "name": "synthetic-latency-interlaced",
+      "edid": "edid/synthetic-latency-interlaced.bin",
+      "expected": "expected/synthetic-latency-interlaced.json",
+      "sha256": "6d55d7d0ae30173b8ba6088b0067802170d3792939b35d108df47fe561655d21",
+      "length": 256,
+      "result": "ok",
+      "what": "tv-hdmi with progressive (80 / 40 ms) and interlaced (120 / 60 ms) latency fields: parsers must report the progressive pair",
+      "synthetic": true,
+      "base": "tv-hdmi",
+      "source": {
+        "repo": "audiocaps",
+        "tag": "v1.1.3",
+        "commit": "e9dfe6d367de2b50885a54f50a55bdca457dc406",
+        "path": "tests/fixtures/synthetic-hdmi-earc-cec/root/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card0/card0-HDMI-A-1/edid",
+        "sha256": "3f7f4b4f5418ea15660fbe2895eccf8e043e77d8f9d196d5e0c6d2baae673d4e"
+      },
+      "transforms": [
+        "model name -> placeholder 'TV A', base checksum fixed",
+        "from tv-hdmi: HDMI VSDB latency fields set (raw video 41, audio 21, interlaced video 61, audio 31); VSDB and DTD offset grown, padding shortened, checksum fixed"
+      ]
+    },
+    {
+      "name": "synthetic-latency-unsupported",
+      "edid": "edid/synthetic-latency-unsupported.bin",
+      "expected": "expected/synthetic-latency-unsupported.json",
+      "sha256": "b4f1531502d2ec772edfadc27e04333a4e904dfce23c3e53aa1a6a7069233756",
+      "length": 256,
+      "result": "ok",
+      "what": "tv-hdmi with latency fields present but video 255 (no video on this path) and audio 0 (not given)",
+      "synthetic": true,
+      "base": "tv-hdmi",
+      "source": {
+        "repo": "audiocaps",
+        "tag": "v1.1.3",
+        "commit": "e9dfe6d367de2b50885a54f50a55bdca457dc406",
+        "path": "tests/fixtures/synthetic-hdmi-earc-cec/root/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card0/card0-HDMI-A-1/edid",
+        "sha256": "3f7f4b4f5418ea15660fbe2895eccf8e043e77d8f9d196d5e0c6d2baae673d4e"
+      },
+      "transforms": [
+        "model name -> placeholder 'TV A', base checksum fixed",
+        "from tv-hdmi: HDMI VSDB latency fields set (raw video 255, audio 0); VSDB and DTD offset grown, padding shortened, checksum fixed"
+      ]
+    },
+    {
+      "name": "synthetic-truncated-cta",
+      "edid": "edid/synthetic-truncated-cta.bin",
+      "expected": "expected/synthetic-truncated-cta.json",
+      "sha256": "3eac9b1757006165007c80e8f4498d6cae3d06b97579ce1556bcc41933ee44a2",
+      "length": 256,
+      "result": "ok",
+      "what": "tv-hdmi with the CTA DTD offset inside the HDMI VSDB: the data block collection is truncated and the VSDB and later blocks are lost",
+      "synthetic": true,
+      "base": "tv-hdmi",
+      "source": {
+        "repo": "audiocaps",
+        "tag": "v1.1.3",
+        "commit": "e9dfe6d367de2b50885a54f50a55bdca457dc406",
+        "path": "tests/fixtures/synthetic-hdmi-earc-cec/root/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card0/card0-HDMI-A-1/edid",
+        "sha256": "3f7f4b4f5418ea15660fbe2895eccf8e043e77d8f9d196d5e0c6d2baae673d4e"
+      },
+      "transforms": [
+        "model name -> placeholder 'TV A', base checksum fixed",
+        "from tv-hdmi: CTA DTD offset moved from 115 to 60, inside a data block; checksum fixed"
+      ]
+    },
+    {
+      "name": "synthetic-missing-extension",
+      "edid": "edid/synthetic-missing-extension.bin",
+      "expected": "expected/synthetic-missing-extension.json",
+      "sha256": "f32bad66c74b876a30ab6f70c4f0904a6ca2bc3661c9659bacf7a7ae62c5564a",
+      "length": 128,
+      "result": "ok",
+      "what": "tv-hdmi's base block alone: it announces one extension block that is missing",
+      "synthetic": true,
+      "base": "tv-hdmi",
+      "source": {
+        "repo": "audiocaps",
+        "tag": "v1.1.3",
+        "commit": "e9dfe6d367de2b50885a54f50a55bdca457dc406",
+        "path": "tests/fixtures/synthetic-hdmi-earc-cec/root/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card0/card0-HDMI-A-1/edid",
+        "sha256": "3f7f4b4f5418ea15660fbe2895eccf8e043e77d8f9d196d5e0c6d2baae673d4e"
+      },
+      "transforms": [
+        "model name -> placeholder 'TV A', base checksum fixed",
+        "from tv-hdmi: only the first 128 of 256 bytes kept"
+      ]
+    },
+    {
+      "name": "synthetic-too-short",
+      "edid": "edid/synthetic-too-short.bin",
+      "expected": "expected/synthetic-too-short.json",
+      "sha256": "3d596725064fa2d006b5b18beb198c8b51a5f5fd3104ce80fc5180c882408e3a",
+      "length": 100,
+      "result": "too_short",
+      "what": "tv-hdmi cut to 100 bytes: shorter than one block, both parsers must refuse it as too short",
+      "synthetic": true,
+      "base": "tv-hdmi",
+      "source": {
+        "repo": "audiocaps",
+        "tag": "v1.1.3",
+        "commit": "e9dfe6d367de2b50885a54f50a55bdca457dc406",
+        "path": "tests/fixtures/synthetic-hdmi-earc-cec/root/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card0/card0-HDMI-A-1/edid",
+        "sha256": "3f7f4b4f5418ea15660fbe2895eccf8e043e77d8f9d196d5e0c6d2baae673d4e"
+      },
+      "transforms": [
+        "model name -> placeholder 'TV A', base checksum fixed",
+        "from tv-hdmi: only the first 100 of 256 bytes kept"
+      ]
+    },
+    {
+      "name": "synthetic-bad-header",
+      "edid": "edid/synthetic-bad-header.bin",
+      "expected": "expected/synthetic-bad-header.json",
+      "sha256": "5e5e479a24949677c91c7c4ef25d43c11eaffe6f176f69322f81167914b66096",
+      "length": 256,
+      "result": "bad_header",
+      "what": "tv-hdmi with the header's last byte 0xff instead of 0x00: both parsers must refuse it as a bad header",
+      "synthetic": true,
+      "base": "tv-hdmi",
+      "source": {
+        "repo": "audiocaps",
+        "tag": "v1.1.3",
+        "commit": "e9dfe6d367de2b50885a54f50a55bdca457dc406",
+        "path": "tests/fixtures/synthetic-hdmi-earc-cec/root/sys/devices/pci0000:00/0000:00:01.0/0000:01:00.0/drm/card0/card0-HDMI-A-1/edid",
+        "sha256": "3f7f4b4f5418ea15660fbe2895eccf8e043e77d8f9d196d5e0c6d2baae673d4e"
+      },
+      "transforms": [
+        "model name -> placeholder 'TV A', base checksum fixed",
+        "from tv-hdmi: header byte 7 changed from 0x00 to 0xff; checksum fixed"
+      ]
     }
   ]
 }

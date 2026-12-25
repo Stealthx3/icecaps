@@ -10,6 +10,8 @@ For each vector in tools/parity/sources.json it:
      the base-block checksum,
   3. refuses a real device's EDID that still carries a serial (only synthetic-* vectors may carry
      their made-up serials),
+  then makes set 1.1's synthetic vectors from vectors already built (sources.json "synthetic",
+  transforms in synth.py), each recording its base and transform in the manifest, and
   4. writes parity/edid/<name>.bin, parity/expected/<name>.json (tools/parity/edid_facts.py) and
      parity/manifest.json.
 
@@ -23,9 +25,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import edid_facts  # noqa: E402
+import synth  # noqa: E402
 
 SET_ID = "icecaps-parity-edid"
-SET_VERSION = 1
+SET_VERSION = "1.1"   # 1: committed fixtures only; 1.1: plus synthetic vectors (synth.py)
 
 
 def placeholder(b, text):
@@ -78,6 +81,28 @@ def build(src_dir):
                        "path": v["path"] + (f" (field \"{v['json_hex']}\")" if v.get("json_hex") else ""),
                        "sha256": hashlib.sha256(orig).hexdigest()},
             "transforms": transforms,
+        })
+    built = {m["name"]: (files[f"parity/edid/{m['name']}.bin"], m) for m in manifest}
+    for v in src.get("synthetic", []):
+        if not v["name"].startswith("synthetic-"):
+            sys.exit(f"build: synthetic vector {v['name']} must be named synthetic-*")
+        base, bm = built[v["base"]]
+        data, desc = synth.apply(base, v["transform"])
+        expected = edid_facts.facts(data, v["name"])
+        files[f"parity/edid/{v['name']}.bin"] = data
+        files[f"parity/expected/{v['name']}.json"] = (json.dumps(expected, indent=2) + "\n").encode()
+        manifest.append({
+            "name": v["name"],
+            "edid": f"edid/{v['name']}.bin",
+            "expected": f"expected/{v['name']}.json",
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "length": len(data),
+            "result": expected["result"],
+            "what": v["what"],
+            "synthetic": True,
+            "base": v["base"],
+            "source": bm["source"],
+            "transforms": bm["transforms"] + [f"from {v['base']}: {desc}"],
         })
     doc = {
         "set": SET_ID,
