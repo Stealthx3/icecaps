@@ -19,6 +19,12 @@
 /* ABI version of libicecaps.so.1. */
 #define ICECAPS_ABI_VERSION 1
 
+/* icecaps_can_play answers (the same values as AudioCaps' AC_YES ... AC_ERROR). */
+#define ICECAPS_YES 1
+#define ICECAPS_NO 0
+#define ICECAPS_UNKNOWN -1
+#define ICECAPS_ERROR -2
+
 typedef struct icecaps_context icecaps_context;
 typedef struct icecaps_snapshot icecaps_snapshot;
 
@@ -70,12 +76,23 @@ const ac_snapshot *icecaps_audio(const icecaps_snapshot *snap);
 const dc_snapshot *icecaps_display(const icecaps_snapshot *snap);
 const inc_snapshot *icecaps_input(const icecaps_snapshot *snap);
 
-/* The links between the three views (owned JSON array); empty until the cross-checks. */
+/* The links between the three views (owned JSON array): same_device, av_sync,
+ * audio_follows_picture and setup, each with kind, confidence (matched, likely, unknown), members,
+ * evidence and, for the questions, result. */
 char *icecaps_links_json(const icecaps_snapshot *snap);
 
 /* The combined snapshot (owned JSON, schema icecaps-snapshot-v1); the parts are the libraries'
  * own JSON, byte for byte. */
 char *icecaps_snapshot_json(const icecaps_snapshot *snap);
+
+/* Can this film's picture and sound play here together? Asks ac_can_play (audio_id, audio_path,
+ * audio_format_json) and dc_snapshot_can_show (display_id, display_path, content_json; NULL
+ * display_id: the display same_device links to audio_id) and joins them: ICECAPS_NO if either says
+ * no, ICECAPS_YES if both say yes, else ICECAPS_UNKNOWN; ICECAPS_ERROR on a bad argument. When
+ * reasons_json isn't NULL it receives an owned JSON object with both libraries' answers. */
+int icecaps_can_play(const icecaps_snapshot *snap, const char *audio_id, const char *display_id,
+                     const char *audio_path, const char *audio_format_json,
+                     const char *display_path, const char *content_json, char **reasons_json);
 
 #ifdef __cplusplus
 }

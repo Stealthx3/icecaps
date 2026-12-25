@@ -1,0 +1,29 @@
+{
+  "name": "workstation",
+  "what": "Real hardware, composed: AudioCaps' and DisplayCaps' committed workstation captures are the same machine (same connectors, same monitors); no InputCaps part. AudioCaps' capture has no HDMI/DP sink attached (its HDMI audio card shows none), so no same-device link; the default sink is analog, so audio goes elsewhere than the displays.",
+  "parts": {
+    "audio": "audiocaps-ffi:workstation",
+    "display": "displaycaps-ffi:workstation",
+    "input": null
+  },
+  "links": [
+    {
+      "kind": "audio_follows_picture",
+      "confidence": "matched",
+      "members": [
+        "audio:alsa:card1/pcm0p"
+      ],
+      "result": {
+        "state": "elsewhere"
+      }
+    },
+    {
+      "kind": "setup",
+      "confidence": "unknown",
+      "members": [],
+      "result": {
+        "name": null
+      }
+    }
+  ]
+}

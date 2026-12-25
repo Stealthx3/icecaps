@@ -118,6 +118,8 @@ pub struct IcecapsSnapshot {
     display: *mut DcSnapshot,
     input: *mut IncSnapshot,
     json: String,
+    links: String,
+    parts: [Option<String>; 3],
 }
 
 impl Drop for IcecapsSnapshot {
@@ -388,6 +390,8 @@ pub unsafe extern "C" fn icecaps_probe(
         display: std::ptr::null_mut(),
         input: std::ptr::null_mut(),
         json: String::new(),
+        links: String::from("[]"),
+        parts: [None, None, None],
     };
     let wanted = |i: usize| scope[i].is_some() && opts[i].is_some();
     // One after another (a seam: parallel probes are an internal change for later).
@@ -469,16 +473,29 @@ pub unsafe extern "C" fn icecaps_probe(
             },
         ]
     };
+    // The cross-checks (P3): pure rules over the parts' JSON, the libraries' own output.
+    let parsed: Vec<Option<Value>> = parts
+        .iter()
+        .map(|p| p.as_deref().and_then(|j| serde_json::from_str(j).ok()))
+        .collect();
+    let links = icecaps_rules::links(&icecaps_rules::Parts {
+        audio: parsed[0].as_ref(),
+        display: parsed[1].as_ref(),
+        input: parsed[2].as_ref(),
+    });
+    snap.links = Value::Array(links).to_string();
     let part = |p: &Option<String>| p.as_deref().unwrap_or("null").to_string();
     snap.json = format!(
-        "{{\"schema\":{},\"icecaps\":{},\"generation\":{generation},\"libraries\":{},\"audio\":{},\"display\":{},\"input\":{},\"links\":[]}}",
+        "{{\"schema\":{},\"icecaps\":{},\"generation\":{generation},\"libraries\":{},\"audio\":{},\"display\":{},\"input\":{},\"links\":{}}}",
         Value::from(SCHEMA),
         Value::from(env!("CARGO_PKG_VERSION")),
         libraries_json(),
         part(&parts[0]),
         part(&parts[1]),
         part(&parts[2]),
+        snap.links,
     );
+    snap.parts = parts;
     Box::into_raw(Box::new(snap))
 }
 
@@ -536,8 +553,8 @@ pub unsafe extern "C" fn icecaps_input(snap: *const IcecapsSnapshot) -> *const I
     unsafe { snap.as_ref() }.map_or(std::ptr::null(), |s| s.input)
 }
 
-/// The links between the three libraries' views (owned JSON array). Empty until the
-/// cross-checks (P3).
+/// The links between the three libraries' views (owned JSON array): same device, audio-video
+/// sync, audio follows the picture and the setup (`docs/design/P3-cross-checks.md`).
 ///
 /// # Safety
 /// `snap` must be a valid snapshot.
@@ -545,7 +562,7 @@ pub unsafe extern "C" fn icecaps_input(snap: *const IcecapsSnapshot) -> *const I
 pub unsafe extern "C" fn icecaps_links_json(snap: *const IcecapsSnapshot) -> *mut c_char {
     // SAFETY: caller passes a valid snapshot or NULL.
     match unsafe { snap.as_ref() } {
-        Some(_) => owned("[]".to_string()),
+        Some(s) => owned(s.links.clone()),
         None => {
             set_error("snapshot is NULL");
             std::ptr::null_mut()
@@ -568,4 +585,160 @@ pub unsafe extern "C" fn icecaps_snapshot_json(snap: *const IcecapsSnapshot) -> 
             std::ptr::null_mut()
         }
     }
+}
+
+/// [`icecaps_can_play`]: yes.
+pub const ICECAPS_YES: i32 = 1;
+/// [`icecaps_can_play`]: no.
+pub const ICECAPS_NO: i32 = 0;
+/// [`icecaps_can_play`]: unknown.
+pub const ICECAPS_UNKNOWN: i32 = -1;
+/// [`icecaps_can_play`]: a bad argument (see [`icecaps_last_error`]).
+pub const ICECAPS_ERROR: i32 = -2;
+
+/// Can this film's picture and sound play here together? Asks AudioCaps (`ac_can_play` on
+/// `audio_id`, `audio_path`, `audio_format_json`) and DisplayCaps (`dc_snapshot_can_show` on
+/// `display_id`, `display_path`, `content_json`; NULL `display_id`: the display `same_device`
+/// links to `audio_id`) and joins them: no if either says no, yes if both say yes, else unknown.
+/// When `reasons_json` isn't NULL it receives an owned `{"audio": {"answer", "reason"},
+/// "display": <DisplayCaps' answer>, "display_id": …}`. Needs `effective` in both libraries'
+/// scope (the default). Returns [`ICECAPS_YES`], [`ICECAPS_NO`], [`ICECAPS_UNKNOWN`] or
+/// [`ICECAPS_ERROR`].
+///
+/// # Safety
+/// `snap` must be a valid snapshot; the strings NULL or valid NUL-terminated UTF-8;
+/// `reasons_json` NULL or writable.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn icecaps_can_play(
+    snap: *const IcecapsSnapshot,
+    audio_id: *const c_char,
+    display_id: *const c_char,
+    audio_path: *const c_char,
+    audio_format_json: *const c_char,
+    display_path: *const c_char,
+    content_json: *const c_char,
+    reasons_json: *mut *mut c_char,
+) -> i32 {
+    if !reasons_json.is_null() {
+        // SAFETY: caller guarantee (writable).
+        unsafe { *reasons_json = std::ptr::null_mut() };
+    }
+    // SAFETY: caller passes a valid snapshot or NULL.
+    let Some(s) = (unsafe { snap.as_ref() }) else {
+        set_error("snapshot is NULL");
+        return ICECAPS_ERROR;
+    };
+    if s.audio.is_null() || s.display.is_null() {
+        set_error("can_play needs both the audio and the display part");
+        return ICECAPS_ERROR;
+    }
+    // SAFETY: forwarded caller guarantee.
+    let Some(aid) = (unsafe { cstr(audio_id) }) else {
+        set_error("audio_id is NULL or not UTF-8");
+        return ICECAPS_ERROR;
+    };
+    // SAFETY: as above.
+    let did = match unsafe { cstr(display_id) } {
+        Some(d) => d.to_string(),
+        None if !display_id.is_null() => {
+            set_error("display_id is not UTF-8");
+            return ICECAPS_ERROR;
+        }
+        None => {
+            let parsed: Vec<Option<Value>> = s
+                .parts
+                .iter()
+                .map(|p| p.as_deref().and_then(|j| serde_json::from_str(j).ok()))
+                .collect();
+            let parts = icecaps_rules::Parts {
+                audio: parsed[0].as_ref(),
+                display: parsed[1].as_ref(),
+                input: parsed[2].as_ref(),
+            };
+            match icecaps_rules::linked_display(&parts, aid) {
+                Some(d) => d,
+                None => {
+                    set_error(format!("no display is linked to {aid}; name one"));
+                    return ICECAPS_ERROR;
+                }
+            }
+        }
+    };
+    let (Ok(aid_c), Ok(did_c)) = (CString::new(aid), CString::new(did.clone())) else {
+        set_error("an id holds a NUL byte");
+        return ICECAPS_ERROR;
+    };
+    let mut reason: *mut c_char = std::ptr::null_mut();
+    // SAFETY: valid snapshot and C strings; `reason` is ours to free with AudioCaps' free.
+    let a = unsafe {
+        audiocaps::ac_can_play(
+            s.audio,
+            aid_c.as_ptr(),
+            audio_path,
+            audio_format_json,
+            &mut reason,
+        )
+    };
+    // SAFETY: as above; AudioCaps' string, freed by AudioCaps.
+    let a_reason = unsafe { take(reason, audiocaps::ac_string_free) };
+    if a == audiocaps::AC_ERROR {
+        // SAFETY: the library's error string.
+        set_error(format!("audiocaps: {}", unsafe {
+            text(audiocaps::ac_last_error())
+        }));
+        return ICECAPS_ERROR;
+    }
+    // SAFETY: valid snapshot and C strings; DisplayCaps' string, freed by DisplayCaps.
+    let d_json = unsafe {
+        take(
+            displaycaps::dc_snapshot_can_show(
+                s.display,
+                did_c.as_ptr(),
+                display_path,
+                content_json,
+            ),
+            displaycaps::dc_string_free,
+        )
+    };
+    let Some(d_json) = d_json else {
+        // SAFETY: the library's error string.
+        set_error(format!("displaycaps: {}", unsafe {
+            text(displaycaps::dc_last_error())
+        }));
+        return ICECAPS_ERROR;
+    };
+    let d_val: Value = serde_json::from_str(&d_json).unwrap_or(Value::Null);
+    let d = match d_val.get("answer").and_then(Value::as_str) {
+        Some("yes") => ICECAPS_YES,
+        Some("no") => ICECAPS_NO,
+        _ => ICECAPS_UNKNOWN,
+    };
+    let a = match a {
+        x if x == audiocaps::AC_YES => ICECAPS_YES,
+        x if x == audiocaps::AC_NO => ICECAPS_NO,
+        _ => ICECAPS_UNKNOWN,
+    };
+    let answer = if a == ICECAPS_NO || d == ICECAPS_NO {
+        ICECAPS_NO
+    } else if a == ICECAPS_YES && d == ICECAPS_YES {
+        ICECAPS_YES
+    } else {
+        ICECAPS_UNKNOWN
+    };
+    if !reasons_json.is_null() {
+        let word = |x: i32| match x {
+            ICECAPS_YES => "yes",
+            ICECAPS_NO => "no",
+            _ => "unknown",
+        };
+        let r = serde_json::json!({
+            "audio": { "answer": word(a), "reason": a_reason },
+            "display": d_val,
+            "display_id": did,
+        });
+        // SAFETY: caller guarantee (writable); freed with icecaps_string_free.
+        unsafe { *reasons_json = owned(r.to_string()) };
+    }
+    answer
 }

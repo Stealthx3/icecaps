@@ -23,6 +23,7 @@ audiocaps-ffi = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.3"
 displaycaps-ffi = { git = "https://github.com/Stealthx3/displaycaps", tag = "v1.0.0" }
 inputcaps-ffi = { path = "build/deps/inputcaps-v1.0.0/crates/inputcaps-ffi" }
 icecaps-ffi = { path = "crates/icecaps-ffi" }
+icecaps-rules = { path = "crates/icecaps-rules" }
 audiocaps-parse = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.3" }
 audiocaps-model = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.3" }
 audiocaps-backends = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.3" }

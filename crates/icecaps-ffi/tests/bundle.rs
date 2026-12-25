@@ -206,7 +206,13 @@ fn combined_snapshot_shape() {
     let j: Value = serde_json::from_str(&bundle_json(&dir, None, Some(&opts)).unwrap()).unwrap();
     assert_eq!(j["schema"], "icecaps-snapshot-v1");
     assert_eq!(j["generation"], 1);
-    assert_eq!(j["links"], serde_json::json!([]));
+    assert!(
+        j["links"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|l| l["kind"] == "setup")
+    );
     for (name, version) in ic::LIBRARIES {
         assert_eq!(j["libraries"][name]["version"], version);
         assert_eq!(j["libraries"][name]["abi"], 1);
@@ -259,9 +265,15 @@ fn parts_are_the_libraries_handles() {
         assert!(!a.is_null() && audiocaps::ac_snapshot_endpoint_count(a) > 0);
         assert!(!ic::icecaps_display(s2).is_null());
         assert!(!ic::icecaps_input(s2).is_null());
-        assert_eq!(
-            take(ic::icecaps_links_json(s2), ic::icecaps_string_free),
-            "[]"
+        let links: Value =
+            serde_json::from_str(&take(ic::icecaps_links_json(s2), ic::icecaps_string_free))
+                .unwrap();
+        assert!(
+            links
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|l| l["kind"] == "setup")
         );
         // A clone outlives the bundle snapshot.
         let keep = audiocaps::ac_snapshot_clone(a);

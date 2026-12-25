@@ -1,0 +1,50 @@
+{
+  "name": "htpc",
+  "what": "Real hardware: AudioCaps' committed htpc capture (a TV on HDMI with its audio sink), read by both AudioCaps and DisplayCaps (both libraries read the same sysfs DRM tree), so one machine at one moment. Expect the TV and its HDMI audio matched by sink key; av_sync unknown (the EDID carries no latency); audio_follows_picture unknown (PipeWire's default sink is a virtual node whose target AudioCaps doesn't report).",
+  "parts": {
+    "audio": "audiocaps-ffi:htpc",
+    "display": "audiocaps-ffi:htpc",
+    "input": null
+  },
+  "links": [
+    {
+      "kind": "audio_follows_picture",
+      "confidence": "unknown",
+      "members": [
+        "audio:node:game_output"
+      ],
+      "result": {
+        "state": "unknown"
+      }
+    },
+    {
+      "kind": "av_sync",
+      "confidence": "matched",
+      "members": [
+        "audio:alsa:card1/pcm9p",
+        "display:card1-HDMI-A-2"
+      ],
+      "result": {
+        "state": "unknown",
+        "audio_delay_ms": null
+      }
+    },
+    {
+      "kind": "same_device",
+      "confidence": "matched",
+      "members": [
+        "audio:alsa:card1/pcm9p",
+        "display:card1-HDMI-A-2"
+      ],
+      "result": null
+    },
+    {
+      "kind": "setup",
+      "confidence": "unknown",
+      "members": [],
+      "result": {
+        "name": null
+      }
+    }
+  ]
+}

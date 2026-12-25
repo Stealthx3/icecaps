@@ -1,0 +1,8 @@
+{
+ "_comment": "IceCaps' lab tests for `icesuite lab matrix` (icesuite-lab docs/LAB.md, Matrix). scenario-captures holds the shared av guest (labkit's device lock) for the whole capture run.",
+ "groups": {
+  "captures": [
+   {"name": "scenario-captures", "run": "bash scripts/capture-scenarios.sh", "where": "host", "devices": ["av"], "timeout": 3600}
+  ]
+ }
+}

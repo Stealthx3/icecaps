@@ -4,35 +4,131 @@
   "title": "IceCaps combined snapshot, version 1",
   "description": "What icecaps_snapshot_json returns: the three libraries' snapshots as they are, plus the links between them. Each part is the library's own JSON, byte for byte, and follows that library's own schema (audiocaps-snapshot, displaycaps-snapshot, inputcaps-snapshot-v1).",
   "type": "object",
-  "required": ["schema", "icecaps", "generation", "libraries", "audio", "display", "input", "links"],
+  "required": [
+    "schema",
+    "icecaps",
+    "generation",
+    "libraries",
+    "audio",
+    "display",
+    "input",
+    "links"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schema": { "const": "icecaps-snapshot-v1" },
-    "icecaps": { "type": "string", "description": "IceCaps' version" },
-    "generation": { "type": "integer", "minimum": 1, "description": "the bundle's probe count in its context; each part keeps its library's own generation" },
+    "schema": {
+      "const": "icecaps-snapshot-v1"
+    },
+    "icecaps": {
+      "type": "string",
+      "description": "IceCaps' version"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "the bundle's probe count in its context; each part keeps its library's own generation"
+    },
     "libraries": {
       "type": "object",
       "description": "the libraries inside this build",
-      "required": ["audiocaps", "displaycaps", "inputcaps"],
+      "required": [
+        "audiocaps",
+        "displaycaps",
+        "inputcaps"
+      ],
       "additionalProperties": false,
       "properties": {
-        "audiocaps": { "$ref": "#/$defs/library" },
-        "displaycaps": { "$ref": "#/$defs/library" },
-        "inputcaps": { "$ref": "#/$defs/library" }
+        "audiocaps": {
+          "$ref": "#/$defs/library"
+        },
+        "displaycaps": {
+          "$ref": "#/$defs/library"
+        },
+        "inputcaps": {
+          "$ref": "#/$defs/library"
+        }
       }
     },
-    "audio": { "type": ["object", "null"], "description": "AudioCaps' snapshot (its schema), or null when AudioCaps was left out" },
-    "display": { "type": ["object", "null"], "description": "DisplayCaps' snapshot (its schema), or null when DisplayCaps was left out" },
-    "input": { "type": ["object", "null"], "description": "InputCaps' snapshot (its schema), or null when InputCaps was left out" },
+    "audio": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "AudioCaps' snapshot (its schema), or null when AudioCaps was left out"
+    },
+    "display": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "DisplayCaps' snapshot (its schema), or null when DisplayCaps was left out"
+    },
+    "input": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "InputCaps' snapshot (its schema), or null when InputCaps was left out"
+    },
     "links": {
       "type": "array",
-      "description": "Connections between the three views (P3). Always empty in IceCaps 0.x before the cross-checks; each link names its kind, its members, its evidence and how sure it is",
+      "description": "Connections between the three views and the cross-checks' answers (P3, docs/design/P3-cross-checks.md). Each link names its kind, how sure the connection is, its members, its evidence and, for the kinds that answer a question, its result",
       "items": {
         "type": "object",
-        "required": ["kind", "confidence"],
+        "required": [
+          "kind",
+          "confidence"
+        ],
         "properties": {
-          "kind": { "type": "string" },
-          "confidence": { "enum": ["matched", "likely", "unknown"] }
+          "kind": {
+            "enum": [
+              "same_device",
+              "av_sync",
+              "audio_follows_picture",
+              "setup"
+            ]
+          },
+          "confidence": {
+            "enum": [
+              "matched",
+              "likely",
+              "unknown"
+            ],
+            "description": "matched: the same identity in two libraries; likely: inferred from the path; unknown: the data to tell is missing"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "part",
+                "id"
+              ],
+              "properties": {
+                "part": {
+                  "enum": [
+                    "audio",
+                    "display",
+                    "input"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "one plain sentence per fact used"
+          },
+          "result": {
+            "type": "object",
+            "description": "av_sync: {state: known|estimated|unknown, audio_delay_ms}; audio_follows_picture: {state: to_display|other_device|elsewhere|unknown}; setup: {name: deck_handheld|deck_docked|living_room|desk|null}"
+          }
         }
       }
     }
@@ -40,12 +136,23 @@
   "$defs": {
     "library": {
       "type": "object",
-      "required": ["version", "abi", "schema"],
+      "required": [
+        "version",
+        "abi",
+        "schema"
+      ],
       "additionalProperties": false,
       "properties": {
-        "version": { "type": "string" },
-        "abi": { "type": "integer" },
-        "schema": { "type": "string", "description": "the library's snapshot schema version" }
+        "version": {
+          "type": "string"
+        },
+        "abi": {
+          "type": "integer"
+        },
+        "schema": {
+          "type": "string",
+          "description": "the library's snapshot schema version"
+        }
       }
     }
   }

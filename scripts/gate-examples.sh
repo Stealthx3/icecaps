@@ -121,7 +121,7 @@ try:
     jsonschema.validate(doc, schema)
 except ImportError:
     assert set(doc) == set(schema["required"]), sorted(doc)
-    assert doc["schema"] == "icecaps-snapshot-v1" and doc["links"] == []
+    assert doc["schema"] == "icecaps-snapshot-v1" and isinstance(doc["links"], list)
 PY
   [ $ok = 1 ] && say "icecaps example on $name ($parts parts)" "identical: $langs; parts = direct; CLI and schema ok"
 done

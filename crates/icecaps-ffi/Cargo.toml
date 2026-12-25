@@ -17,6 +17,7 @@ crate-type = ["cdylib", "rlib"]
 audiocaps-ffi.workspace = true
 displaycaps-ffi.workspace = true
 inputcaps-ffi.workspace = true
+icecaps-rules.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
