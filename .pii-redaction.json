@@ -6,7 +6,8 @@
   },
   "allow": [
     "Stealthx3",
-    "51 Franklin Street"
+    "51 Franklin Street",
+    "0000:0a:00"
   ],
   "skip": []
 }

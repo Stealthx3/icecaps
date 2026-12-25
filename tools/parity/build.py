@@ -33,11 +33,12 @@ def placeholder(b, text):
     hit = False
     for off in edid_facts.DESCRIPTORS:
         d = b[off:off + 18]
-        if d[0] == 0 and d[1] == 0 and d[3] == 0xFC:
+        # The name descriptor (0xFC), and a dummy descriptor (0x10) that still holds a name's text.
+        if d[0] == 0 and d[1] == 0 and (d[3] == 0xFC or (d[3] == 0x10 and any(d[5:18].strip(b" \n\0")))):
             b[off + 5:off + 18] = (text.encode("ascii") + b"\n" + b" " * 12)[:13]
             hit = True
     if not hit:
-        sys.exit("build: placeholder asked for, but no name descriptor")
+        sys.exit("build: placeholder asked for, but no name or text-holding dummy descriptor")
     b[127] = (256 - sum(b[:127]) % 256) % 256
     return bytes(b)
 
