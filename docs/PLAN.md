@@ -25,7 +25,7 @@ The IceCaps repository, and the shared EDID set with expected answers, gathered 
 DisplayCaps' fixtures and icesuite-lab's display profiles (only files already committed there).
 
 - [x] 0.1 The repository, locally: `main`, public identity, plan, decisions, vendored standards, devkit 1.2.0 pin, licence (LGPL-2.1-or-later, as decided 29 Nov)
-- [ ] 0.2 `Stealthx3/icecaps` on GitHub — the owner's (sitting queue, beside InputCaps' row 41); until then branches and commit ranges go to the coordinating session
+- [x] 0.2 `Stealthx3/icecaps` on GitHub (row 76): public, main pushed 26 Dec; changes go up as pull requests to the coordinating session, with CI (`.github/workflows/ci.yml`)
 - [x] 0.3 Vector sources listed at pinned commits (`tools/parity/sources.json`) and exported with `git show` only
 - [x] 0.4 Reference decoder for the expected answers, written from the specifications (`tools/parity/edid_facts.py`) and the facts schema (`parity/schema/`)
 - [x] 0.5 The set built: `parity/edid/`, `parity/expected/`, `parity/manifest.json`; `build.py --check` clean in the lab guest (byte-identical rebuild from the exported sources)

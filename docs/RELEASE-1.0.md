@@ -32,8 +32,8 @@ lab guest (VM Lab Standard).
 
 ## What waits on the owner
 
-1. **The GitHub repository** `Stealthx3/icecaps`, public and empty (sitting-queue row 76), so the
-   libraries' CI can fetch the parity vectors and IceCaps' CI can run.
+1. ~~**The GitHub repository**~~ done 26 Dec: `Stealthx3/icecaps` is public (row 76) and its CI
+   runs on every pull request; the libraries' CI can fetch the parity vectors from it.
 2. **The repository's `CLAUDE.md`**: auto mode blocked the session from writing it (row 76).
 3. **The PII hooks**: auto mode blocked `icesuite pii install-hooks` in this repository; commits
    are gated by hand meanwhile.
@@ -45,8 +45,9 @@ lab guest (VM Lab Standard).
 
 ## Known limits in 1.0
 
-- InputCaps comes from a `git archive` of its local v1.0.0 tag until `Stealthx3/inputcaps` exists
-  (row 41); then a one-line git dependency.
+- InputCaps comes from a `git archive` of its v1.0.0 commit (`34edfa1`); `Stealthx3/inputcaps` now
+  holds that commit on main (CI fetches it from there), and the dependency becomes a one-line git
+  dependency once its `v1.0.0` tag is pushed (the owner's).
 - The lab kit's HDMI sinks carry a generic identity and its EDIDs no latency, so the living room's
   same-device and A/V-sync answers are `unknown` there by design; the real htpc capture and the unit
   cases cover the known paths.
