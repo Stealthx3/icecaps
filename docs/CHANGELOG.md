@@ -6,6 +6,9 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Added
 
+- GitHub CI on pull requests and main: fmt, clippy, tests, the parity runner, cargo-deny, the
+  edid-decode oracle check and the PII scans (`.github/workflows/ci.yml`).
+
 - Packaging: Flatpak and snap permission templates (the three libraries' union), the portable build
   (`scripts/build-portable.sh`) and the bundle's sandbox gate (`scripts/gate-sandbox.sh`); the
   consumer guide (`docs/consumers.md`) and the 1.0 readiness page (`docs/RELEASE-1.0.md`).
