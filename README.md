@@ -1,7 +1,7 @@
 # IceCaps
 
 IceCaps is the bundle of the three caps libraries — [AudioCaps](https://github.com/Stealthx3/audiocaps),
-[DisplayCaps](https://github.com/Stealthx3/displaycaps) and InputCaps — for Linux apps that want all
+[DisplayCaps](https://github.com/Stealthx3/displaycaps) and [InputCaps](https://github.com/Stealthx3/inputcaps) — for Linux apps that want all
 three: one shared library, one header and one command, plus the answers no single library can give
 because they need two of them at once (which display, audio sink and CEC remote are the same TV; the
 lip-sync offset to start from; whether sound follows the picture; which setup this is).
