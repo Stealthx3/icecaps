@@ -40,7 +40,9 @@ largest defined value, and raw 1, which states 0 ms) and `synthetic-latency-rese
 which give no latency). No earlier vector changes. Their expected latencies are written by hand under
 `expect` in `tools/parity/sources.json`, and `build.py` stops if the reference decoder gives others.
 The range (0 not given, 1 to 251, 252 to 254 reserved, 255 not supported) comes from AudioCaps' 1.1.4
-notes and from `edid-decode`, not from the text of HDMI 1.4b itself, which was not at hand.
+notes, not from the text of HDMI 1.4b itself, which was not at hand. `edid-decode` agrees at the edges:
+its conformity check accepts 251 and calls 252 and 254 invalid. It prints a number for those two all
+the same (505 and 509 ms), so `oracle-check.sh` reads its verdict as well as the number.
 
 ## Where the expected answers come from
 
