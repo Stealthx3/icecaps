@@ -4,7 +4,11 @@
 //! renames a field, this table is the one edit. A value wrapped as `{"state": "known", "value": …}`
 //! is read through [`known`]; any other state counts as missing.
 
+use std::collections::HashSet;
+use std::sync::OnceLock;
+
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 
 /// AudioCaps: the endpoint list; per endpoint its id, class, direction and transport.
 pub const AC_ENDPOINTS: &str = "/endpoints";
@@ -89,12 +93,41 @@ pub fn physical_address(v: &Value) -> Option<u16> {
     u16::try_from(v.as_u64()?).ok()
 }
 
+/// Whether an exported address (in the clear or as its hash) is a capture's placeholder. The
+/// libraries' `capture` commands replace each hardware address by `00:00:5E:00:53:xx` (RFC 7042's
+/// documentation range), numbered from 00 in every capture of every library. The first device of one
+/// capture then has the same address as the first of any other, so a placeholder identifies nothing
+/// outside its own capture. No real device has an address in that range.
+fn capture_placeholder(value: &str) -> bool {
+    static HASHES: OnceLock<HashSet<String>> = OnceLock::new();
+    const RANGE: &str = "00:00:5E:00:53:";
+    if value.len() == RANGE.len() + 2
+        && value
+            .get(..RANGE.len())
+            .is_some_and(|p| p.eq_ignore_ascii_case(RANGE))
+    {
+        return true;
+    }
+    HASHES
+        .get_or_init(|| {
+            (0..=u8::MAX)
+                .map(|n| {
+                    let digest = Sha256::digest(format!("{RANGE}{n:02X}").as_bytes());
+                    let hex: String = digest.iter().take(8).map(|b| format!("{b:02x}")).collect();
+                    format!("sha256:{hex}")
+                })
+                .collect()
+        })
+        .contains(value)
+}
+
 /// The Bluetooth address of an endpoint or device, from its correlation id of `kind`, as the
 /// library exported it: `("clear", "AA:BB:…")` or `("redacted", "sha256:…")`. Both libraries
 /// bring the address to upper case before hashing, so equal pairs are the same device. The
-/// literal `redacted` (a mask, not a hash) identifies nothing and gives None.
+/// literal `redacted` (a mask, not a hash) identifies nothing and gives None, and so does a
+/// capture's placeholder address.
 pub fn bluetooth_address<'a>(item: &'a Value, kind: &str) -> Option<(&'static str, &'a str)> {
-    list(item, CORRELATION).iter().find_map(|c| {
+    let found = list(item, CORRELATION).iter().find_map(|c| {
         if c.pointer("/id/kind").and_then(Value::as_str) != Some(kind) {
             return None;
         }
@@ -106,7 +139,8 @@ pub fn bluetooth_address<'a>(item: &'a Value, kind: &str) -> Option<(&'static st
             .and_then(Value::as_str)
             .filter(|v| v.starts_with("sha256:"))
             .map(|v| ("redacted", v))
-    })
+    });
+    found.filter(|(_, v)| !capture_placeholder(v))
 }
 
 /// `a.b.c.d` for a physical address.
