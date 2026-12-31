@@ -6,4 +6,6 @@ synthetic-latency	hdmi.video_latency	edid-decode cb74358 prints 2*raw+1 ms (raw 
 synthetic-latency	hdmi.audio_latency	edid-decode cb74358 prints 2*raw+1 ms; HDMI 1.4b and the kernel use (raw-1)*2 ms (raw 21 -> 40)
 synthetic-latency-interlaced	hdmi.video_latency	edid-decode cb74358 prints 2*raw+1 ms; HDMI 1.4b and the kernel use (raw-1)*2 ms (raw 41 -> 80)
 synthetic-latency-interlaced	hdmi.audio_latency	edid-decode cb74358 prints 2*raw+1 ms; HDMI 1.4b and the kernel use (raw-1)*2 ms (raw 21 -> 40)
+synthetic-latency-limits	hdmi.video_latency	edid-decode cb74358 prints 2*raw+1 ms (raw 251 -> 503, past the 500 ms the standard ends at); HDMI 1.4b and the kernel use (raw-1)*2 ms (raw 251 -> 500)
+synthetic-latency-limits	hdmi.audio_latency	edid-decode cb74358 prints 2*raw+1 ms; HDMI 1.4b and the kernel use (raw-1)*2 ms (raw 1 -> 0)
 synthetic-truncated-cta	hdmi present	edid-decode decodes data blocks past the CTA DTD offset (byte 2); CTA-861-H places the data block collection in bytes 4 to offset-1, so a block that runs past the offset is truncated and lost, as both libraries report

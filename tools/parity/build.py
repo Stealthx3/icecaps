@@ -10,8 +10,10 @@ For each vector in tools/parity/sources.json it:
      the base-block checksum,
   3. refuses a real device's EDID that still carries a serial (only synthetic-* vectors may carry
      their made-up serials),
-  then makes set 1.1's synthetic vectors from vectors already built (sources.json "synthetic",
-  transforms in synth.py), each recording its base and transform in the manifest, and
+  then makes the synthetic vectors from vectors already built (sources.json "synthetic",
+  transforms in synth.py), each recording its base and transform in the manifest; where sources.json
+  gives values under "expect" (written by hand from the standard), it stops if the decoder's answer is
+  another one, so the decoder can't write its own mistake into the expected answers, and
   4. writes parity/edid/<name>.bin, parity/expected/<name>.json (tools/parity/edid_facts.py) and
      parity/manifest.json.
 
@@ -28,7 +30,7 @@ import edid_facts  # noqa: E402
 import synth  # noqa: E402
 
 SET_ID = "icecaps-parity-edid"
-SET_VERSION = "1.1"   # 1: committed fixtures only; 1.1: plus synthetic vectors (synth.py)
+SET_VERSION = "1.2"   # 1: committed fixtures only; 1.1: plus synthetic vectors (synth.py); 1.2: latency edges
 
 
 def placeholder(b, text):
@@ -50,6 +52,16 @@ def serial_left(b):
     if len(b) < 128:
         return False
     return edid_facts.serial_for_key(b) is not None
+
+
+def hold_to(v, expected):
+    """Fails unless the decoder gives the values sources.json states for this vector."""
+    for field, want in v.get("expect", {}).items():
+        have = expected
+        for k in field.split("."):
+            have = have[k]
+        if have != want:
+            sys.exit(f"build: {v['name']}: {field} must be {want!r}, but edid_facts.py gives {have!r}")
 
 
 def build(src_dir):
@@ -89,6 +101,7 @@ def build(src_dir):
         base, bm = built[v["base"]]
         data, desc = synth.apply(base, v["transform"])
         expected = edid_facts.facts(data, v["name"])
+        hold_to(v, expected)
         files[f"parity/edid/{v['name']}.bin"] = data
         files[f"parity/expected/{v['name']}.json"] = (json.dumps(expected, indent=2) + "\n").encode()
         manifest.append({
