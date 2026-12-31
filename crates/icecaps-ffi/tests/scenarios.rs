@@ -284,7 +284,10 @@ fn a_filler_serial_joins_no_output_to_a_display() {
     for l in &same {
         assert_eq!(l["confidence"], "unknown", "{l}");
         assert_eq!(l["members"].as_array().unwrap().len(), 1, "{l}");
-        assert!(l["evidence"].to_string().contains("can't tell which"), "{l}");
+        assert!(
+            l["evidence"].to_string().contains("can't tell which"),
+            "{l}"
+        );
     }
     // The case under test: the keys really are equal and carry a serial hash.
     let text = same[0]["evidence"].to_string();
