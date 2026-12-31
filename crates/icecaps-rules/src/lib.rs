@@ -11,7 +11,7 @@ pub mod paths;
 pub mod sections;
 
 use paths::{
-    bluetooth_address, dotted, drm_connector, known, known_str, list, parent, physical_address,
+    BluetoothAddress, bluetooth_address, dotted, drm_connector, known, known_str, list, parent, physical_address,
 };
 use serde_json::{Value, json};
 
@@ -370,38 +370,65 @@ fn bluetooth(p: &Parts) -> Vec<Value> {
     let (Some(a), Some(inp)) = (p.audio, p.input) else {
         return Vec::new();
     };
-    let mut seen: Vec<(&str, &str)> = Vec::new();
+    let audio = by_address("audio", list(a, paths::AC_ENDPOINTS), paths::AC_BLUETOOTH);
+    let input = by_address("input", list(inp, paths::INC_DEVICES), paths::INC_BLUETOOTH);
     let mut out = Vec::new();
-    for ep in list(a, paths::AC_ENDPOINTS) {
-        let Some(addr) = bluetooth_address(ep, paths::AC_BLUETOOTH) else {
+    for (addr, members) in &audio {
+        let BluetoothAddress::Device(form, value) = addr else {
             continue;
         };
-        if seen.contains(&addr) {
+        let Some((_, devices)) = input.iter().find(|(d, _)| d == addr) else {
             continue;
-        }
-        seen.push(addr);
-        let devices: Vec<&Value> = list(inp, paths::INC_DEVICES)
-            .iter()
-            .filter(|d| bluetooth_address(d, paths::INC_BLUETOOTH) == Some(addr))
-            .collect();
-        if devices.is_empty() {
-            continue;
-        }
-        let mut m: Vec<Value> = list(a, paths::AC_ENDPOINTS)
-            .iter()
-            .filter(|e| bluetooth_address(e, paths::AC_BLUETOOTH) == Some(addr))
-            .map(|e| member("audio", id(e)))
-            .collect();
-        m.extend(devices.iter().map(|d| member("input", id(d))));
-        let ev = if addr.0 == "redacted" {
-            format!(
-                "AudioCaps and InputCaps give the same Bluetooth address hash {}",
-                addr.1
-            )
+        };
+        let ev = if *form == "redacted" {
+            format!("AudioCaps and InputCaps give the same Bluetooth address hash {value}")
         } else {
             "AudioCaps and InputCaps give the same Bluetooth address".to_string()
         };
+        let m = members.iter().chain(devices).cloned().collect();
         out.push(link("same_device", Confidence::Matched, m, vec![ev], None));
+    }
+    // A numbered address can't be compared with the other library's. Say so, each device alone, when
+    // the other side has a Bluetooth device it could have been.
+    for (mine, others) in [(&audio, &input), (&input, &audio)] {
+        if others.is_empty() {
+            continue;
+        }
+        for (addr, members) in mine {
+            if matches!(addr, BluetoothAddress::Numbered(_)) {
+                let ev = "can't tell which Bluetooth device this is in the other part: its address was \
+                          numbered when the capture was made, and each library's capture numbers \
+                          addresses on its own"
+                    .to_string();
+                out.push(link(
+                    "same_device",
+                    Confidence::Unknown,
+                    members.clone(),
+                    vec![ev],
+                    None,
+                ));
+            }
+        }
+    }
+    out
+}
+
+/// One part's Bluetooth items as members, grouped by address in the order they come.
+fn by_address<'a>(
+    part: &str,
+    items: &'a [Value],
+    kind: &str,
+) -> Vec<(BluetoothAddress<'a>, Vec<Value>)> {
+    let mut out: Vec<(BluetoothAddress, Vec<Value>)> = Vec::new();
+    for item in items {
+        let Some(addr) = bluetooth_address(item, kind) else {
+            continue;
+        };
+        let m = member(part, id(item));
+        match out.iter_mut().find(|(a, _)| *a == addr) {
+            Some((_, members)) => members.push(m),
+            None => out.push((addr, vec![m])),
+        }
     }
     out
 }

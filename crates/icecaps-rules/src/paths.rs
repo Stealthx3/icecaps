@@ -93,16 +93,27 @@ pub fn physical_address(v: &Value) -> Option<u16> {
     u16::try_from(v.as_u64()?).ok()
 }
 
-/// Whether an exported address (in the clear or as its hash) is a capture's placeholder. The
-/// libraries' `capture` commands replace each hardware address by `00:00:5E:00:53:xx` (RFC 7042's
-/// documentation range), numbered from 00 in every capture of every library. The first device of one
-/// capture then has the same address as the first of any other, so a placeholder identifies nothing
-/// outside its own capture. No real device has an address in that range.
+/// What a library's exported Bluetooth address says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BluetoothAddress<'a> {
+    /// The device's address, as exported: `("clear", "AA:BB:…")` or `("redacted", "sha256:…")`.
+    /// Both libraries bring it to upper case before hashing, so equal values are the same device.
+    Device(&'static str, &'a str),
+    /// A number a capture gave the device. It means something inside that capture only.
+    Numbered(&'a str),
+}
+
+/// Whether an exported address is a capture's placeholder. The libraries' `capture` commands replace
+/// each hardware address by `00:00:5E:00:53:NN` (RFC 7042's documentation range), numbered from 00
+/// in every capture of every library, so the first device of one capture has the same address as
+/// the first of any other. A replay gives it as it is, or as its hash (InputCaps up to 1.1.1,
+/// AudioCaps). Any separator and either case count. No real device has an address in that range.
 fn capture_placeholder(value: &str) -> bool {
     static HASHES: OnceLock<HashSet<String>> = OnceLock::new();
     const RANGE: &str = "00:00:5E:00:53:";
-    if value.len() == RANGE.len() + 2
-        && value
+    let plain = value.replace(['-', '_'], ":");
+    if plain.len() == RANGE.len() + 2
+        && plain
             .get(..RANGE.len())
             .is_some_and(|p| p.eq_ignore_ascii_case(RANGE))
     {
@@ -110,37 +121,45 @@ fn capture_placeholder(value: &str) -> bool {
     }
     HASHES
         .get_or_init(|| {
-            (0..=u8::MAX)
-                .map(|n| {
-                    let digest = Sha256::digest(format!("{RANGE}{n:02X}").as_bytes());
-                    let hex: String = digest.iter().take(8).map(|b| format!("{b:02x}")).collect();
-                    format!("sha256:{hex}")
-                })
-                .collect()
+            let mut all = HashSet::new();
+            for n in 0..=u8::MAX {
+                for sep in [":", "-", "_"] {
+                    let upper = format!("{RANGE}{n:02X}").replace(':', sep);
+                    for spelling in [upper.to_ascii_lowercase(), upper] {
+                        let digest = Sha256::digest(spelling.as_bytes());
+                        let hex: String =
+                            digest.iter().take(8).map(|b| format!("{b:02x}")).collect();
+                        all.insert(format!("sha256:{hex}"));
+                    }
+                }
+            }
+            all
         })
         .contains(value)
 }
 
-/// The Bluetooth address of an endpoint or device, from its correlation id of `kind`, as the
-/// library exported it: `("clear", "AA:BB:…")` or `("redacted", "sha256:…")`. Both libraries
-/// bring the address to upper case before hashing, so equal pairs are the same device. The
-/// literal `redacted` (a mask, not a hash) identifies nothing and gives None, and so does a
-/// capture's placeholder address.
-pub fn bluetooth_address<'a>(item: &'a Value, kind: &str) -> Option<(&'static str, &'a str)> {
-    let found = list(item, CORRELATION).iter().find_map(|c| {
+/// The Bluetooth address of an endpoint or device, from its correlation id of `kind`. None without
+/// one, and for the literal `redacted` (a mask, not a hash).
+pub fn bluetooth_address<'a>(item: &'a Value, kind: &str) -> Option<BluetoothAddress<'a>> {
+    list(item, CORRELATION).iter().find_map(|c| {
         if c.pointer("/id/kind").and_then(Value::as_str) != Some(kind) {
             return None;
         }
         let a = c.pointer("/id/address")?;
-        if let Some(v) = a.get("clear").and_then(Value::as_str) {
-            return Some(("clear", v));
+        let text = |form: &str| a.get(form).and_then(Value::as_str);
+        let (form, value) = match (text("clear"), text("redacted")) {
+            (Some(v), _) => ("clear", v),
+            (None, Some(v)) => ("redacted", v),
+            (None, None) => return None,
+        };
+        if capture_placeholder(value) {
+            Some(BluetoothAddress::Numbered(value))
+        } else if form == "clear" || value.starts_with("sha256:") {
+            Some(BluetoothAddress::Device(form, value))
+        } else {
+            None
         }
-        a.get("redacted")
-            .and_then(Value::as_str)
-            .filter(|v| v.starts_with("sha256:"))
-            .map(|v| ("redacted", v))
-    });
-    found.filter(|(_, v)| !capture_placeholder(v))
+    })
 }
 
 /// `a.b.c.d` for a physical address.
