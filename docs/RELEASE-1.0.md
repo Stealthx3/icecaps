@@ -1,22 +1,28 @@
 # IceCaps 1.0 — readiness
 
-Prepared 25 Dec 2026 for the owner's 1.0 gate. The version bump, the tag, the release through
+Prepared 25 Dec 2026 for the owner's 1.0 gate, updated 31 Dec. The version bump, the tag, the release through
 icesuite-release, the GitHub repository and publishing are the owner's. Nothing here is released.
 
 ## Gates
 
 | Phase | Gate | State | Evidence |
 | --- | --- | --- | --- |
-| P0 Parity vectors | Both libraries pass every vector, or each difference is a filed bug | Passed (21 vectors × 2 libraries, 0 differences; set 1.1), merged | `docs/gates/P0.md` |
-| P1 Back-port | AudioCaps 1.3 passes its gates and every vector, ABI still 1 | **AudioCaps' session**, after refinement pass R1 (version 2 of the set comes with it) | — |
-| P2 The bundle | The four examples print the same output through IceCaps as through the single libraries | Passed (10 fixtures × 4 languages; 21 fixtures byte-identical), merged | `docs/gates/P2.md` |
-| P3 Cross-checks | Against the lab's living room, Deck and desk each check gives the expected answer, unknown where a profile lacks the data | Passed (5 fixtures, 27 rule cases), merged | `docs/gates/P3.md` |
-| P4 1.0 | IceFin Player 2.0's branch links IceCaps in place of AudioCaps and its tests still pass | **IceFin Player's session**, once its readiness rules allow building IceCaps in; IceCaps' part (packaging, guide, this page) is ready | `packaging/README.md`, `docs/consumers.md` |
+| P0 Parity vectors | Both libraries pass every vector, or each difference is a filed bug | Passed (21 vectors × 2 libraries, 0 differences; set 1.1); the tick is the owner's | `docs/gates/P0.md` |
+| P1 Back-port | AudioCaps 1.3 passes its gates and every vector, ABI still 1 | **Not started**; it follows AudioCaps 1.2, which is held for a Windows hardware test. **The owner decides whether 1.0 waits for it** | — |
+| P2 The bundle | The four examples print the same output through IceCaps as through the single libraries | Passed, rerun 31 Dec; the tick is the owner's | `docs/gates/P2.md` |
+| P3 Cross-checks | Against the lab's living room, Deck and desk each check gives the expected answer, unknown where a profile lacks the data | Passed, rerun 31 Dec (6 fixtures, 34 rule cases); the tick is the owner's | `docs/gates/P3.md` |
+| P4 1.0 | IceFin Player 2.0's branch links IceCaps in place of AudioCaps and its tests still pass | **IceFin Player's session**, after its 1.0.5. It has a preview build of `76026d2` and `docs/migrating.md` | `packaging/README.md`, `docs/consumers.md` |
 
-`cargo test` runs the parity runner, the rules, the bundle and the scenario tests (38);
+`cargo test` runs the parity runner, the rules, the bundle and the scenario tests (47);
 `scripts/gate-examples.sh` the P2 gate; `python3 tools/parity/build.py --check` and
-`tools/parity/oracle-check.sh` the vector set; `scripts/gate-sandbox.sh` the sandboxes. All in the
-lab guest (VM Lab Standard).
+`tools/parity/oracle-check.sh` the vector set; `scripts/gate-sandbox.sh` the sandboxes. The gates run in
+the lab guest (VM Lab Standard); CI runs formatting, lint, tests, the vectors, cargo-deny and the PII
+scans on every pull request.
+
+**The tested combination.** The bundle is one link, so it holds one version of every crate the
+libraries share, the one in IceCaps' `Cargo.lock`. The libraries' own gates may have run with others,
+so IceCaps' gates, run on that lock, are what vouches for the bundle (refinement C-11). Take
+the libraries' code through an IceCaps release or its lock, not by resolving the versions again.
 
 ## What 1.0 holds
 
@@ -30,17 +36,25 @@ lab guest (VM Lab Standard).
   Flatpak and snap permission templates, the consumer guide.
 - The shared EDID parity vectors (`parity/`, set 1.1) for AudioCaps' and DisplayCaps' CI.
 
-## What waits on the owner
+## What is left before 1.0
 
-1. ~~**The GitHub repository**~~ done 26 Dec: `Stealthx3/icecaps` is public (row 76) and its CI
-   runs on every pull request; the libraries' CI can fetch the parity vectors from it.
-2. **The repository's `CLAUDE.md`**: auto mode blocked the session from writing it (row 76).
-3. **The PII hooks**: auto mode blocked `icesuite pii install-hooks` in this repository; commits
-   are gated by hand meanwhile.
-4. ~~**Refinement pass R1**~~ done: AudioCaps 1.1.4, DisplayCaps 1.1.0 and InputCaps 1.1.1 carry its
-   fixes and IceCaps pins them.
-5. **The 1.0 gate and the tag** `v1.0.0` (the version is 0.1.0 until then), and the release through
-   icesuite-release, naming the three libraries' exact versions.
+**The owner's**
+
+1. Whether 1.0 waits for P1 (AudioCaps 1.3), and the P0, P2 and P3 ticks.
+2. The 1.0 gate, the tag `v1.0.0` (the version is 0.1.0 until then) and the release, naming the three
+   libraries' exact versions.
+3. Not blocking: writing the repository's `CLAUDE.md` and installing the PII hooks, which auto mode
+   blocked. Commits are gated by hand on a clean scan meanwhile.
+
+**IceFin Player's session:** the P4 gate.
+
+**IceCaps' session**
+
+1. Parity set 1.2: HDMI latency vectors at the edge of the reserved values (raw 251, 252, 254), and the
+   note that interlaced latency isn't reported (refinement C-06).
+2. Fuzz targets for the scope and options JSON and for the rules over the parts' JSON.
+3. An SPDX header check in CI.
+4. The release workflow, the release notes and the 1.0.0 version change.
 
 ## Known limits in 1.0
 
@@ -49,6 +63,9 @@ lab guest (VM Lab Standard).
   cases cover the known paths.
 - *Audio follows the picture* can't be told when the default sink is a virtual node (AudioCaps
   doesn't report its target) or no sound server is running.
+- Not seen on real hardware, only in synthetic fixtures: two displays of one model, a Bluetooth device
+  in two libraries, and a known A/V sync value.
+- Two connected displays that can't be told apart join no audio output; the app has to ask the user.
 - Through a VM the setups are `likely` at best (connector types are `virtual`).
 - No bundle-level watch; Linux only (Windows is IceCaps 1.1).
 - Wishes for the libraries and labkit gaps: `docs/REFINEMENTS.md`.

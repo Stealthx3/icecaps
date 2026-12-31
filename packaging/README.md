@@ -74,3 +74,15 @@ list both ways):
   (refinement C-04, AudioCaps 1.1.4).
 - `check` over both: **PASS**. The host reference files came from the Ubuntu guest; the replays are
   of fixtures, so they don't depend on the host.
+
+### Rerun, 31 Dec 2026: AudioCaps 1.1.4, DisplayCaps 1.1.0, InputCaps 1.1.1
+
+The portable build of `8f8f0ba` (icecaps#11), 86 exports, on both guests. The two AudioCaps findings above
+are gone, and `check` now fails if a library raises `SANDBOX_PERMISSION_MISSING` where nothing
+required is missing:
+
+- **Flatpak:** replays and the Python example identical to the host. All three libraries raise the
+  code with nothing granted; none does with the template's minimum, or with the full set.
+- **Snap** (strict): replays identical. No library raises the code, with the auto-connected plugs or
+  with every plug connected.
+- `check` over both: **PASS**.
