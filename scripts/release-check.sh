@@ -6,7 +6,8 @@
 #   - docs/release-notes/TAG.md exists, names the three libraries' exact versions and has a "Known
 #     limits" section
 #   - docs/CHANGELOG.md has a dated section for the version, and nothing left under Unreleased
-#   - the three libraries are pinned by tag, the same in Cargo.toml, LIBRARIES and vendor-deps.sh
+#   - the three libraries are pinned by tag, the same in Cargo.toml, LIBRARIES, vendor-deps.sh, the fuzz
+#     workspace and the consumer guide (scripts/set-pin.sh moves them all)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tag="${1:?usage: release-check.sh TAG}"
@@ -23,6 +24,8 @@ for l in AudioCaps DisplayCaps InputCaps; do
   grep -qF "(\"$k\", \"$v\")" crates/icecaps-ffi/src/lib.rs || bad "LIBRARIES doesn't say $k $v"
   grep -qE "(^|\")$k v${v//./\\.} [0-9a-f]{40}" scripts/vendor-deps.sh || bad "vendor-deps.sh doesn't pin $k v$v to a commit"
   [ ! -f "$notes" ] || grep -qF "$l $v" "$notes" || bad "$notes doesn't name $l $v"
+  grep -qF "$l $v" docs/consumers.md || bad "docs/consumers.md doesn't name $l $v"
+  [ "$k" = inputcaps ] || grep -qF "$k\", tag = \"v$v\"" fuzz/Cargo.toml || bad "fuzz/Cargo.toml doesn't pin $k v$v"
 done
 [ ! -f "$notes" ] || grep -qiE '^#+ known limits' "$notes" || bad "$notes has no Known limits section"
 grep -qE "^## \[${version//./\\.}\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" docs/CHANGELOG.md || bad "CHANGELOG.md has no dated section for $version"

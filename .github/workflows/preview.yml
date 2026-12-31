@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # Preview build, started by hand for a named commit: the same archive as a release
-# (scripts/build-portable.sh, then scripts/package-release.sh), named 1.0.0-preview.<run>.g<commit>
+# (scripts/build-portable.sh, then scripts/package-release.sh), named <version>-preview.<run>.g<commit>
 # in icecaps_version(), `icecaps --version` and the file name, with its SHA-256, kept as a workflow
 # artifact for the lab (docs/migrating.md says how to fetch it). No tag, no GitHub release, no
 # publishing: releases are the owner's. Actions pinned by commit; the token is read-only.
@@ -38,7 +38,11 @@ jobs:
         run: |
           sha="$(git rev-parse HEAD)"
           echo "commit=$sha" >> "$GITHUB_OUTPUT"
-          echo "version=1.0.0-preview.${{ github.run_number }}.g${sha:0:7}" >> "$GITHUB_OUTPUT"
+          # A preview comes before the version in Cargo.toml, or before the next patch once that is
+          # tagged, so its number never looks newer than a release it isn't part of.
+          v="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$v")" ]; then v="${v%.*}.$((${v##*.} + 1))"; fi
+          echo "version=$v-preview.${{ github.run_number }}.g${sha:0:7}" >> "$GITHUB_OUTPUT"
       # The libraries the C example and the CLI load when the archive is checked.
       - run: |
           sudo apt-get update -qq

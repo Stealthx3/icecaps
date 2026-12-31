@@ -35,7 +35,7 @@ extern "C" {
 /* The ABI version of the loaded library (ICECAPS_ABI_VERSION). */
 uint32_t icecaps_abi_version(void);
 
-/* IceCaps' version, e.g. "0.1.0", or "1.0.0-preview.3.g2f6ab5d" from a preview build (static string). */
+/* IceCaps' version, e.g. "1.0.0", or "1.0.0-preview.3.g2f6ab5d" from a preview build (static string). */
 const char *icecaps_version(void);
 
 /* The combined snapshot's schema id, "icecaps-snapshot-v1" (static string). */

@@ -41,7 +41,7 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 **The owner's**
 
 1. Whether 1.0 waits for P1 (AudioCaps 1.3), and the P0, P2 and P3 ticks.
-2. The 1.0 gate, the tag `v1.0.0` (the version is 0.1.0 until then) and the release, naming the three
+2. The 1.0 gate, the tag `v1.0.0` and the release, naming the three
    libraries' exact versions.
 3. Not blocking: writing the repository's `CLAUDE.md` and installing the PII hooks, which auto mode
    blocked. Commits are gated by hand on a clean scan meanwhile.

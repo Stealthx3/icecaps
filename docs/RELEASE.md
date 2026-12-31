@@ -5,7 +5,8 @@ passed, pushes the tag and publishes the draft. The workflow does the rest and s
 
 1. **Version pull request.** `version` in `Cargo.toml` (and `Cargo.lock`), the changelog's *Unreleased*
    section renamed to `[x.y.z] - date`, and `docs/release-notes/vx.y.z.md`: what's new, the exact versions of
-   AudioCaps, DisplayCaps and InputCaps inside, and the known limits in plain words. Check it with
+   AudioCaps, DisplayCaps and InputCaps inside, and the known limits in plain words. The changelog says
+   `DATE` until the gate is passed, so the check fails until someone sets it. Check it with
    `bash scripts/release-check.sh vx.y.z`.
 2. **Gates** on that commit in the lab: `scripts/gate-examples.sh`, `scripts/gate-sandbox.sh` on both guests.
 3. **Merge**, and wait for CI on `main` to pass. The release takes only a commit that did.
@@ -21,6 +22,11 @@ passed, pushes the tag and publishes the draft. The workflow does the rest and s
 **If something is wrong before publishing,** delete the draft, fix it with a new pull request and use the
 next version number. A tag that was pushed is never moved.
 
-**A fix in one of the three libraries** means a new IceCaps patch release the same way, with the new pin.
+**The draft step has never run.** It only runs on a pushed version tag, so its first run is the first
+release. It fails safely: without a draft nothing is public, and the checked archive stays as the run's
+artifact `release` for 30 days.
+
+**A fix in one of the three libraries** means a new IceCaps patch release the same way.
+`bash scripts/set-pin.sh LIBRARY VERSION` moves the pin everywhere it is written.
 
 A preview for the lab is something else: `.github/workflows/preview.yml` (see `docs/migrating.md`).

@@ -145,7 +145,7 @@ pub extern "C" fn icecaps_abi_version() -> u32 {
     ICECAPS_ABI_VERSION
 }
 
-/// IceCaps' version ([`VERSION`]), e.g. `"0.1.0"`, or `"1.0.0-preview.3.g2f6ab5d"` from a preview build (static string).
+/// IceCaps' version ([`VERSION`]), e.g. `"1.0.0"`, or `"1.0.0-preview.3.g2f6ab5d"` from a preview build (static string).
 #[unsafe(no_mangle)]
 pub extern "C" fn icecaps_version() -> *const c_char {
     static V: std::sync::OnceLock<CString> = std::sync::OnceLock::new();
