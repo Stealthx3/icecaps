@@ -18,6 +18,8 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Added
 
+- The release workflow (`.github/workflows/release.yml`, `docs/RELEASE.md`): a version tag builds, checks and
+  scans the archive and stops at a draft release for the owner to publish.
 - Parity set 1.2: HDMI latency at the edges of its range, raw 251 and 1 (500 and 0 ms) and the reserved
   252 and 254 (not given). The reference decoder read reserved values as 502 to 506 ms, as the libraries
   once did; the expected values are now written by hand and the builder holds the decoder to them.
