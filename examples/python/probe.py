@@ -34,6 +34,7 @@ for part in ("audio", "display", "input"):
     sig(f"icecaps_{part}", P, P)
 sig("icecaps_links_json", P, P)
 sig("icecaps_snapshot_json", P, P)
+sig("icecaps_can_play", C.c_int, P, S, S, S, S, S, S, C.POINTER(P))
 for p in ("ac", "dc", "inc"):
     sig(f"{p}_context_new_fixture", P, S)
     sig(f"{p}_context_free", None, P)
@@ -52,12 +53,40 @@ sig("inc_snapshot_device_id", S, P, C.c_size_t)
 OPTIONS = b'{"audio":{"deadline_ms":0},"display":{"deadline_ms":0},"input":{"deadline_ms":0}}'
 ONE = b'{"deadline_ms":0}'
 ANSWER = ["error", "unknown", "no", "yes"]
+ICECAPS_ERROR = -2
 
 
 def own(ptr, prefix):
     s = C.cast(ptr, C.c_char_p).value.decode() if ptr else ""
     getattr(lib, f"{prefix}_string_free")(ptr)
     return s
+
+
+def film(snap, audio_id, display_id):
+    """Can this film play on an audio output and a display? None for the display means the one the
+    bundle links to that output. ICECAPS_ERROR says there is none to use (analog output, or two
+    connected displays of one model): list the displays, let the user choose, and pass that id."""
+    return lib.icecaps_can_play(snap, audio_id, display_id, b"pipe_wire", b'{"codec":"ac3"}', None,
+                                b'{"width":3840,"height":2160,"frame_rate_millihz":23976}', None)
+
+
+def films(snap):
+    audio, display = lib.icecaps_audio(snap), lib.icecaps_display(snap)
+    if not audio or not display:
+        return
+    outputs = [lib.ac_snapshot_endpoint_id(audio, k) for k in range(lib.ac_snapshot_endpoint_count(audio))]
+    linked = 0
+    for eid in outputs:
+        a = film(snap, eid, None)
+        if a == ICECAPS_ERROR:
+            continue
+        linked += 1
+        print(f"film on {eid.decode()} and its linked display: {ANSWER[a + 2]}")
+    if linked or not outputs:
+        return
+    for k in range(lib.dc_snapshot_endpoint_count(display)):
+        chosen = lib.dc_snapshot_endpoint_id(display, k)
+        print(f"film on {outputs[0].decode()} and {chosen.decode()}: {ANSWER[film(snap, outputs[0], chosen) + 2]}")
 
 
 def same_as_direct(d, snap):
@@ -113,6 +142,7 @@ def main(argv):
         print(f"input generation {lib.inc_snapshot_generation(inp)} devices {n}")
         for k in range(n):
             print(f"  {lib.inc_snapshot_device_id(inp, k).decode()}")
+    films(snap)
     print(f"links {own(lib.icecaps_links_json(snap), 'icecaps')}")
     print(f"combined_bytes {len(own(lib.icecaps_snapshot_json(snap), 'icecaps').encode())}")
     same_as_direct(argv[1], snap)

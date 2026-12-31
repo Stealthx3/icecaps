@@ -111,6 +111,11 @@ int a = icecaps_can_play(snap, "alsa:card1/pcm9p", NULL /* the display linked to
 icecaps_string_free(why);   /* {"audio": {...}, "display": {...}, "display_id": "..."} */
 ```
 
+NULL is enough when the audio output has a linked display. When it has none (analog output, or two
+connected displays of one model that nothing tells apart) the call returns `ICECAPS_ERROR`, and
+`icecaps_last_error()` asks for a display. List them with `dc_snapshot_endpoint_id`, let the user choose
+among the connected ones, and pass that id; `films()` in each of the four examples does this.
+
 ## Fixtures
 
 `icecaps_context_new_fixture(dir)` replays `dir/audio`, `dir/display` and `dir/input`, each one

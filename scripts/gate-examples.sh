@@ -92,13 +92,18 @@ done
 # 3. IceCaps' own example on combined fixtures.
 mk() { local d="$out/combined/$1"; mkdir -p "$d"
   [ -n "$2" ] && ln -sfn "${CK[audiocaps]}/tests/fixtures/$2" "$d/audio"
-  [ -n "$3" ] && ln -sfn "${CK[displaycaps]}/tests/fixtures/$3" "$d/display"
+  case "$3" in
+    audiocaps/*) ln -sfn "${CK[audiocaps]}/tests/fixtures/${3#audiocaps/}" "$d/display" ;;  # one machine, read by both
+    ?*) ln -sfn "${CK[displaycaps]}/tests/fixtures/$3" "$d/display" ;;
+  esac
   [ -n "$4" ] && ln -sfn "${CK[inputcaps]}/tests/fixtures/$4" "$d/input"; echo "$d"; }
 cc -std=c11 -Wall -Wextra -Werror -Iinclude examples/c/probe.c -Ltarget/release -licecaps -o "$out/probe-c"
 c++ -std=c++17 -Wall -Wextra -Werror -Iinclude examples/cpp/probe.cpp -Ltarget/release -licecaps -o "$out/probe-cpp"
 [ "$have_cs" = 1 ] && mcs -nologo -out:"$out/probe-cs.exe" examples/dotnet/Probe.cs
 export LD_LIBRARY_PATH="$PWD/target/release"
-for spec in "living:htpc:workstation:lab-sim:3" "desk:synthetic-hdmi-desktop:lab-gnome:lab-base:3" "display-only::workstation::1"; do
+for spec in "living:htpc:workstation:lab-sim:3" "desk:synthetic-hdmi-desktop:lab-gnome:lab-base:3" "display-only::workstation::1" \
+            "one-tv:htpc:audiocaps/htpc::2" \
+            "two-same-model:synthetic-hdmi-two-same-model:audiocaps/synthetic-hdmi-two-same-model::2"; do
   IFS=: read -r name a d i parts <<< "$spec"
   dir="$(mk "$name" "$a" "$d" "$i")"
   "$out/probe-c" "$dir" > "$out/$name.c.txt"
@@ -127,6 +132,11 @@ except ImportError:
 PY
   [ $ok = 1 ] && say "icecaps example on $name ($parts parts)" "identical: $langs; parts = direct; CLI and schema ok"
 done
+# Choosing a display: one TV is linked, so no id is needed; of two alike, the app names one.
+grep -q '^film on .* and its linked display: ' "$out/one-tv.c.txt" \
+  && ! grep -q 'its linked display' "$out/two-same-model.c.txt" \
+  && [ "$(grep -cE '^film on .* and card0-HDMI-A-[12]: (yes|no|unknown)$' "$out/two-same-model.c.txt")" = 2 ] \
+  && say "can_play: the linked display, or a chosen one" ok || bad "can_play: the linked display, or a chosen one" "$(grep -h '^film' "$out/one-tv.c.txt" "$out/two-same-model.c.txt" | head -6)"
 target/release/icecaps --version > "$out/version.txt"
 # The versions Cargo.toml pins.
 named=1
