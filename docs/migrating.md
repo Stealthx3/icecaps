@@ -60,7 +60,7 @@ summary shows the SHA-256.
   unpacks it. Once IceCaps 1.0 is released, the same script switches to the release URL.
 
 **The versions move too.** IceCaps holds AudioCaps 1.1.3, DisplayCaps **1.1.0** and InputCaps
-**1.1.0**. IceFin pins DisplayCaps 1.0.0 and an InputCaps commit from before 1.1.0, so moving to
+**1.1.0**. IceFin pins DisplayCaps 1.0.0 and the InputCaps commit just before 1.1.0, so moving to
 IceCaps also moves those two. Section 5 keeps those changes apart from the bundle.
 
 ## 2. The functions IceFin calls: all there
@@ -153,13 +153,16 @@ at once.
      and the web parity check (`tests/icefin/web/parity.py`). That means the same carrier mode
      (with `ICEFIN_AUDIOCAPS_PINNED` set, section 2) and the Virtual AV decisions unchanged (161 of
      161, D57).
-2. **The library releases.** Against IceFin's current pins (DisplayCaps 1.0.0, InputCaps
-   `a4c3cbb`), the remaining differences should be exactly what the 1.1.0 changelogs say:
-   - **DisplayCaps:** reserved HDMI latency values now "not given"; `permission_denied` apart from
-     `not_granted`; CEC adapters found through `/sys`.
-   - **InputCaps:** Bluetooth device ids change (upper-case address before hashing); CEC addresses
-     are numbers; the shared `SANDBOX_PERMISSION_MISSING` replaces its two old codes (IceFin's
-     `test_gamepad.cpp` already uses the shared one); `library_version` at the top.
+2. **The library releases.** Against IceFin's current pins (AudioCaps 1.1.3, DisplayCaps 1.0.0,
+   InputCaps `a4c3cbb`), the remaining differences should be exactly these. Take the rows up to the
+   versions your IceCaps holds (`icecaps --version`):
+
+   | Release | What IceFin can see change |
+   | --- | --- |
+   | DisplayCaps 1.0.0 → 1.1.0 | Schema 1.1.0. Reserved HDMI latency values read as "not given". `permission_denied` is told apart from `not_granted`. CEC adapters are found through `/sys`. |
+   | InputCaps `a4c3cbb` → 1.1.0 | **Only the version strings:** `inc_version()`, `library_version` and the schema version. `a4c3cbb` is the commit just before the release: it already has `inc_version`, `library_version`, the numeric CEC address, the Bluetooth address in upper case and the shared `SANDBOX_PERMISSION_MISSING`. |
+   | InputCaps 1.1.0 → 1.1.1 | **Bluetooth controllers** that BlueZ carries over uhid (Bluetooth LE always; classic by default from BlueZ 5.74) go from virtual to physical. IceFin's `isVirtual`, and the origin its Controllers page and report show, change for them. Their `id` becomes stable across reconnects, so an id saved from an earlier version changes once. A remapper's pad that claims Bluetooth stays virtual. Schema unchanged. InputCaps checked this with simulated pads; a real Bluetooth pad is still to be checked. |
+   | AudioCaps 1.1.3 → 1.1.4 (not released yet; its changelog decides) | `ac_version` exists, so `carrierFor()` goes by the version. `SANDBOX_PERMISSION_MISSING` only for a required permission. Reserved HDMI latency values read as "not given". |
 
    Anything else is a regression to report.
 
