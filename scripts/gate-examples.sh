@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # Adapted from AudioCaps v1.1.3 scripts/gate-examples.sh (commit e9dfe6d).
 # P2 gate: the bundle carries the three libraries unchanged.
-#   1. libicecaps.so.1: soname; exports only ac_, dc_, inc_ and icecaps_ symbols, and every function
+#   1. libicecaps.so.1: soname; exports exactly the functions the four headers declare, and every function
 #      the four headers declare; icecaps.h compiles on its own as C99 and C++11; the shipped
 #      library headers equal those of the pinned checkouts.
 #   2. Each library's own C, C++, Python and .NET examples, unchanged from its pinned tag, print
@@ -35,15 +35,17 @@ declare -A FIX=([audiocaps]="htpc synthetic-hdmi-desktop synthetic-snap-jack" \
 # 1. The library itself.
 soname="$(readelf -d "$lib" | sed -n 's/.*SONAME.*\[\(.*\)\]/\1/p')"
 [ "$soname" = libicecaps.so.1 ] && say soname "ok ($soname)" || bad soname "$soname"
-nm -D --defined-only "$lib" | awk '$2 ~ /^[TD]$/ {print $3}' | sort > "$out/exports.txt"
-extra="$(grep -vE '^(ac|dc|inc|icecaps)_' "$out/exports.txt" || true)"
-[ -z "$extra" ] && say "exports only ac_, dc_, inc_, icecaps_ ($(wc -l < "$out/exports.txt"))" ok || bad "exports only the four prefixes" "$(echo $extra | head -c 200)"
+nm -D --defined-only "$lib" | awk '$2 ~ /^[TDBRVW]$/ {print $3}' | sort > "$out/exports.txt"
 for h in audiocaps displaycaps inputcaps icecaps; do
   p="${PFX[$h]:-icecaps}"
   grep -oE "\b${p}_[a-z_0-9]+\(" "include/$h.h" | tr -d '(' | sort -u > "$out/declared-$h.txt"
   missing="$(comm -23 "$out/declared-$h.txt" "$out/exports.txt")"
   [ -z "$missing" ] && say "every $h.h function exported ($(wc -l < "$out/declared-$h.txt"))" ok || bad "every $h.h function exported" "$missing"
 done
+# Exactly the headers' functions, nothing else (scripts/link-gcc.sh's version script).
+sort -u "$out"/declared-*.txt > "$out/declared.txt"
+extra="$(comm -13 "$out/declared.txt" "$out/exports.txt")"
+[ -z "$extra" ] && say "exports exactly the headers' functions ($(wc -l < "$out/exports.txt"))" ok || bad "exports exactly the headers' functions" "extra: $(echo $extra | head -c 300)"
 for h in audiocaps displaycaps inputcaps; do
   cmp -s "include/$h.h" "${CK[$h]}/include/$h.h" && say "include/$h.h = pinned checkout" ok || bad "include/$h.h = pinned checkout"
 done

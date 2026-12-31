@@ -6,6 +6,12 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Changed
 
+- CEC runs in at most one library per probe (refinement C-22): when several options sections ask
+  for it, IceCaps keeps the first of InputCaps, AudioCaps, DisplayCaps and turns it off in the
+  others; the combined snapshot's new `cec` object says which.
+- `libicecaps.so` exports exactly the functions the four headers declare: `scripts/link-gcc.sh`
+  swaps rustc's export list for a version script built from the headers, and the examples gate
+  checks the list both ways.
 - DisplayCaps 1.1.0 and InputCaps 1.1.0, their refinement releases, from their tags on GitHub; the
   InputCaps folder copy is gone. Their `soname` feature is off, so their sonames stay off
   `libicecaps.so`'s link line. InputCaps is LGPL-2.1-or-later since 1.1.0 (NOTICE).

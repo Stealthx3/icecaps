@@ -73,6 +73,14 @@ A missing or `null` section means that library's default (everything, or its def
 probes all three with their defaults. Ask only for what you need, as the libraries' guides say:
 CEC, DDC/CI and the other opt-ins stay opt-ins.
 
+**CEC runs in one library per probe.** The three libraries share no lock, and two of them querying
+one CEC adapter at once could disturb each other. When more than one section sets `"cec": true`,
+IceCaps keeps it in the first of InputCaps, AudioCaps, DisplayCaps and sets it to `false` in the
+others for that probe. The snapshot's `cec` says what happened:
+`{"library": "input", "turned_off": ["audio"]}` (`library` is `null` when no section asked). To have
+CEC in AudioCaps (the devices behind a sink, for lip sync), ask for it there only; probe again to
+read it in another library.
+
 ## The links
 
 `icecaps_links_json` (and the snapshot's `links`) is a list. Every link has `kind`, `confidence`

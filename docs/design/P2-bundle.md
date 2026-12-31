@@ -76,6 +76,12 @@ are ignored.
   probe. NULL scope or options means `{}`. The three probes run one after another (a seam: running
   them in parallel is a later, internal change). The bundle's own generation counts its successful probes;
   each part keeps its library's generation.
+- **CEC in one library per probe** (refinement C-22, 31 Dec). The libraries share no lock, so
+  when several options sections set `"cec": true`, IceCaps keeps it in the first of InputCaps,
+  AudioCaps, DisplayCaps (InputCaps finds adapters through the system root, so it works from a
+  fixture, and its adapters feed the same-device check), sets it to `false` in the others, and
+  reports both in the combined snapshot's `cec` object. This is the one place IceCaps edits a
+  section before passing it on.
 - **Errors.** A library that fails its probe fails `icecaps_probe`, and `icecaps_last_error()`
   reads `audiocaps: <that library's last error>` (or `displaycaps:`, `inputcaps:`). The libraries
   report missing data as unknown values, not errors, so failures mean bad input.
