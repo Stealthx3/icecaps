@@ -311,8 +311,7 @@ fn two_outputs() -> Value {
         ac_hdmi("alsa:card0/pcm7p", Some(MODEL), None, None),
     ];
     for e in &mut eps {
-        e["sink"]["identity"]["sink_key"]["provenance"] =
-            json!({ "source": { "kind": "derived", "from": "2 connected displays are this model" } });
+        e["sink"]["identity"]["sink_key"]["provenance"] = json!({ "source": { "kind": "derived", "from": "2 connected displays are this model" } });
     }
     audio(eps, Some("alsa:card0/pcm3p"))
 }
