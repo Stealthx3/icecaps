@@ -343,7 +343,10 @@ fn cec_one(opts: &mut [Section; 3]) -> Result<Value, String> {
         let v: Value = serde_json::from_str(json.to_str().ok()?).ok()?;
         (v.get("cec") == Some(&Value::Bool(true))).then_some(v)
     };
-    let asked: Vec<usize> = CEC_ORDER.into_iter().filter(|&i| on(&opts[i]).is_some()).collect();
+    let asked: Vec<usize> = CEC_ORDER
+        .into_iter()
+        .filter(|&i| on(&opts[i]).is_some())
+        .collect();
     let mut off = Vec::new();
     for &i in asked.iter().skip(1) {
         let mut v = on(&opts[i]).unwrap_or_default();
