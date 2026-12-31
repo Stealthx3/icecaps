@@ -121,7 +121,8 @@ among the connected ones, and pass that id; `films()` in each of the four exampl
 `icecaps_context_new_fixture(dir)` replays `dir/audio`, `dir/display` and `dir/input`, each one
 library's fixture (from that library's `capture` and `import` commands); any subset works. Capture
 all three at the same moment on the same machine, or the connector names and identities won't line
-up (`scripts/capture-scenarios.sh` shows how). `tests/fixtures/scenarios/` has the lab's living
+up (`scripts/capture-scenarios.sh` shows how). A Bluetooth device's audio and buttons don't join in a
+replay: captures number the addresses, each on its own. `tests/fixtures/scenarios/` has the lab's living
 room, desk and Deck.
 
 ## Sandboxes

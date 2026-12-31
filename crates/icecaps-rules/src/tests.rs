@@ -468,6 +468,28 @@ fn bluetooth_in_the_clear_joins_without_naming_the_address() {
     assert!(!l[0]["evidence"][0].as_str().unwrap().contains(mac));
 }
 
+/// Each library's `capture` numbers the addresses it meets from 00:00:5E:00:53:00, so the first
+/// device of an AudioCaps capture and the first of an InputCaps capture share an address without
+/// being one device. The hashes were computed apart from the code (SHA-256, first 16 digits).
+#[test]
+fn a_captures_numbered_address_joins_nothing() {
+    for (form, value) in [
+        ("clear", "00:00:5E:00:53:00"),
+        ("clear", "00:00:5e:00:53:1f"),
+        ("redacted", "sha256:0bb982591cdcb4e6"), // …:00
+        ("redacted", "sha256:04431b247b5b4e00"), // …:FF
+    ] {
+        let a = audio(vec![ac_bt("bt:x", form, value)], None);
+        let i = json!({ "devices": [inc_bt("bluetooth-x", form, value)] });
+        assert!(bt_links(&a, &i).is_empty(), "{form} {value}");
+    }
+    // The address next to the range is an ordinary one.
+    let near = "00:00:5E:00:54:00"; // pii-scan: allow (synthetic test address)
+    let a = audio(vec![ac_bt("bt:x", "clear", near)], None);
+    let i = json!({ "devices": [inc_bt("bluetooth-x", "clear", near)] });
+    assert_eq!(bt_links(&a, &i).len(), 1);
+}
+
 #[test]
 fn bluetooth_different_devices_policies_or_masks_join_nothing() {
     let a = audio(
