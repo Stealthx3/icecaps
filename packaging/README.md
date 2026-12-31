@@ -55,3 +55,22 @@ that the bundle carries them unchanged. 25 Dec 2026, the portable build of IceCa
 - `scripts/gate-sandbox.sh check` over both: **PASS** (every replay identical, every live probe a
   valid `icecaps-snapshot-v1`, confinement strict, the missing permissions named with nothing
   granted).
+
+### Rerun, 31 Dec 2026: AudioCaps 1.1.3, DisplayCaps 1.1.0, InputCaps 1.1.0
+
+The same gate on the portable build of PR #5's head `2a1f528`, whose `libicecaps.so.1` exports
+exactly the headers' 85 functions (a version script from the headers; the examples gate checks the
+list both ways):
+
+- **Flatpak** (`lab-icecaps-main`): the three replays and the Python example inside the sandbox are
+  identical to the host. With nothing granted, each library now raises the shared
+  `SANDBOX_PERMISSION_MISSING`, InputCaps included. With the template's minimum, DisplayCaps and
+  InputCaps report nothing missing, and AudioCaps still raises it for its optional extras, because
+  AudioCaps 1.1.3 counts optional permissions (refinement C-03, fixed in its 1.1.4). With the full
+  set, nothing is missing.
+- **Snap** (`lab-icecaps-snap`, strict): the three replays are identical to the host. Live probes
+  succeed with the auto-connected plugs and with every plug connected. AudioCaps still raises the
+  code with every plug connected, because a headless guest's plugs have nothing to reach
+  (refinement C-04, AudioCaps 1.1.4).
+- `check` over both: **PASS**. The host reference files came from the Ubuntu guest; the replays are
+  of fixtures, so they don't depend on the host.
