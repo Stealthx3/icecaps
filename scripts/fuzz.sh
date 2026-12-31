@@ -72,7 +72,10 @@ case "${1:-}" in
         echo "$t: ok, $(awk '/stat::number_of_executed_units/ {print $2}' "$F/logs/$t.log") inputs in ${secs}s, $(grep -oE 'cov: [0-9]+' "$F/logs/$t.log" | tail -1)"
       else
         fail=1; echo "$t: FAILED (exit $rc)"
-        grep -v '^#' "$F/logs/$t.log" | tail -n 45
+        # What went wrong first (the panic's message, the sanitizer's, or the compiler's), then the end
+        # of the log without its raw stack addresses.
+        grep -A2 -m3 -E 'panicked at|ERROR: |^error' "$F/logs/$t.log"
+        grep -v -E '^#|^ +#[0-9]+ 0x' "$F/logs/$t.log" | tail -n 25
         # The input, so it can be turned into a test from the log alone.
         for a in "$F/artifacts/$t"/*; do [ -f "$a" ] && { echo "$a:"; head -c 1024 "$a" | od -An -tx1; }; done
       fi
