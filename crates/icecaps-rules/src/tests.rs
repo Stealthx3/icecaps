@@ -299,6 +299,96 @@ fn physical_address_forms() {
     assert_eq!(paths::dotted(0x2100), "2.1.0.0"); // pii-scan: allow (CEC physical address, not an IP)
 }
 
+// ---- same device: two displays of one model ----
+
+const MODEL: &str = "HEC-a030";
+
+/// Two HDMI audio outputs that know only the display's model (AudioCaps 1.1.4), the first one the
+/// default sink.
+fn two_outputs() -> Value {
+    let mut eps = vec![
+        ac_hdmi("alsa:card0/pcm3p", Some(MODEL), None, None),
+        ac_hdmi("alsa:card0/pcm7p", Some(MODEL), None, None),
+    ];
+    for e in &mut eps {
+        e["sink"]["identity"]["sink_key"]["provenance"] =
+            json!({ "source": { "kind": "derived", "from": "2 connected displays are this model" } });
+    }
+    audio(eps, Some("alsa:card0/pcm3p"))
+}
+
+fn two_displays(first: &str, second: &str) -> Value {
+    display(vec![
+        dc("card0-HDMI-A-1", "hdmi", Some(first), (3840, 2160)),
+        dc("card0-HDMI-A-2", "hdmi", Some(second), (3840, 2160)),
+    ])
+}
+
+#[test]
+fn two_displays_of_one_model_join_nothing_and_say_why() {
+    let a = two_outputs();
+    for d in [
+        two_displays("HEC-a030-1111111111111111", "HEC-a030-2222222222222222"),
+        two_displays(MODEL, MODEL), // displays that state no serial
+        two_displays(MODEL, "HEC-a030-2222222222222222"),
+    ] {
+        let links = run(Some(&a), Some(&d), None);
+        let same = of(&links, "same_device");
+        assert_eq!(same.len(), 4, "two outputs and two displays, each alone");
+        for l in &same {
+            assert_eq!(l["confidence"], "unknown");
+            assert_eq!(l["members"].as_array().unwrap().len(), 1);
+        }
+        let ev = same[0]["evidence"].to_string();
+        assert!(ev.contains("card0-HDMI-A-1, card0-HDMI-A-2"), "{ev}");
+        assert!(
+            ev.contains("AudioCaps: 2 connected displays are this model"),
+            "{ev}"
+        );
+        // The sound is on one of them, so there is no warning about another device.
+        let f = follows(&a, Some(&d));
+        assert_eq!(f["result"]["state"], "unknown");
+        assert!(!f.to_string().contains("warning:"));
+        let p = Parts {
+            audio: Some(&a),
+            display: Some(&d),
+            input: None,
+        };
+        assert_eq!(linked_display(&p, "alsa:card0/pcm3p"), None);
+    }
+}
+
+#[test]
+fn a_connector_still_tells_same_model_displays_apart() {
+    let a = audio(
+        vec![ac_hdmi(
+            "alsa:card0/pcm7p",
+            Some(MODEL),
+            Some("card0-HDMI-A-2"),
+            None,
+        )],
+        None,
+    );
+    let d = two_displays(MODEL, MODEL);
+    let links = run(Some(&a), Some(&d), None);
+    let l = of(&links, "same_device")[0];
+    assert_eq!(l["confidence"], "likely");
+    assert_eq!(l["members"][0]["id"], "card0-HDMI-A-2");
+}
+
+#[test]
+fn one_display_of_the_model_beside_another_model_still_matches() {
+    let a = audio(
+        vec![ac_hdmi("alsa:card0/pcm3p", Some(MODEL), None, None)],
+        None,
+    );
+    let d = two_displays("SAM-711a", MODEL);
+    let links = run(Some(&a), Some(&d), None);
+    let l = of(&links, "same_device")[0];
+    assert_eq!(l["confidence"], "matched");
+    assert_eq!(l["members"][0]["id"], "card0-HDMI-A-2");
+}
+
 // ---- same device: Bluetooth ----
 
 fn bt(kind: &str, form: &str, value: &str) -> Value {

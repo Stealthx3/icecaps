@@ -103,6 +103,40 @@ struct Pair<'a> {
     display: Option<&'a Value>,
     confidence: Confidence,
     evidence: Vec<String>,
+    /// Connected displays of the endpoint's model when nothing says which one it plays on (then
+    /// `display` is `None`); empty otherwise.
+    candidates: Vec<&'a Value>,
+}
+
+/// Whether a sink key names a model only (`HEC-a030`), not a unit (`HEC-a030-<serial hash>`).
+fn model_level(key: &str) -> bool {
+    key.matches('-').count() == 1
+}
+
+/// The connected displays an audio endpoint's sink key can mean without telling them apart: two or
+/// more of one model, or units of that model when the key has no serial. Empty when the key
+/// identifies the display, or no display is of that model.
+fn same_model<'a>(key: &str, disps: &[&'a Value]) -> Vec<&'a Value> {
+    if !model_level(key) {
+        return Vec::new();
+    }
+    let units = format!("{key}-");
+    let of: Vec<(&Value, bool)> = disps
+        .iter()
+        .filter_map(|d| {
+            let k = known_str(d, paths::DC_SINK_KEY)?;
+            (k == key || k.starts_with(&units)).then_some((*d, k == key))
+        })
+        .collect();
+    match of.as_slice() {
+        [(_, true)] => Vec::new(),
+        _ => of.into_iter().map(|(d, _)| d).collect(),
+    }
+}
+
+/// Endpoint ids as text: `a, b`.
+fn ids(items: &[&Value]) -> String {
+    items.iter().map(|d| id(d)).collect::<Vec<_>>().join(", ")
 }
 
 /// Same device: pairs HDMI/DP audio endpoints with connected displays.
@@ -117,7 +151,9 @@ fn pairs<'a>(
     for a in auds {
         let akey = known_str(a, paths::AC_SINK_KEY);
         let acon = drm_connector(a);
-        let by_key = akey.and_then(|k| {
+        let candidates = akey.map(|k| same_model(k, &disps)).unwrap_or_default();
+        // A model that several displays share identifies none of them.
+        let by_key = akey.filter(|_| candidates.is_empty()).and_then(|k| {
             disps
                 .iter()
                 .position(|d| known_str(d, paths::DC_SINK_KEY) == Some(k))
@@ -130,11 +166,15 @@ fn pairs<'a>(
                 display: Some(disps[i]),
                 confidence: Confidence::Matched,
                 evidence: vec![format!("display and audio report the same sink key {k}")],
+                candidates: Vec::new(),
             }
         } else if let (Some(i), Some(c)) = (by_con, acon) {
             used[i] = true;
             let dkey = known_str(disps[i], paths::DC_SINK_KEY);
             let why = match (akey, dkey) {
+                (Some(x), Some(y)) if x == y => {
+                    format!("the sink key {x} fits several connected displays")
+                }
                 (Some(x), Some(y)) => format!("their sink keys disagree: audio {x}, display {y}"),
                 (None, Some(y)) => format!("the audio sink key is unknown (display {y})"),
                 (Some(x), None) => format!("the display sink key is unknown (audio {x})"),
@@ -145,6 +185,23 @@ fn pairs<'a>(
                 display: Some(disps[i]),
                 confidence: Confidence::Likely,
                 evidence: vec![format!("both are on connector {c}"), why],
+                candidates: Vec::new(),
+            }
+        } else if let (Some(k), false) = (akey, candidates.is_empty()) {
+            let mut evidence = vec![format!(
+                "the audio endpoint names only the model {k}, and the connected displays of that model are {}: which one it plays on is not reported",
+                ids(&candidates)
+            )];
+            // The library's own reason, when it gives one.
+            if let Some(from) = a.pointer(paths::AC_SINK_KEY_FROM).and_then(Value::as_str) {
+                evidence.push(format!("AudioCaps: {from}"));
+            }
+            Pair {
+                audio: a,
+                display: None,
+                confidence: Confidence::Unknown,
+                evidence,
+                candidates,
             }
         } else {
             let what = match (akey, acon) {
@@ -167,6 +224,7 @@ fn pairs<'a>(
                 display: None,
                 confidence: Confidence::Unknown,
                 evidence: vec![what],
+                candidates: Vec::new(),
             }
         };
         out.push(pair);
@@ -211,7 +269,16 @@ fn same_device(p: &Parts, pairs: &[Pair], alone: &[&Value]) -> Vec<Value> {
     // An HDMI display with no audio partner: we can't tell where its sound is.
     if p.audio.is_some() {
         for d in alone.iter().filter(|d| is_hdmi(d)) {
+            let shared: Vec<&Value> = pairs
+                .iter()
+                .filter(|pr| pr.candidates.iter().any(|c| id(c) == id(d)))
+                .map(|pr| pr.audio)
+                .collect();
             let ev = match known_str(d, paths::DC_SINK_KEY) {
+                _ if !shared.is_empty() => format!(
+                    "HDMI/DP audio endpoints name this display's model but not which display they play on: {}",
+                    ids(&shared)
+                ),
                 Some(k) => format!(
                     "no HDMI/DP audio endpoint reports sink key {k} or connector {}",
                     display_connector(d)
@@ -482,6 +549,15 @@ fn audio_follows_picture(p: &Parts, pairs: &[Pair]) -> Option<Value> {
                     vec![format!("the default sink {sink} is display {d}'s audio")],
                 )
             }
+            Some(pr) if !pr.candidates.is_empty() => r(
+                "unknown",
+                Confidence::Unknown,
+                m,
+                vec![format!(
+                    "the default sink {sink} plays on a connected display's model, but which display is not reported ({})",
+                    ids(&pr.candidates)
+                )],
+            ),
             _ => r(
                 "other_device",
                 Confidence::Likely,
