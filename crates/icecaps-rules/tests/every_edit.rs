@@ -41,7 +41,11 @@ fn the_machine_has_every_kind_of_link() {
         assert!(has(kind, confidence), "{kind} {confidence}: {out:?}");
     }
     assert!(out.iter().any(|l| l["kind"] == "setup"));
-    assert_eq!(out, links(&parts(&m.doc)), "the same documents, the same links");
+    assert_eq!(
+        out,
+        links(&parts(&m.doc)),
+        "the same documents, the same links"
+    );
 }
 
 #[test]

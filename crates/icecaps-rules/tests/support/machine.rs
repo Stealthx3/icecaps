@@ -34,8 +34,7 @@ fn walk(v: &Value, at: String, out: &mut Vec<String>) {
 pub fn machine() -> &'static Machine {
     static M: OnceLock<Machine> = OnceLock::new();
     M.get_or_init(|| {
-        let doc: Value =
-            serde_json::from_str(include_str!("machine.json")).expect("the template");
+        let doc: Value = serde_json::from_str(include_str!("machine.json")).expect("the template");
         let mut paths = Vec::new();
         for part in ["audio", "display", "input"] {
             walk(&doc[part], format!("/{part}"), &mut paths);
