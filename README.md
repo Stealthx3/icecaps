@@ -8,7 +8,8 @@ lip-sync offset to start from; whether sound follows the picture; which setup th
 
 **Status:** 1.0 candidate (P0–P4 built; the release is the owner's, see [docs/RELEASE-1.0.md](docs/RELEASE-1.0.md)). Not released.
 
-Using it: [docs/consumers.md](docs/consumers.md). Packaging: [packaging/README.md](packaging/README.md).
+Using it: [docs/consumers.md](docs/consumers.md); moving an app from the three libraries:
+[docs/migrating.md](docs/migrating.md). Packaging: [packaging/README.md](packaging/README.md).
 
 ## What's here today
 

@@ -17,6 +17,9 @@ snapshot's `libraries`). Licence: LGPL-2.1-or-later, like all three libraries (N
 
 ## Moving from a single library
 
+A step-by-step guide for an app that loads the libraries at run time, written for IceFin Player 2.0, is
+[`docs/migrating.md`](migrating.md).
+
 Link `libicecaps.so.1` instead of `libaudiocaps.so.1` (or the other two) and include `icecaps.h`
 (or keep including the library's own header, shipped beside it). Nothing else changes: the `ac_*`,
 `dc_*` and `inc_*` calls are the libraries' own code, and the gate checks that each library's own
