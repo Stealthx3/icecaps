@@ -74,6 +74,12 @@ before hashing, so equal hashes, or equal clear values, are the same device; a r
 that differs between the two (one hashed, one in the clear) or the `redacted` mask matches
 nothing. The evidence names the hash, never a clear address.
 
+**Captures don't join by address.** The libraries' `capture` commands replace each hardware address by
+`00:00:5E:00:53:xx`, numbered from 00 in every capture, so two captures can't be linked. The first device of
+an AudioCaps capture then has the address of the first device of an InputCaps capture. IceCaps
+recognises that range, in the clear and hashed, and joins nothing by it. So a combined capture shows no
+Bluetooth join even where the machine had one; only a live probe does.
+
 ### 3.2 Audio-video sync (`av_sync`)
 
 For each HDMI/DP audio endpoint with a sink. `result`: `{"state": "known"|"estimated"|"unknown",
