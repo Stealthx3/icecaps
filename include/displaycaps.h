@@ -40,6 +40,11 @@ uint32_t dc_abi_version(void);
 // The JSON schema version snapshots follow, e.g. `"1.7.0"` (static string).
 const char *dc_schema_version(void);
 
+// The library's own version, e.g. `"1.1.0"` (static string; don't free it; never NULL; needs no
+// context). Added in 1.1: look it up optionally (`dlsym`) to tell releases apart that share an
+// ABI and schema version.
+const char *dc_version(void);
+
 // The last error on this thread (empty if none). Valid until the next failing call on the thread.
 const char *dc_last_error(void);
 
@@ -95,6 +100,19 @@ uint64_t dc_snapshot_generation(const dc_snapshot *snap);
 // # Safety
 // `snap` must be a valid snapshot.
 char *dc_snapshot_json(const dc_snapshot *snap);
+
+// A redacted report for an icereport bug report, as JSON (owned; free with
+// [`dc_string_free`]): `{"format": "displaycaps-report-v1", "library_version",
+// "schema_version", "generation", "redaction", "summary": {"endpoints": [...], "findings":
+// [...]}, "snapshot": {...}, "truncated": false}`, the envelope InputCaps uses. Redaction is
+// always applied: anything the snapshot kept in the clear gets the default policy (serials
+// hashed, names masked). When `max_bytes` isn't 0 and the report is larger, the full snapshot is
+// left out (`"snapshot": null, "truncated": true`); the summary stays. NULL when even the summary
+// doesn't fit. Added in 1.1.
+//
+// # Safety
+// `snap` must be a valid snapshot.
+char *dc_snapshot_report_json(const dc_snapshot *snap, size_t max_bytes);
 
 // Number of endpoints in the snapshot.
 //

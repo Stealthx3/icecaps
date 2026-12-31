@@ -62,7 +62,16 @@ address (AudioCaps' sink `link.physical_address`; for a display, the CEC adapter
 → the adapter is on that connector; the CEC device at the parent address (the address with its
 last non-zero nibble cleared, e.g. 2.0.0.0 → 0.0.0.0) is the box the display shows on, added as a
 member. `matched` when exactly one endpoint has that address, `likely` when several do, nothing
-when CEC wasn't probed (InputCaps reports it only on request).
+when CEC wasn't probed (InputCaps reports it only on request). Since InputCaps 1.1.0 all three
+libraries give the address as a number.
+
+Bluetooth (added with DisplayCaps and InputCaps 1.1.0, refinement C-17): AudioCaps endpoints with
+a `bluez_device` correlation id and InputCaps devices with a `bluetooth` one, whose addresses are
+equal, are one device (a headset's audio and its media buttons): one `matched` link per address,
+with every such endpoint and device as members. Both libraries bring the address to upper case
+before hashing, so equal hashes, or equal clear values, are the same device; a redaction policy
+that differs between the two (one hashed, one in the clear) or the `redacted` mask matches
+nothing. The evidence names the hash, never a clear address.
 
 ### 3.2 Audio-video sync (`av_sync`)
 

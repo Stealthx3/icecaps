@@ -5,11 +5,10 @@
 # Release build for packaging: the `icecaps` CLI and libicecaps.so.1 built in an Ubuntu 24.04
 # container (glibc 2.39), so they run in the freedesktop 24.08 Flatpak runtime and in core24 snaps.
 # Also collects the Ubuntu libraries a core24 snap must stage. Output: target/portable/.
-# Lab guest only, after scripts/vendor-deps.sh's build/deps is in the guest:
+# Lab guest only:
 #   icesuite lab run 'bash scripts/build-portable.sh'
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ -d build/deps/inputcaps-v1.0.0 ] || { echo "portable: no build/deps (scripts/vendor-deps.sh, then lab put)" >&2; exit 2; }
 img=docker.io/library/ubuntu:24.04
 toolchain="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
 cache="$HOME/.cache/icecaps-portable"

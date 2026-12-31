@@ -146,11 +146,12 @@ for box in ("fp", "snap"):
     for l in live:
         s = snap(l)
         good = ok(l) and s is not None and s.get("schema") == "icecaps-snapshot-v1"
-        sb = {p: [c for c in codes(s.get(p) if s else None) if c and c.startswith("SANDBOX_")] for p in ("audio", "display", "input")}
+        # One shared code since DisplayCaps and InputCaps 1.1.0 (refinement C-03).
+        sb = {p: [c for c in codes(s.get(p) if s else None) if c == "SANDBOX_PERMISSION_MISSING"] for p in ("audio", "display", "input")}
         lines.append(f"{l}: {'ok' if good else 'FAILED'}; sandbox findings {sb}")
         if not good: fails.append(l)
-        if l == "fp-live-none" and good and not (sb["audio"] and sb["display"]):
-            fails.append("fp-live-none: AudioCaps and DisplayCaps should name the missing permissions")
+        if l == "fp-live-none" and good and not (sb["audio"] and sb["display"] and sb["input"]):
+            fails.append("fp-live-none: each library should raise SANDBOX_PERMISSION_MISSING")
 if os.path.exists(f"{w}/fp-{scenarios[0]}.py.txt"):
     for sc in scenarios:
         same = open(f"{w}/fp-{sc}.py.txt").read() == open(f"{w}/host-{sc}.py.txt").read()

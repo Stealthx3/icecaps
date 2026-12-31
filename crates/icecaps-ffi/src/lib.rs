@@ -32,11 +32,13 @@ pub const ICECAPS_ABI_VERSION: u32 = 1;
 pub const SCHEMA: &str = "icecaps-snapshot-v1";
 
 /// The libraries inside this build and their pinned versions, as `Cargo.lock` records them
-/// (checked by a test). An IceCaps release names exactly these.
+/// (checked by a test). An IceCaps release names exactly these. The combined snapshot reports
+/// DisplayCaps' and InputCaps' versions from their own `dc_version()` and `inc_version()`
+/// (added in 1.1.0); AudioCaps 1.1.3 has no such call, so its entry here is the record.
 pub const LIBRARIES: [(&str, &str); 3] = [
     ("audiocaps", "1.1.3"),
-    ("displaycaps", "1.0.0"),
-    ("inputcaps", "1.0.0"),
+    ("displaycaps", "1.1.0"),
+    ("inputcaps", "1.1.0"),
 ];
 
 /// The scope and options sections, one per library, in [`LIBRARIES`] order.
@@ -343,11 +345,19 @@ fn libraries_json() -> String {
         displaycaps::dc_abi_version(),
         inputcaps::inc_abi_version(),
     ];
+    // SAFETY: the libraries' static strings. AudioCaps 1.1.3 has no version call (refinement C-02).
+    let versions = unsafe {
+        [
+            LIBRARIES[0].1.to_string(),
+            text(displaycaps::dc_version()),
+            text(inputcaps::inc_version()),
+        ]
+    };
     let mut m = serde_json::Map::new();
-    for (i, (name, version)) in LIBRARIES.iter().enumerate() {
+    for (i, (name, _)) in LIBRARIES.iter().enumerate() {
         m.insert(
             (*name).to_string(),
-            serde_json::json!({ "version": version, "abi": abis[i], "schema": schemas[i] }),
+            serde_json::json!({ "version": versions[i], "abi": abis[i], "schema": schemas[i] }),
         );
     }
     Value::Object(m).to_string()

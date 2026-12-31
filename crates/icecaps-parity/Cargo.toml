@@ -17,6 +17,8 @@ displaycaps-parse.workspace = true
 displaycaps-model.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+# Only to turn on zruntime 0.2's `helper` feature for AudioCaps 1.1.3 (see the workspace Cargo.toml).
+zruntime-0-2.workspace = true
 
 [lints]
 workspace = true
