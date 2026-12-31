@@ -5,9 +5,9 @@
 IceCaps runs entirely inside your app's process, like the three libraries in it: no host service,
 no daemon, no helper outside the sandbox. What it sees depends on the permissions your package
 grants, and a missing permission never makes it fail: each library reports the layers it can't see
-as `unknown` (reason `not_granted`) and names the permission and the fix in a finding (AudioCaps
-and DisplayCaps: `SANDBOX_PERMISSION_MISSING`; InputCaps: `SANDBOX_NO_INPUT_DEVICES`,
-`SANDBOX_NO_GAMEPADS`).
+as `unknown` (reason `not_granted`) and names the permission and the fix in a finding, `SANDBOX_PERMISSION_MISSING` in all three when
+a required permission is missing (InputCaps since 1.1.0; it had `SANDBOX_NO_INPUT_DEVICES` and
+`SANDBOX_NO_GAMEPADS` before). Optional permissions show only in `environment.sandbox`.
 
 - **Build** `libicecaps.so.1` and the `icecaps` command with `scripts/build-portable.sh`: an Ubuntu
   24.04 container, so they need glibc 2.34 or newer and run on the freedesktop 24.08 runtime and on

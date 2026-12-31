@@ -12,9 +12,8 @@ the same calls through IceCaps.
 | The `icecaps` command (optional) | `target/portable/icecaps` |
 | Permissions | `packaging/flatpak/finish-args.yml`, `packaging/snap/snapcraft.yaml` |
 
-Inside: AudioCaps 1.1.3, DisplayCaps 1.0.0, InputCaps 1.0.0 (`icecaps --version`; the combined
-snapshot's `libraries`). Licence: LGPL-2.1-or-later; InputCaps' code under its own MIT OR
-Apache-2.0 terms (NOTICE).
+Inside: AudioCaps 1.1.3, DisplayCaps 1.1.0, InputCaps 1.1.0 (`icecaps --version`; the combined
+snapshot's `libraries`). Licence: LGPL-2.1-or-later, like all three libraries (NOTICE).
 
 ## Moving from a single library
 
@@ -83,7 +82,7 @@ the questions, `result`.
 
 | Kind | Answers | `result` |
 | --- | --- | --- |
-| `same_device` | Which display, HDMI audio endpoint and CEC device are one box | — |
+| `same_device` | Which display, HDMI audio endpoint and CEC device are one box; which Bluetooth audio endpoints and input devices are one headset | — |
 | `av_sync` | The audio delay to start from so sound meets the picture | `{state: known\|estimated\|unknown, audio_delay_ms}` |
 | `audio_follows_picture` | Whether sound goes to the screen showing the picture | `{state: to_display\|other_device\|elsewhere\|unknown}` |
 | `setup` | Which setup this is | `{name: deck_handheld\|deck_docked\|desk\|living_room\|null}` |

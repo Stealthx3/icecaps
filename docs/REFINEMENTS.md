@@ -4,15 +4,19 @@ What IceCaps would like from AudioCaps, DisplayCaps and InputCaps. IceCaps asks 
 during P3 (coordinator, 25 Dec): its rules work with what the libraries report today and answer
 `unknown` where these are missing. Each entry says what, why, and what IceCaps does meanwhile.
 
+Status after refinement pass R1 (30 Dec, `IceSuite/refinement/2026-12-30-caps.md`): DisplayCaps
+1.1.0 and InputCaps 1.1.0 carry their parts of wishes 1, 2, 4 and 7 and IceCaps uses them; AudioCaps'
+parts wait for its 1.1.4. The table keeps the wishes as asked.
+
 | # | Library | Wish | Why | Meanwhile |
 | --- | --- | --- | --- | --- |
-| 1 | all three | Set the soname so it applies only to the library's own cdylib (e.g. `cargo:rustc-link-arg-cdylib` scoped to the package), or document it for bundlers | Cargo passes each library's `rustc-cdylib-link-arg` soname to a bundle's link; `libicecaps.so` first came out as `libinputcaps.so.1` | `scripts/link-gcc.sh` drops the three sonames from IceCaps' own link |
-| 2 | all three | A run-time version call (`ac_version()`, …) | A bundle and apps could report the exact library versions inside without build-time constants | IceCaps records them at build time and checks them against `Cargo.lock` |
+| 1 | all three | Set the soname so it applies only to the library's own cdylib (e.g. `cargo:rustc-link-arg-cdylib` scoped to the package), or document it for bundlers | Cargo passes each library's `rustc-cdylib-link-arg` soname to a bundle's link; `libicecaps.so` first came out as `libinputcaps.so.1` | `scripts/link-gcc.sh` drops the sonames from IceCaps' own link. **R1 (C-01):** DisplayCaps and InputCaps 1.1.0 have a `soname` feature, off in IceCaps; AudioCaps' still passes |
+| 2 | all three | A run-time version call (`ac_version()`, …) | A bundle and apps could report the exact library versions inside without build-time constants | IceCaps records them at build time and checks them against `Cargo.lock`. **R1 (C-02):** `dc_version()` and `inc_version()` in 1.1.0, used for the combined snapshot; AudioCaps' version is still the record |
 | 3 | AudioCaps | Report a virtual node's target endpoint (where `node:game_output` and similar end up) | *Audio follows the picture* needs the hardware the default sink feeds | `unknown` when the default sink is a virtual node |
-| 4 | all three | One field name and form for an HDMI CEC physical address (AudioCaps: `link.physical_address` as a number; InputCaps: `remotes.cec.*.physical_address`) | The same-device check joins on it across libraries | IceCaps reads each library's own form (`icecaps-rules/src/paths.rs`) |
+| 4 | all three | One field name and form for an HDMI CEC physical address (AudioCaps: `link.physical_address` as a number; InputCaps: `remotes.cec.*.physical_address`) | The same-device check joins on it across libraries | IceCaps read each library's own form. **R1 (C-22):** InputCaps 1.1.0 gives a number like the others; the dotted form is no longer read |
 | 5 | AudioCaps, DisplayCaps | Run IceCaps' parity set in CI from a pinned commit | Drift in the EDID parser copies fails the library's own build | Requested 25 Dec; AudioCaps queued, DisplayCaps after R1 |
 | 6 | DisplayCaps | The EDID's physical size (or a handheld hint) | Through a VM every connector is `virtual`, so a handheld's panel can only be told by its 1280x800 mode; the Deck setup is `likely` there | The setup table counts eDP/LVDS/DSI or class `internal` as extra evidence |
-| 7 | all three | One finding code for a missing sandbox permission (AudioCaps and DisplayCaps: `SANDBOX_PERMISSION_MISSING`; InputCaps: `SANDBOX_NO_INPUT_DEVICES`, `SANDBOX_NO_GAMEPADS`) | An app reading the bundle checks one code | IceCaps' sandbox gate accepts any `SANDBOX_*` code |
+| 7 | all three | One finding code for a missing sandbox permission (AudioCaps and DisplayCaps: `SANDBOX_PERMISSION_MISSING`; InputCaps: `SANDBOX_NO_INPUT_DEVICES`, `SANDBOX_NO_GAMEPADS`) | An app reading the bundle checks one code | IceCaps' sandbox gate accepted any `SANDBOX_*` code. **R1 (C-03):** one code in all three; the gate now requires it from each |
 | 8 | AudioCaps | In a snap, tell a plug that isn't connected from one with nothing to reach (no sound card, no server) | With every plug connected, a headless guest still lists `audio-playback` and `alsa` as missing | Documented in `packaging/README.md` |
 
 ## For icesuite-lab (labkit)

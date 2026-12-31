@@ -13,9 +13,8 @@ PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details.
 You should have received a copy of the GNU Lesser General Public License along
 with this library (see the LICENSE file); if not, see <https://www.gnu.org/licenses/>.
 
-IceCaps links AudioCaps and DisplayCaps (both LGPL-2.1-or-later) and, from the
-bundle phase on, InputCaps, whose code is included under its own terms (MIT OR
-Apache-2.0; see InputCaps' LICENSE-MIT and LICENSE-APACHE).
+IceCaps links AudioCaps, DisplayCaps and InputCaps, all three
+LGPL-2.1-or-later (InputCaps since 1.1.0; it was MIT OR Apache-2.0 before).
 
 The parity vectors in parity/edid/ are taken from fixtures committed in
 AudioCaps, DisplayCaps (LGPL-2.1-or-later) and icesuite-lab (MIT); each

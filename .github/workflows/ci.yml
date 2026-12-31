@@ -17,8 +17,6 @@ concurrency:
   cancel-in-progress: true
 env:
   CARGO_TERM_COLOR: always
-  # keep in step with Cargo.toml, scripts/vendor-deps.sh and docs/DECISIONS.md
-  INPUTCAPS_COMMIT: 34edfa14832a86d47cb247cc63f55cef6f44bd6f
   CARGO_DENY_VERSION: 0.22.3
 jobs:
   pii:
@@ -60,17 +58,6 @@ jobs:
             libclang-dev libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev \
             libjack-jackd2-dev libdbus-1-dev libdrm-dev libwayland-dev libxcb1-dev \
             libxcb-randr0-dev libudev-dev
-      # InputCaps v1.0.0 is a path dependency (build/deps/, made by scripts/vendor-deps.sh on the
-      # host); here it comes from the public repository at the same pinned commit.
-      - name: InputCaps at the pinned commit
-        run: |
-          d=build/deps/inputcaps-v1.0.0
-          git init -q build/inputcaps-src
-          git -C build/inputcaps-src fetch -q --depth 1 https://github.com/Stealthx3/inputcaps.git "$INPUTCAPS_COMMIT"
-          test "$(git -C build/inputcaps-src rev-parse FETCH_HEAD)" = "$INPUTCAPS_COMMIT"
-          mkdir -p "$d"
-          git -C build/inputcaps-src archive FETCH_HEAD | tar -x -C "$d"
-          echo "$INPUTCAPS_COMMIT" > "$d/.icecaps-pin"
       - run: rustup show active-toolchain
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings

@@ -213,9 +213,9 @@ fn cec_adapter_and_parent_device_join_the_box() {
         Some("HEC-a030"),
         (3840, 2160),
     )]);
-    let cec = json!([{ "node": "cec0", "physical_address": "2.0.0.0", "devices": [
-        { "logical": { "address": 0, "device_type": "tv" }, "physical_address": "0.0.0.0", "osd_name": "TV A" },
-        { "logical": { "address": 5, "device_type": "audio_system" }, "physical_address": "1.0.0.0", "osd_name": "AVR" }
+    let cec = json!([{ "node": "cec0", "physical_address": 8192, "devices": [
+        { "logical": { "address": 0, "device_type": "tv" }, "physical_address": 0, "osd_name": "TV A" },
+        { "logical": { "address": 5, "device_type": "audio_system" }, "physical_address": 4096, "osd_name": "AVR" }
     ] }]);
     let i = input(&["remote"], Some(cec));
     let l = run(Some(&a), Some(&d), Some(&i));
@@ -255,7 +255,7 @@ fn cec_address_on_two_endpoints_is_likely() {
     );
     let i = input(
         &[],
-        Some(json!([{ "node": "cec0", "physical_address": "1.0.0.0", "devices": [] }])),
+        Some(json!([{ "node": "cec0", "physical_address": 4096, "devices": [] }])),
     );
     let l = run(Some(&a), None, Some(&i));
     let c = of(&l, "same_device")
@@ -289,13 +289,83 @@ fn cec_not_read_adds_nothing() {
 #[test]
 fn physical_address_forms() {
     assert_eq!(paths::physical_address(&json!(8192)), Some(0x2000));
-    assert_eq!(paths::physical_address(&json!("2.1.0.0")), Some(0x2100)); // pii-scan: allow (CEC physical address, not an IP)
-    assert_eq!(paths::physical_address(&json!("f.f.f.f")), Some(0xFFFF));
-    assert_eq!(paths::physical_address(&json!("1.0.0")), None);
+    assert_eq!(paths::physical_address(&json!(0xFFFF)), Some(0xFFFF));
+    // Dotted text was InputCaps 1.0.0's form; since 1.1.0 every library gives a number.
+    assert_eq!(paths::physical_address(&json!("2.1.0.0")), None); // pii-scan: allow (CEC physical address, not an IP)
+    assert_eq!(paths::physical_address(&json!(70000)), None);
     assert_eq!(paths::parent(0x2100), Some(0x2000));
     assert_eq!(paths::parent(0x2000), Some(0));
     assert_eq!(paths::parent(0), None);
     assert_eq!(paths::dotted(0x2100), "2.1.0.0"); // pii-scan: allow (CEC physical address, not an IP)
+}
+
+// ---- same device: Bluetooth ----
+
+fn bt(kind: &str, form: &str, value: &str) -> Value {
+    json!([{ "id": { "kind": kind, "address": { "kind": "bluetooth_address", form: value } }, "confidence": "measured" }])
+}
+
+fn ac_bt(id: &str, form: &str, value: &str) -> Value {
+    let mut e = ac_plain(id, "bluetooth", "hardware");
+    e["correlation"] = bt("bluez_device", form, value);
+    e
+}
+
+fn inc_bt(id: &str, form: &str, value: &str) -> Value {
+    json!({ "id": id, "class": kv(json!("remote")), "correlation": bt("bluetooth", form, value) })
+}
+
+fn bt_links(a: &Value, i: &Value) -> Vec<Value> {
+    run(Some(a), None, Some(i))
+        .into_iter()
+        .filter(|l| l["kind"] == "same_device" && l["members"].as_array().unwrap().iter().any(|m| m["part"] == "input"))
+        .collect()
+}
+
+#[test]
+fn bluetooth_hash_joins_audio_and_buttons() {
+    let h = "sha256:0123456789abcdef";
+    let a = audio(vec![ac_bt("bt:a2dp", "redacted", h), ac_bt("bt:hfp", "redacted", h)], None);
+    let i = json!({ "devices": [inc_bt("bluetooth-0123", "redacted", h)] });
+    let l = bt_links(&a, &i);
+    assert_eq!(l.len(), 1);
+    assert_eq!(l[0]["confidence"], "matched");
+    assert_eq!(
+        l[0]["members"],
+        json!([
+            { "part": "audio", "id": "bt:a2dp" },
+            { "part": "audio", "id": "bt:hfp" },
+            { "part": "input", "id": "bluetooth-0123" }
+        ])
+    );
+    assert!(l[0]["evidence"][0].as_str().unwrap().contains(h));
+}
+
+#[test]
+fn bluetooth_in_the_clear_joins_without_naming_the_address() {
+    let mac = "00:11:22:33:44:55"; // pii-scan: allow (synthetic test address)
+    let a = audio(vec![ac_bt("bt:x", "clear", mac)], None);
+    let i = json!({ "devices": [inc_bt("bluetooth-x", "clear", mac)] });
+    let l = bt_links(&a, &i);
+    assert_eq!(l.len(), 1);
+    assert!(!l[0]["evidence"][0].as_str().unwrap().contains(mac));
+}
+
+#[test]
+fn bluetooth_different_devices_policies_or_masks_join_nothing() {
+    let a = audio(vec![ac_bt("bt:x", "redacted", "sha256:aaaaaaaaaaaaaaaa")], None);
+    // another device
+    let i = json!({ "devices": [inc_bt("bluetooth-y", "redacted", "sha256:bbbbbbbbbbbbbbbb")] });
+    assert!(bt_links(&a, &i).is_empty());
+    // one library hashed, the other in the clear
+    let i = json!({ "devices": [inc_bt("bluetooth-y", "clear", "sha256:aaaaaaaaaaaaaaaa")] });
+    assert!(bt_links(&a, &i).is_empty());
+    // a mask identifies nothing
+    let a = audio(vec![ac_bt("bt:x", "redacted", "redacted")], None);
+    let i = json!({ "devices": [inc_bt("bluetooth-y", "redacted", "redacted")] });
+    assert!(bt_links(&a, &i).is_empty());
+    // InputCaps left out
+    assert!(run(Some(&a), None, None).iter().all(|l| l["members"].as_array().unwrap().iter().all(|m| m["part"] != "input")));
 }
 
 // ---- audio-video sync ----

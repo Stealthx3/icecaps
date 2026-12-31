@@ -4,7 +4,20 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ## [Unreleased]
 
+### Changed
+
+- DisplayCaps 1.1.0 and InputCaps 1.1.0, their refinement releases, from their tags on GitHub; the
+  InputCaps folder copy is gone. Their `soname` feature is off, so their sonames stay off
+  `libicecaps.so`'s link line. InputCaps is LGPL-2.1-or-later since 1.1.0 (NOTICE).
+- The combined snapshot's `libraries` reports DisplayCaps' and InputCaps' versions from
+  `dc_version()` and `inc_version()`; AudioCaps' still comes from the build-time record.
+- CEC physical addresses are read as numbers in all three libraries.
+- The sandbox gate requires `SANDBOX_PERMISSION_MISSING`, now shared by all three.
+
 ### Added
+
+- `same_device` joins a Bluetooth device's AudioCaps endpoints and InputCaps devices by their
+  address (or its hash), now that both libraries hash it in upper case.
 
 - GitHub CI on pull requests and main: fmt, clippy, tests, the parity runner, cargo-deny, the
   edid-decode oracle check and the PII scans (`.github/workflows/ci.yml`).

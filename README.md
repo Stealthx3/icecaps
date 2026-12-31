@@ -47,12 +47,9 @@ Everything builds and runs in a lab VM (VM Lab Standard; see [docs/LAB.md](docs/
 ```bash
 scripts/lab.sh up
 scripts/lab.sh run 'bash scripts/provision.sh'
-scripts/vendor-deps.sh        # on the host: InputCaps v1.0.0 and the libraries' headers, via git
-scripts/lab.sh put build/deps /home/lab/src/build
 scripts/lab.sh run 'cargo test && bash scripts/gate-examples.sh'
 ```
 
 ## Licence
 
-LGPL-2.1-or-later ([LICENSE](LICENSE), [NOTICE](NOTICE)), like AudioCaps and DisplayCaps.
-InputCaps' code is included under its own terms (MIT OR Apache-2.0).
+LGPL-2.1-or-later ([LICENSE](LICENSE), [NOTICE](NOTICE)), like the three libraries it links.

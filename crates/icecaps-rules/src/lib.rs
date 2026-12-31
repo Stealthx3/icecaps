@@ -9,7 +9,9 @@
 
 pub mod paths;
 
-use paths::{dotted, drm_connector, known, known_str, list, parent, physical_address};
+use paths::{
+    bluetooth_address, dotted, drm_connector, known, known_str, list, parent, physical_address,
+};
 use serde_json::{Value, json};
 
 /// The three parts of a combined snapshot; a library left out is `None`.
@@ -287,6 +289,51 @@ fn same_device(p: &Parts, pairs: &[Pair], alone: &[&Value]) -> Vec<Value> {
             }
             out.push(link("same_device", c, m, ev, None));
         }
+    }
+    out.extend(bluetooth(p));
+    out
+}
+
+/// Bluetooth: AudioCaps endpoints and InputCaps devices with the same address are one device (a
+/// headset's audio and its media buttons). Both libraries export the address in upper case, or
+/// its hash, so equal values match; a redaction policy that differs between the two libraries
+/// (one in the clear, one hashed) matches nothing.
+fn bluetooth(p: &Parts) -> Vec<Value> {
+    let (Some(a), Some(inp)) = (p.audio, p.input) else {
+        return Vec::new();
+    };
+    let mut seen: Vec<(&str, &str)> = Vec::new();
+    let mut out = Vec::new();
+    for ep in list(a, paths::AC_ENDPOINTS) {
+        let Some(addr) = bluetooth_address(ep, paths::AC_BLUETOOTH) else {
+            continue;
+        };
+        if seen.contains(&addr) {
+            continue;
+        }
+        seen.push(addr);
+        let devices: Vec<&Value> = list(inp, paths::INC_DEVICES)
+            .iter()
+            .filter(|d| bluetooth_address(d, paths::INC_BLUETOOTH) == Some(addr))
+            .collect();
+        if devices.is_empty() {
+            continue;
+        }
+        let mut m: Vec<Value> = list(a, paths::AC_ENDPOINTS)
+            .iter()
+            .filter(|e| bluetooth_address(e, paths::AC_BLUETOOTH) == Some(addr))
+            .map(|e| member("audio", id(e)))
+            .collect();
+        m.extend(devices.iter().map(|d| member("input", id(d))));
+        let ev = if addr.0 == "redacted" {
+            format!(
+                "AudioCaps and InputCaps give the same Bluetooth address hash {}",
+                addr.1
+            )
+        } else {
+            "AudioCaps and InputCaps give the same Bluetooth address".to_string()
+        };
+        out.push(link("same_device", Confidence::Matched, m, vec![ev], None));
     }
     out
 }
