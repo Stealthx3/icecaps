@@ -25,6 +25,13 @@ use displaycaps::{DcContext, DcSnapshot};
 use inputcaps::{IncContext, IncSnapshot};
 use serde_json::Value;
 
+/// IceCaps' version: the crate's, or `ICECAPS_VERSION` at build time, which a preview build sets to
+/// `1.0.0-preview.<N>.g<commit>` (`.github/workflows/preview.yml`) so nobody takes it for a release.
+pub const VERSION: &str = match option_env!("ICECAPS_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
 /// ABI version of `libicecaps.so.1`. Keep in step with build.rs and `include/icecaps.h`.
 pub const ICECAPS_ABI_VERSION: u32 = 1;
 
@@ -141,11 +148,11 @@ pub extern "C" fn icecaps_abi_version() -> u32 {
     ICECAPS_ABI_VERSION
 }
 
-/// IceCaps' version, e.g. `"0.1.0"` (static string).
+/// IceCaps' version ([`VERSION`]), e.g. `"0.1.0"`, or `"1.0.0-preview.3.g2f6ab5d"` from a preview build (static string).
 #[unsafe(no_mangle)]
 pub extern "C" fn icecaps_version() -> *const c_char {
     static V: std::sync::OnceLock<CString> = std::sync::OnceLock::new();
-    V.get_or_init(|| CString::new(env!("CARGO_PKG_VERSION")).unwrap_or_default())
+    V.get_or_init(|| CString::new(VERSION).unwrap_or_default())
         .as_ptr()
 }
 
@@ -553,7 +560,7 @@ pub unsafe extern "C" fn icecaps_probe(
     snap.json = format!(
         "{{\"schema\":{},\"icecaps\":{},\"generation\":{generation},\"libraries\":{},\"cec\":{},\"audio\":{},\"display\":{},\"input\":{},\"links\":{}}}",
         Value::from(SCHEMA),
-        Value::from(env!("CARGO_PKG_VERSION")),
+        Value::from(VERSION),
         libraries_json(),
         cec,
         part(&parts[0]),

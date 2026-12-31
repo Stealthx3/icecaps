@@ -5,7 +5,9 @@
 # Release build for packaging: the `icecaps` CLI and libicecaps.so.1 built in an Ubuntu 24.04
 # container (glibc 2.39), so they run in the freedesktop 24.08 Flatpak runtime and in core24 snaps.
 # Also collects the Ubuntu libraries a core24 snap must stage. Output: target/portable/.
-# Lab guest only:
+# ICECAPS_VERSION, when set, names the build (a preview: .github/workflows/preview.yml). Paths inside
+# the container are /src and /cargo, so no host or runner path reaches the binaries.
+# Lab guest (or the preview workflow's runner):
 #   icesuite lab run 'bash scripts/build-portable.sh'
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,6 +20,7 @@ podman run --rm --network=host --userns=keep-id -u 0 \
   -v "$PWD:/src:Z" -v "$cache/cargo:/cargo:Z" -v "$cache/rustup:/rustup:Z" \
   -e CARGO_HOME=/cargo -e RUSTUP_HOME=/rustup -e CARGO_TARGET_DIR=/src/target/portable/build \
   -e TOOLCHAIN="$toolchain" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+  ${ICECAPS_VERSION:+-e ICECAPS_VERSION="$ICECAPS_VERSION"} \
   "$img" bash -euo pipefail -c '
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq
