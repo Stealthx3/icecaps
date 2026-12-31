@@ -107,6 +107,13 @@ def decode(path):
     return o
 
 
+def invalid_latencies(path):
+    """The latency fields whose raw value edid-decode's conformity check calls invalid. It prints a
+    number for them all the same (raw 252 -> 505 ms), so the printed number alone isn't its answer."""
+    out = subprocess.run(["edid-decode", "--check", "--skip-hex-dump", path], capture_output=True, text=True)
+    return {f"{w.lower()}_latency" for w in re.findall(r"Invalid (Video|Audio) latency value \d+", out.stdout)}
+
+
 def compare(name, exp, got):
     bad = []
 
@@ -181,6 +188,9 @@ def main():
         if exp["result"] != "ok":
             continue
         got = decode("parity/" + v["edid"])
+        if got["hdmi"]:
+            for field in invalid_latencies("parity/" + v["edid"]):
+                got["hdmi"][field] = None                  # invalid: it gives no latency
         for p in compare(v["name"], exp, got):
             key = (v["name"], p.split(": ")[1])
             if key in ok:
