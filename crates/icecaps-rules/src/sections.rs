@@ -75,3 +75,41 @@ pub fn keep_one_cec(opts: &mut [Section; 3]) -> Value {
         "turned_off": off.into_iter().map(|i| PARTS[i]).collect::<Vec<_>>(),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sections_split_or_say_why_not() {
+        assert_eq!(
+            split("scope", None),
+            Ok([Some(None), Some(None), Some(None)])
+        );
+        let s = split(
+            "scope",
+            Some(r#"{"audio":{"a":"\u0000"},"display":null,"input":false}"#),
+        );
+        let s = s.unwrap();
+        assert_eq!(s[0], Some(Some(r#"{"a":"\u0000"}"#.to_string())));
+        assert_eq!((&s[1], &s[2]), (&Some(None), &None));
+        assert!(!s[0].as_ref().unwrap().as_ref().unwrap().contains('\0'));
+        for bad in ["", "[]", "{\"video\":{}}", "{\"audio\":"] {
+            let e = split("options", Some(bad)).unwrap_err();
+            assert!(e.starts_with("options: "), "{e}");
+        }
+    }
+
+    #[test]
+    fn cec_stays_with_one_library_and_nothing_else_changes() {
+        let all = r#"{"audio":{"cec":true,"x":1},"display":{"cec":true},"input":{"cec":"true"}}"#;
+        let mut o = split("options", Some(all)).unwrap();
+        // "true" as text isn't a request; the library itself refuses it.
+        assert_eq!(
+            keep_one_cec(&mut o),
+            json!({ "library": "audio", "turned_off": ["display"] })
+        );
+        assert_eq!(o[0], Some(Some(r#"{"cec":true,"x":1}"#.to_string())));
+        assert_eq!(o[1], Some(Some(r#"{"cec":false}"#.to_string())));
+    }
+}

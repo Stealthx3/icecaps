@@ -6,6 +6,8 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Fixed
 
+- A latency or sync delay outside 0 to 500 ms, which HDMI can't state, counts as not given in `av_sync`.
+  An extreme value could overflow. AudioCaps 1.1.4 never reports one.
 - Two connected displays of one model: an audio output whose sink key fits both joins neither, and the
   answers say they can't tell (refinement C-05). Before, displays with no serial, or with the same
   filler serial, had both outputs joined to the first one as `matched`. `audio_follows_picture` is
@@ -13,6 +15,9 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Added
 
+- Fuzz targets for the scope and options JSON and for the cross-check rules (`scripts/fuzz.sh`), a minute
+  each on every pull request; and a test that tries every single change to a machine that has
+  everything (25,704 of them).
 - A preview build: `.github/workflows/preview.yml`, started by hand for a named commit, builds the
   release archive (`scripts/package-release.sh`, DisplayCaps' layout) as a workflow artifact with
   its SHA-256, named `1.0.0-preview.<run>.g<commit>`, which `icecaps_version()` and

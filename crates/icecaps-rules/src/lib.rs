@@ -406,6 +406,12 @@ fn bluetooth(p: &Parts) -> Vec<Value> {
     out
 }
 
+/// A delay a sink can state: HDMI's latency fields and the ELD's sync delay both end at 500 ms. A
+/// value outside that is no delay, so it counts as not given.
+fn delay_ms(v: &Value) -> Option<i64> {
+    v.as_i64().filter(|ms| (0..=500).contains(ms))
+}
+
 fn av_sync(pairs: &[Pair]) -> Vec<Value> {
     let mut out = Vec::new();
     for pr in pairs {
@@ -415,10 +421,10 @@ fn av_sync(pairs: &[Pair]) -> Vec<Value> {
             m.insert(0, member("display", id(d)));
         }
         let lk = known(a, paths::AC_LINK);
-        let lat = |k: &str| lk.and_then(|l| l.get(k)).and_then(Value::as_i64);
+        let lat = |k: &str| lk.and_then(|l| l.get(k)).and_then(delay_ms);
         let down = known(a, paths::AC_DOWNSTREAM).and_then(Value::as_array);
         let (state, ms, ev) =
-            if let Some(s) = known(a, paths::AC_SYNC_DELAY).and_then(Value::as_i64) {
+            if let Some(s) = known(a, paths::AC_SYNC_DELAY).and_then(delay_ms) {
                 (
                     "known",
                     Some(s),

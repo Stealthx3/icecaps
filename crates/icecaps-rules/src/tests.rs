@@ -569,6 +569,28 @@ fn no_latency_is_unknown() {
 
 // ---- audio follows the picture ----
 
+/// Found by `tests/every_edit.rs`: i64::MIN overflowed the subtraction.
+#[test]
+fn a_delay_hdmi_cannot_state_is_not_given() {
+    for ms in [i64::MIN, -2, 502, 506, i64::MAX] {
+        let s = sync_of(ac_hdmi(
+            "alsa:card0/pcm3p",
+            None,
+            None,
+            Some(json!({ "video_latency_ms": ms, "audio_latency_ms": 40 })),
+        ));
+        assert_eq!(s["result"]["state"], "unknown", "{ms}");
+        assert!(s["result"]["audio_delay_ms"].is_null(), "{ms}");
+    }
+    let s = sync_of(ac_hdmi(
+        "alsa:card0/pcm3p",
+        None,
+        None,
+        Some(json!({ "video_latency_ms": 500, "audio_latency_ms": 0 })),
+    ));
+    assert_eq!(s["result"]["audio_delay_ms"], 500);
+}
+
 fn follows(a: &Value, d: Option<&Value>) -> Value {
     let l = run(Some(a), d, None);
     of(&l, "audio_follows_picture")[0].clone()
