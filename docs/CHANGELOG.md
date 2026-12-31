@@ -4,6 +4,13 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ## [Unreleased]
 
+### Fixed
+
+- Two connected displays of one model: when an audio endpoint names only the model, it joins neither
+  display. If the displays stated no serial, both audio outputs used to join the first one as
+  `matched`. `audio_follows_picture` is then `unknown`, not a warning about another device, and
+  the evidence passes on AudioCaps' reason (refinement C-05).
+
 ### Added
 
 - A preview build: `.github/workflows/preview.yml`, started by hand for a named commit, builds the

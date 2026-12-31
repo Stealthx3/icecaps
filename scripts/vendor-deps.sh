@@ -13,7 +13,7 @@ ROOT="${1:-..}"
 # repo tag commit (keep in step with Cargo.toml and docs/DECISIONS.md)
 PINS="audiocaps v1.1.4 COMMIT-OF-THE-TAG
 displaycaps v1.1.0 b69e0c23ddc9f65ca66fb1e43fb437f20193386e
-inputcaps v1.1.1 COMMIT-OF-THE-TAG"
+inputcaps v1.1.1 3834794478cf8437f2a103da0ee11fcedfed7ad3"
 bad=0
 while read -r repo tag commit; do
   have="$(git -C "$ROOT/$repo" rev-parse "$tag^{commit}")"

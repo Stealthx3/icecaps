@@ -64,10 +64,11 @@ icereport) decides what to censor. The coordinating session is routing this to a
 (31 Dec). The key would read:
 
 ```json
-{"kind": "pnp_container", "id": {"kind": "container_id", "redacted": "sha256:0123456789abcdef"}}
+{"kind": "pnp_container", "id": {"kind": "serial", "redacted": "sha256:0123456789abcdef"}}
 ```
 
-The sensitive-kind name is the libraries' choice; IceCaps reads only `clear` and `redacted`.
+The sensitive kind is `serial`, as DisplayCaps' `main` has it (`34a39fd`), so the app's policy for
+serials covers it. IceCaps reads only `clear` and `redacted`.
 
 The proposal for IceCaps 1.1 (for Windows), in the same shape as the Bluetooth join:
 
@@ -92,11 +93,9 @@ The proposal for IceCaps 1.1 (for Windows), in the same shape as the Bluetooth j
   different containers → two devices, no link, and the evidence says why. Until a capture from real
   hardware (two same-model monitors, or one TV with HDMI audio) confirms it, the sink-key pairing
   stays as it is and the container join covers only what both sides report.
-- **What the libraries must add.** InputCaps has the key (1.2.0-dev). AudioCaps (Windows on its held
-  1.2) and DisplayCaps (1.2.0-dev) have no `pnp_container` yet. AudioCaps has `pnp_device` (the
-  adapter or monitor instance id, partly redacted), which isn't a container. Request, through the
-  coordinating session: both add `pnp_container` in InputCaps' form to every endpoint whose device
-  has a container, by their 1.2.
+- **Where the libraries stand.** InputCaps and DisplayCaps (`main`, `34a39fd`) have the key in their
+  1.2.0-dev. AudioCaps' held 1.2 doesn't yet: it has `pnp_device` (the adapter or monitor instance
+  id, partly redacted), which isn't a container. Without it no audio endpoint can join by container.
 - **Unit cases** as for Bluetooth: match across two and three parts, in the clear and hashed;
   policies that differ; the mask; the null container, clear and hashed; one side missing; and, once
   the monitor claim is confirmed, two same-model monitors told apart by container.

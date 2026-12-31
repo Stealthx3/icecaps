@@ -56,6 +56,7 @@ Groups a display endpoint, an HDMI/DP audio endpoint and a CEC device that are o
 | Display and audio endpoints report the same known sink key (both libraries derive it from the same EDID; the parity vectors keep the derivations equal) | `matched` |
 | They share a `drm_connector` correlation id but their sink keys disagree, or one key is unknown | `likely`, with the disagreement in the evidence |
 | A connected display with CTA audio support, or an HDMI/DP audio endpoint with a sink, and no partner by key or connector | `unknown` (one member) |
+| The audio endpoint's key names only a model (no serial), and several connected displays, or a unit with a serial, are that model | `likely` by connector when the endpoint has one; otherwise `unknown`: nothing joins, the evidence lists the displays and passes on AudioCaps' reason (refinement C-05) |
 
 CEC (InputCaps' `remotes.cec`): the adapter's physical address equals the endpoint's HDMI physical
 address (AudioCaps' sink `link.physical_address`; for a display, the CEC adapter on its connector)
@@ -97,6 +98,7 @@ the first sound server AudioCaps reports as read (`servers[].default_sink`), els
 | Case | `result.state` |
 | --- | --- |
 | The default sink is an HDMI/DP endpoint `same_device`-linked to a connected display | `to_display` |
+| The default sink is an HDMI/DP endpoint of a model several connected displays share, and nothing says which | `unknown`, naming the displays (no warning) |
 | The default sink is an HDMI/DP endpoint whose sink is not a connected display (a receiver, a display that's off) | `other_device`, with a warning in the evidence |
 | The default sink is analog, USB or Bluetooth hardware | `elsewhere` (headphones, speakers: often intended; no warning) |
 | No server read, no default sink, or a virtual node whose target AudioCaps doesn't report | `unknown` |
