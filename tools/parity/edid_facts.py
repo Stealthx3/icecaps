@@ -96,7 +96,7 @@ def sad_facts(raw):
 
 
 def latency(v):
-    """HDMI VSDB latency byte (HDMI 1.4b section 8.3.2): 0 = not given, 1 to 251 = (v-1)*2 ms (0 to
+    """HDMI VSDB latency byte (range: parity/README.md, set 1.2): 0 = not given, 1 to 251 = (v-1)*2 ms (0 to
     500 ms), 252 to 254 = reserved, so no latency is given either, 255 = no audio/video on this path."""
     if v == 0 or 252 <= v <= 254:
         return None
