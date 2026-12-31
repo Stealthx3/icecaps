@@ -160,7 +160,7 @@ at once.
    | Release | What IceFin can see change |
    | --- | --- |
    | DisplayCaps 1.0.0 → 1.1.0 | Schema 1.1.0. Reserved HDMI latency values read as "not given". `permission_denied` is told apart from `not_granted`. CEC adapters are found through `/sys`. |
-   | InputCaps `a4c3cbb` → 1.1.0 | **Only the schema version, 1.0.0 → 1.1.0.** `a4c3cbb` is the commit just before the release: it already has `inc_version`, `library_version`, the numeric CEC address, the Bluetooth address in upper case and the shared `SANDBOX_PERMISSION_MISSING`. |
+   | InputCaps `a4c3cbb` → 1.1.0 | **Only the version strings:** `inc_version()`, `library_version` and the schema version. `a4c3cbb` is the commit just before the release: it already has `inc_version`, `library_version`, the numeric CEC address, the Bluetooth address in upper case and the shared `SANDBOX_PERMISSION_MISSING`. |
    | InputCaps 1.1.0 → 1.1.1 | **Bluetooth controllers** that BlueZ carries over uhid (Bluetooth LE always; classic by default from BlueZ 5.74) go from virtual to physical. IceFin's `isVirtual`, and the origin its Controllers page and report show, change for them. Their `id` becomes stable across reconnects, so an id saved from an earlier version changes once. A remapper's pad that claims Bluetooth stays virtual. Schema unchanged. InputCaps checked this with simulated pads; a real Bluetooth pad is still to be checked. |
    | AudioCaps 1.1.3 → 1.1.4 (not released yet; its changelog decides) | `ac_version` exists, so `carrierFor()` goes by the version. `SANDBOX_PERMISSION_MISSING` only for a required permission. Reserved HDMI latency values read as "not given". |
 
