@@ -1,5 +1,5 @@
 {
-  "comment": "Where every parity vector comes from. Version 1: files already committed in AudioCaps, DisplayCaps or icesuite-lab at a pinned commit (export-sources.sh copies them with `git show`). Version 1.1 adds synthetic vectors, each made from a vector above by one transform in synth.py (coordinator's call, 25 Dec, the owner's veto open). build.py turns them into parity/.",
+  "comment": "Where every parity vector comes from. Version 1: files already committed in AudioCaps, DisplayCaps or icesuite-lab at a pinned commit (export-sources.sh copies them with `git show`). Version 1.1 adds synthetic vectors, each made from a vector above by one transform in synth.py (coordinator's call, 25 Dec, the owner's veto open); version 1.2 adds the edges of the latency range (refinement C-06), with the expected values written by hand in \"expect\", which build.py holds the decoder to. build.py turns them into parity/.",
   "repos": {
     "audiocaps": {
       "tag": "v1.1.3",
@@ -142,6 +142,20 @@
         "audio": 0
       },
       "what": "tv-hdmi with latency fields present but video 255 (no video on this path) and audio 0 (not given)"
+    },
+    {
+      "name": "synthetic-latency-limits",
+      "base": "tv-hdmi",
+      "transform": {"op": "hdmi_latency", "video": 251, "audio": 1},
+      "expect": {"hdmi.video_latency": {"ms": 500}, "hdmi.audio_latency": {"ms": 0}},
+      "what": "tv-hdmi with the largest and the smallest latency HDMI 1.4b defines: video raw 251 (500 ms), audio raw 1 (0 ms, which is given, unlike raw 0). Made-up values"
+    },
+    {
+      "name": "synthetic-latency-reserved",
+      "base": "tv-hdmi",
+      "transform": {"op": "hdmi_latency", "video": 252, "audio": 254},
+      "expect": {"hdmi.video_latency": null, "hdmi.audio_latency": null},
+      "what": "tv-hdmi with the first and the last reserved latency values, video raw 252 and audio raw 254: they give no latency, not 502 and 506 ms. Made-up values"
     },
     {
       "name": "synthetic-truncated-cta",

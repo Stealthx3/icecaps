@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""synth.py — the transforms that make set 1.1's synthetic vectors from a vector already in the set.
+"""synth.py — the transforms that make the synthetic vectors from a vector already in the set.
 Python 3 stdlib only; used by build.py. Each transform takes the base vector's bytes and returns
 (new bytes, one-line description for the manifest). They cover what no committed fixture has: the
 HDMI latency fields (P3's audio-video sync reads them), a truncated CTA data block collection, a
@@ -28,7 +28,7 @@ def _hdmi_vsdb(cta):
 
 def hdmi_latency(b, video, audio, i_video=None, i_audio=None):
     """Sets the HDMI VSDB's latency fields (raw bytes, HDMI 1.4b table 8-16: 0 = not given,
-    255 = no video/audio on this path, else ms / 2 + 1), with the interlaced pair when given.
+    1 to 251 = ms / 2 + 1, 252 to 254 = reserved, 255 = no video/audio on this path), with the interlaced pair when given.
     The bytes go in after the flags byte, the VSDB and the DTD offset grow, and the same number of
     zero padding bytes leave the end of the block."""
     b = bytearray(b)

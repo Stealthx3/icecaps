@@ -13,6 +13,10 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Added
 
+- Parity set 1.2: HDMI latency at the edges of its range, raw 251 and 1 (500 and 0 ms) and the reserved
+  252 and 254 (not given). The reference decoder read reserved values as 502 to 506 ms, as the libraries
+  once did; the expected values are now written by hand and the builder holds the decoder to them.
+  `parity/README.md` says why interlaced latency isn't reported (refinement C-06).
 - A preview build: `.github/workflows/preview.yml`, started by hand for a named commit, builds the
   release archive (`scripts/package-release.sh`, DisplayCaps' layout) as a workflow artifact with
   its SHA-256, named `1.0.0-preview.<run>.g<commit>`, which `icecaps_version()` and
