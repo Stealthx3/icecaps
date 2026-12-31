@@ -15,6 +15,10 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Added
 
+- Parity set 1.2: HDMI latency at the edges of its range, raw 251 and 1 (500 and 0 ms) and the reserved
+  252 and 254 (not given). The reference decoder read reserved values as 502 to 506 ms, as the libraries
+  once did; the expected values are now written by hand and the builder holds the decoder to them.
+  `parity/README.md` says why interlaced latency isn't reported (refinement C-06).
 - Fuzz targets for the scope and options JSON, for the cross-check rules, and for EDIDs in AudioCaps' and
   DisplayCaps' parsers, which must agree (`scripts/fuzz.sh`), a minute each on every pull request; and a test that tries every single change to a machine that has
   everything (25,704 of them).

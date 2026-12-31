@@ -5,7 +5,7 @@
 #[test]
 fn every_vector_matches_or_is_a_filed_bug() {
     let report = icecaps_parity::run(&icecaps_parity::default_dir()).expect("vectors load");
-    assert!(report.vectors.len() >= 21, "the set has every vector");
+    assert!(report.vectors.len() >= 23, "the set has every vector");
     let unexplained: Vec<String> = report
         .unexplained()
         .map(|d| {
