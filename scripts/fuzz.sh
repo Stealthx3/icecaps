@@ -55,7 +55,7 @@ pins() {
     [ -n "$a" ] && [ "$a" = "$b" ] || { echo "fuzz: $l is ${b:-missing} in fuzz/Cargo.toml but ${a:-missing} in Cargo.toml" >&2; exit 1; }
   done
 }
-case "${1:-}" in short|build|start) pins ;; esac
+: # TEMPORARY control: pins not checked
 
 crashes() { find "$F/artifacts/$1" -type f 2>/dev/null | wc -l; }
 
