@@ -6,7 +6,7 @@
 #   - replaying the scenario fixtures inside the sandbox gives byte-identical JSON to the host;
 #   - the Python example, loading libicecaps.so.1, prints the same inside as on the host;
 #   - a live probe succeeds with nothing granted and with the template's permissions, and with
-#     nothing granted AudioCaps and DisplayCaps name the missing permissions.
+#     nothing granted each library raises SANDBOX_PERMISSION_MISSING.
 # Uses the portable build (scripts/build-portable.sh, target/portable). Lab guest only:
 #   icesuite lab run 'bash scripts/gate-sandbox.sh setup && bash scripts/gate-sandbox.sh flatpak'
 #   the snap half on Ubuntu 24.04 (strict confinement needs Ubuntu's AppArmor; Debian gives partial):
