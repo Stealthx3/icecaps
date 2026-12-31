@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-# CI: formatting, lint, tests, cargo-deny, the EDID parity runner and the PII scans, on every pull
-# request and on main. The lab gates (docs/LAB.md: scenario captures, examples in four languages,
+# CI: formatting, lint, tests, cargo-deny, licence headers, the EDID parity runner and the PII scans,
+# on every pull request and on main. The lab gates (docs/LAB.md: scenario captures, examples in four languages,
 # sandboxes) stay the real check; this keeps a change from quietly breaking the bundle between them.
 # No secrets, no pages, no release jobs: tags, releases and publishing are the owner's.
 # Actions are pinned by commit SHA; the token is read-only.
@@ -34,6 +34,14 @@ jobs:
       # scripts/pii-scan.mjs runs the devkit version .icesuite.json pins, from its GitHub release.
       - run: node scripts/pii-scan.mjs scan
       - run: node scripts/pii-scan.mjs history
+  spdx:
+    name: Licence headers (SPDX)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/check-spdx.sh
   oracle:
     name: Parity expected answers against edid-decode
     runs-on: ubuntu-24.04
