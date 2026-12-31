@@ -4,6 +4,13 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ## [Unreleased]
 
+### Added
+
+- A preview build: `.github/workflows/preview.yml`, started by hand for a named commit, builds the
+  release archive (`scripts/package-release.sh`, DisplayCaps' layout) as a workflow artifact with
+  its SHA-256, named `1.0.0-preview.<run>.g<commit>`, which `icecaps_version()` and
+  `icecaps --version` report too. No tag, no release. `docs/migrating.md` says how the lab fetches it.
+
 ### Changed
 
 - CEC runs in at most one library per probe (refinement C-22): when several options sections ask

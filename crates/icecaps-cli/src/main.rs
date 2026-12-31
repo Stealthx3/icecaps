@@ -89,7 +89,7 @@ fn main() {
         Some("--version" | "-V") => {
             println!(
                 "icecaps {} (snapshot schema {}, abi {})",
-                env!("CARGO_PKG_VERSION"),
+                ic::VERSION,
                 ic::SCHEMA,
                 ic::ICECAPS_ABI_VERSION
             );

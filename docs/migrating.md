@@ -28,8 +28,36 @@ table, its own context and its own lock (`probeLock()`), exactly as now.
 | Today | With IceCaps |
 | --- | --- |
 | `libaudiocaps.so.1`, `libdisplaycaps.so.1`, `libinputcaps.so.1` | `libicecaps.so.1` (needs glibc 2.34; runs in the freedesktop 24.08 runtime and core24) |
-| `fetch-audiocaps.sh` (1.1.3), `fetch-displaycaps.sh` (1.0.0), `fetch-inputcaps.sh` (builds commit `a4c3cbb`) | one archive: IceCaps' preview build, then its release, checked against its SHA-256, the same layout as DisplayCaps' archive (`lib/`, `include/`, `bin/`) |
+| `fetch-audiocaps.sh` (1.1.3), `fetch-displaycaps.sh` (1.0.0), `fetch-inputcaps.sh` (builds commit `a4c3cbb`) | one archive: IceCaps' preview build (below), then its release, checked against its SHA-256, the same layout as DisplayCaps' archive (`lib/`, `include/`, `bin/`) |
 | Three Flatpak modules and three permission sets | one module; the permissions are the union, in [`packaging/flatpak/finish-args.yml`](../packaging/flatpak/finish-args.yml) |
+
+### The preview build, until IceCaps 1.0 is released
+
+A preview is the release archive built from a named commit by the manual workflow
+[`.github/workflows/preview.yml`](../.github/workflows/preview.yml). It is not a release: there is no
+tag and no GitHub release, and nothing is published. Its version reads
+`1.0.0-preview.<run>.g<commit>` in `icecaps_version()`, `icecaps --version`, the combined snapshot's
+`icecaps` and the file name (`icecaps-1.0.0-preview.<run>.g<commit>-linux-x86_64.tar.gz`), so
+nobody takes it for 1.0. The layout is DisplayCaps' (`bin/icecaps`, `lib/libicecaps.so.1`,
+`include/` with the four headers, `share/icecaps/schema`, `share/doc/icecaps`), and the run's
+summary shows the SHA-256.
+
+- **Who starts it.** Someone with write access to the repository (the coordinating session or the
+  owner): `gh workflow run preview.yml -R Stealthx3/icecaps -f ref=<commit>`.
+- **How long it's kept.** The artifact is kept **30 days**. A new run for the same commit gets a
+  new run number, so a new name and a new SHA-256 (only the version string differs).
+- **How the lab gets it.** Workflow artifacts can't be fetched anonymously: GitHub serves them only
+  to a signed-in account, even for a public repository. So the guest doesn't download it. On the
+  host, signed in with `gh`:
+
+  ```bash
+  gh run download <run-id> -R Stealthx3/icecaps -n icecaps-<version>-linux-x86_64 -D ~/icecaps-previews/<version>
+  ```
+
+  Keep that file on the host (not in a repository) for as long as IceFin pins it. Copy it into the
+  guest with `icesuite lab put`. IceFin's fetch script for IceCaps then takes the local archive in
+  place of `curl`, checks it against the pinned SHA-256 exactly as `fetch-displaycaps.sh` does, and
+  unpacks it. Once IceCaps 1.0 is released, the same script switches to the release URL.
 
 **The versions move too.** IceCaps holds AudioCaps 1.1.3, DisplayCaps **1.1.0** and InputCaps
 **1.1.0**. IceFin pins DisplayCaps 1.0.0 and an InputCaps commit from before 1.1.0, so moving to
