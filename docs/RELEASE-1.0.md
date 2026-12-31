@@ -20,7 +20,7 @@ lab guest (VM Lab Standard).
 
 ## What 1.0 holds
 
-- `libicecaps.so.1` (ABI 1): AudioCaps 1.1.3's, DisplayCaps 1.1.0's and InputCaps 1.1.0's C APIs
+- `libicecaps.so.1` (ABI 1): AudioCaps 1.1.4's, DisplayCaps 1.1.0's and InputCaps 1.1.1's C APIs
   unchanged (`ac_`, `dc_`, `inc_`), and 17 `icecaps_*` calls: contexts (live and fixture), one probe
   over all three, the parts as the libraries' own handles, the combined snapshot
   (`icecaps-snapshot-v1`), the links and `icecaps_can_play`.
@@ -37,15 +37,13 @@ lab guest (VM Lab Standard).
 2. **The repository's `CLAUDE.md`**: auto mode blocked the session from writing it (row 76).
 3. **The PII hooks**: auto mode blocked `icesuite pii install-hooks` in this repository; commits
    are gated by hand meanwhile.
-4. **Refinement pass R1** (30 Dec): DisplayCaps 1.1.0 and InputCaps 1.1.0 carry its fixes and
-   IceCaps pins them; AudioCaps' fixes (1.1.4) are still to come.
+4. ~~**Refinement pass R1**~~ done: AudioCaps 1.1.4, DisplayCaps 1.1.0 and InputCaps 1.1.1 carry its
+   fixes and IceCaps pins them.
 5. **The 1.0 gate and the tag** `v1.0.0` (the version is 0.1.0 until then), and the release through
    icesuite-release, naming the three libraries' exact versions.
 
 ## Known limits in 1.0
 
-- AudioCaps is at 1.1.3, without its refinement fixes (1.1.4) or a run-time version call: the
-  combined snapshot reports its version from IceCaps' build-time record.
 - The lab kit's HDMI sinks carry a generic identity and its EDIDs no latency, so the living room's
   same-device and A/V-sync answers are `unknown` there by design; the real htpc capture and the unit
   cases cover the known paths.

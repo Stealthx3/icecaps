@@ -146,12 +146,16 @@ for box in ("fp", "snap"):
     for l in live:
         s = snap(l)
         good = ok(l) and s is not None and s.get("schema") == "icecaps-snapshot-v1"
-        # One shared code since DisplayCaps and InputCaps 1.1.0 (refinement C-03).
+        # One shared code, for a missing required permission only (refinement C-03).
         sb = {p: [c for c in codes(s.get(p) if s else None) if c == "SANDBOX_PERMISSION_MISSING"] for p in ("audio", "display", "input")}
         lines.append(f"{l}: {'ok' if good else 'FAILED'}; sandbox findings {sb}")
         if not good: fails.append(l)
         if l == "fp-live-none" and good and not (sb["audio"] and sb["display"] and sb["input"]):
             fails.append("fp-live-none: each library should raise SANDBOX_PERMISSION_MISSING")
+        # The template's minimum holds every required permission, and a connected plug with nothing to
+        # reach isn't a missing one (refinement C-04), so nobody raises it here.
+        if l in ("fp-live-min", "fp-live-full", "snap-live-full") and good and any(sb.values()):
+            fails.append(f"{l}: no library should raise SANDBOX_PERMISSION_MISSING, got {sb}")
 if os.path.exists(f"{w}/fp-{scenarios[0]}.py.txt"):
     for sc in scenarios:
         same = open(f"{w}/fp-{sc}.py.txt").read() == open(f"{w}/host-{sc}.py.txt").read()

@@ -246,3 +246,55 @@ fn can_play_joins_both_libraries_on_the_htpc() {
     }
     let _ = std::fs::remove_dir_all(d);
 }
+
+/// The two TVs of `two-same-model`, both with the filler serial `01 01 01 01` (built as AudioCaps'
+/// own test does): every sink key is then the same, serial hash included, and still names no TV.
+#[test]
+fn a_filler_serial_joins_no_output_to_a_display() {
+    let base = std::env::temp_dir().join(format!("icecaps-filler-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let tvs = base.join("tvs");
+    let copied = std::process::Command::new("cp")
+        .arg("-a")
+        .arg(source("audiocaps-ffi:synthetic-hdmi-two-same-model"))
+        .arg(&tvs)
+        .status()
+        .unwrap();
+    assert!(copied.success());
+    for c in ["card0-HDMI-A-1", "card0-HDMI-A-2"] {
+        let p = tvs.join(format!("root/sys/class/drm/{c}/edid"));
+        let mut e = std::fs::read(&p).unwrap();
+        e[12..16].fill(1);
+        e[127] = 0;
+        e[127] = e[..128].iter().fold(0u8, |a, b| a.wrapping_sub(*b));
+        std::fs::write(&p, e).unwrap();
+    }
+    let d = base.join("combined");
+    std::fs::create_dir_all(&d).unwrap();
+    for part in ["audio", "display"] {
+        std::os::unix::fs::symlink(&tvs, d.join(part)).unwrap();
+    }
+    let (links, snap, ctx) = probe(&d);
+    let same: Vec<&Value> = links
+        .iter()
+        .filter(|l| l["kind"] == "same_device")
+        .collect();
+    assert_eq!(same.len(), 4, "{same:?}");
+    for l in &same {
+        assert_eq!(l["confidence"], "unknown", "{l}");
+        assert_eq!(l["members"].as_array().unwrap().len(), 1, "{l}");
+        assert!(
+            l["evidence"].to_string().contains("can't tell which"),
+            "{l}"
+        );
+    }
+    // The case under test: the keys really are equal and carry a serial hash.
+    let text = same[0]["evidence"].to_string();
+    assert!(text.contains("HEC-a030-"), "{text}");
+    unsafe {
+        ic::icecaps_snapshot_free(snap);
+        ic::icecaps_context_free(ctx);
+    }
+    let _ = std::fs::remove_dir_all(base);
+}

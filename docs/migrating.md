@@ -7,8 +7,7 @@ really call (read at `feat/2.0-inputcaps`, 31 Dec 2026). It applies to any app t
 libraries at run time.
 
 **In short:** load `libicecaps.so.1` where you loaded each of the three. Every `ac_*`, `dc_*` and
-`inc_*` function you call is there, unchanged, with one exception until AudioCaps 1.1.4:
-`ac_version`. Nothing else has to change. Probing once, and the cross-checks, are extras you can
+`inc_*` function you call is there, unchanged. Nothing else has to change. Probing once, and the cross-checks, are extras you can
 adopt later.
 
 ## 1. What to load
@@ -59,30 +58,25 @@ summary shows the SHA-256.
   place of `curl`, checks it against the pinned SHA-256 exactly as `fetch-displaycaps.sh` does, and
   unpacks it. Once IceCaps 1.0 is released, the same script switches to the release URL.
 
-**The versions move too.** IceCaps holds AudioCaps 1.1.3, DisplayCaps **1.1.0** and InputCaps
-**1.1.0**. IceFin pins DisplayCaps 1.0.0 and the InputCaps commit just before 1.1.0, so moving to
-IceCaps also moves those two. Section 5 keeps those changes apart from the bundle.
+**The versions move too.** IceCaps holds AudioCaps **1.1.4**, DisplayCaps **1.1.0** and InputCaps
+**1.1.1**. IceFin pins AudioCaps 1.1.3, DisplayCaps 1.0.0 and the InputCaps commit just before
+1.1.0, so moving to IceCaps also moves all three. Section 5 keeps those changes apart from the bundle.
 
 ## 2. The functions IceFin calls: all there
 
 IceFin resolves 35 functions with `dlsym`. `libicecaps.so.1` exports exactly the functions its four
-headers declare (85; the examples gate checks the list both ways), and 34 of IceFin's 35 are among
+headers declare (86; the examples gate checks the list both ways), and all of IceFin's 35 are among
 them. They are the libraries' own code, so they behave the same:
 
 | Library | Functions IceFin calls |
 | --- | --- |
-| AudioCaps | `ac_abi_version`, `ac_schema_version`, `ac_last_error`, `ac_string_free`, `ac_context_new`, `ac_probe`, `ac_snapshot_free`, `ac_snapshot_json`, `ac_can_play`, `ac_watch_new`, `ac_watch_fd`, `ac_watch_dispatch`, `ac_watch_free` |
+| AudioCaps | `ac_abi_version`, `ac_schema_version`, `ac_last_error`, `ac_string_free`, `ac_context_new`, `ac_version`, `ac_probe`, `ac_snapshot_free`, `ac_snapshot_json`, `ac_can_play`, `ac_watch_new`, `ac_watch_fd`, `ac_watch_dispatch`, `ac_watch_free` |
 | DisplayCaps | `dc_abi_version`, `dc_schema_version`, `dc_last_error`, `dc_string_free`, `dc_context_new`, `dc_context_new_fixture`, `dc_context_free`, `dc_probe`, `dc_snapshot_free`, `dc_snapshot_json`, `dc_snapshot_best_mode`, `dc_snapshot_can_show` |
 | InputCaps | `inc_abi_version`, `inc_schema_version`, `inc_last_error`, `inc_string_free`, `inc_context_new`, `inc_probe`, `inc_snapshot_free`, `inc_snapshot_json`, `inc_version` |
 
-**The exception: `ac_version`.** AudioCaps 1.1.3 has no `ac_version` (it arrives with 1.1.4), so
-`libicecaps.so.1` doesn't export it yet. IceFin already treats it as optional. But then
-`carrierFor()` has no version, and it turns the carrier off unless the build defines
-`ICEFIN_AUDIOCAPS_PINNED`. **Configure IceCaps builds with `-DICEFIN_AUDIOCAPS_PINNED=ON`** (as the
-Flatpak already does for the pinned AudioCaps module, and as `lab-matrix.py` checks): IceCaps names its
-AudioCaps exactly (1.1.3 or later), so a build against a pinned IceCaps counts as pinned. Once
-IceCaps moves to AudioCaps 1.1.4, `ac_version` resolves through `libicecaps.so.1` and `carrierFor()`
-reads it as it does with the single library.
+**The carrier.** `ac_version` is there since AudioCaps 1.1.4, so `carrierFor()` reads the version and
+keeps the carrier on, as with the single library. `-DICEFIN_AUDIOCAPS_PINNED=ON` no longer decides it,
+but `lab-matrix.py` still asks for the flag.
 
 Watches, fixture contexts, `ac_can_play`, `dc_snapshot_best_mode` and `dc_snapshot_can_show` work
 on the same handles as before. IceCaps adds no watch of its own; keep `ac_watch_*`.
@@ -113,7 +107,9 @@ char *links = icecaps_links_json(snap);        /* which display, sink and remote
 - **The parts** are borrowed until `icecaps_snapshot_free`.
 - **`icecaps_can_play(snap, audio_id, display_id, …)`** asks `ac_can_play` and
   `dc_snapshot_can_show` and joins their answers, with `display_id` NULL meaning the display
-  `same_device` links to the audio endpoint. It is the one call that replaces two of IceFin's.
+  `same_device` links to the audio endpoint. When none is linked, for example with two connected
+  displays of one model, NULL returns `ICECAPS_ERROR`, so pass the display the film plays on. It is the
+  one call that replaces two of IceFin's.
 - **One context per probe kind.** As with the libraries, don't share an IceCaps context with a
   single-library context for the same thing.
 
@@ -130,7 +126,7 @@ char *links = icecaps_links_json(snap);        /* which display, sink and remote
 - **Versions.**
   - The combined snapshot's `libraries` gives each library's `version`, `abi` and `schema`.
   - Without a combined probe: `icecaps_version()`, plus each library's own `dc_version()`,
-    `inc_version()` and (from AudioCaps 1.1.4) `ac_version()`.
+    `inc_version()` and `ac_version()`.
   - `icecaps --version` prints the three pinned versions.
   - For the report's "separate libraries or IceCaps" line, `dlsym(handle, "icecaps_version")` tells
     them apart: it exists only in IceCaps.
@@ -141,17 +137,17 @@ Compare in two steps, so a difference is either the bundle's or a library releas
 at once.
 
 1. **The bundle against the same library versions.** Build IceFin twice, with the three single
-   libraries at IceCaps' versions (AudioCaps 1.1.3, DisplayCaps 1.1.0, InputCaps 1.1.0) and with
+   libraries at IceCaps' versions (AudioCaps 1.1.4, DisplayCaps 1.1.0, InputCaps 1.1.1) and with
    `ICEFIN_ICECAPS_SONAME`, and compare:
    - **Symbols.** Each `Api` resolves every function it wants: the same "missing functions" log
-     line, and the same status. `nm -D --defined-only libicecaps.so.1` lists the 85.
+     line, and the same status. `nm -D --defined-only libicecaps.so.1` lists the 86.
    - **JSON.** On the same fixtures (`dc_context_new_fixture`, and AudioCaps' and InputCaps' fixture
      contexts), every `*_snapshot_json` IceFin parses must be **byte for byte** the same. IceCaps'
      examples gate shows this for the libraries' own examples, on their fixtures, in four languages;
      IceFin's comparison covers IceFin's scopes and options.
    - **Decisions.** IceFin's own suites give the same answers: unit, avsim-icefin, display_decisions,
      and the web parity check (`tests/icefin/web/parity.py`). That means the same carrier mode
-     (with `ICEFIN_AUDIOCAPS_PINNED` set, section 2) and the Virtual AV decisions unchanged (161 of
+     (section 2) and the Virtual AV decisions unchanged (161 of
      161, D57).
 2. **The library releases.** Against IceFin's current pins (AudioCaps 1.1.3, DisplayCaps 1.0.0,
    InputCaps `a4c3cbb`), the remaining differences should be exactly these. Take the rows up to the
@@ -161,8 +157,8 @@ at once.
    | --- | --- |
    | DisplayCaps 1.0.0 → 1.1.0 | Schema 1.1.0. Reserved HDMI latency values read as "not given". `permission_denied` is told apart from `not_granted`. CEC adapters are found through `/sys`. |
    | InputCaps `a4c3cbb` → 1.1.0 | **Only the version strings:** `inc_version()`, `library_version` and the schema version. `a4c3cbb` is the commit just before the release: it already has `inc_version`, `library_version`, the numeric CEC address, the Bluetooth address in upper case and the shared `SANDBOX_PERMISSION_MISSING`. |
-   | InputCaps 1.1.0 → 1.1.1 | **Bluetooth controllers** that BlueZ carries over uhid (Bluetooth LE always; classic by default from BlueZ 5.74) go from virtual to physical. IceFin's `isVirtual`, and the origin its Controllers page and report show, change for them. Their `id` becomes stable across reconnects, so an id saved from an earlier version changes once. A remapper's pad that claims Bluetooth stays virtual. Schema unchanged. InputCaps checked this with simulated pads; a real Bluetooth pad is still to be checked. |
-   | AudioCaps 1.1.3 → 1.1.4 (not released yet; its changelog decides) | `ac_version` exists, so `carrierFor()` goes by the version. `SANDBOX_PERMISSION_MISSING` only for a required permission. Reserved HDMI latency values read as "not given". |
+   | InputCaps 1.1.0 → 1.1.1 | **Bluetooth controllers** that BlueZ carries over uhid (Bluetooth LE always; classic by default from BlueZ 5.74) go from virtual to physical. IceFin's `isVirtual`, and the origin its Controllers page and report show, change for them. Their `id` becomes stable across reconnects, so an id saved from an earlier version changes once. A remapper's pad that claims Bluetooth stays virtual. In a strict snap with only the `joystick` plug they still come out as virtual; `raw-input`, `hardware-observe` and `system-observe` fix that. Schema unchanged. InputCaps checked this with simulated pads; a real Bluetooth pad is still to be checked. |
+   | AudioCaps 1.1.3 → 1.1.4 | `ac_version` exists, so `carrierFor()` goes by the version. With **two connected displays of one model**, both outputs report the model's sink key and no serial or connector (IceFin doesn't read `sink_key`). `SANDBOX_PERMISSION_MISSING` only for a required permission, and not in a snap with nothing to reach. Reserved HDMI latency values read as "not given". |
 
    Anything else is a regression to report.
 

@@ -72,8 +72,8 @@ dependencies = [
 
 [[package]]
 name = "audiocaps-backends"
-version = "1.1.3"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.3#e9dfe6d367de2b50885a54f50a55bdca457dc406"
+version = "1.1.4"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.4#bd7270c220be5003b64f2a4c1c9b3bbca6484f15"
 dependencies = [
  "alsa",
  "audiocaps-model",
@@ -93,8 +93,8 @@ dependencies = [
 
 [[package]]
 name = "audiocaps-ffi"
-version = "1.1.3"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.3#e9dfe6d367de2b50885a54f50a55bdca457dc406"
+version = "1.1.4"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.4#bd7270c220be5003b64f2a4c1c9b3bbca6484f15"
 dependencies = [
  "audiocaps-backends",
  "audiocaps-model",
@@ -106,8 +106,8 @@ dependencies = [
 
 [[package]]
 name = "audiocaps-model"
-version = "1.1.3"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.3#e9dfe6d367de2b50885a54f50a55bdca457dc406"
+version = "1.1.4"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.4#bd7270c220be5003b64f2a4c1c9b3bbca6484f15"
 dependencies = [
  "schemars",
  "serde",
@@ -117,16 +117,16 @@ dependencies = [
 
 [[package]]
 name = "audiocaps-parse"
-version = "1.1.3"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.3#e9dfe6d367de2b50885a54f50a55bdca457dc406"
+version = "1.1.4"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.4#bd7270c220be5003b64f2a4c1c9b3bbca6484f15"
 dependencies = [
  "audiocaps-model",
 ]
 
 [[package]]
 name = "audiocaps-rules"
-version = "1.1.3"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.3#e9dfe6d367de2b50885a54f50a55bdca457dc406"
+version = "1.1.4"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.4#bd7270c220be5003b64f2a4c1c9b3bbca6484f15"
 dependencies = [
  "audiocaps-model",
  "serde",
@@ -572,7 +572,6 @@ dependencies = [
  "icecaps-rules",
  "inputcaps-ffi",
  "serde_json",
- "zruntime 0.2.5",
 ]
 
 [[package]]
@@ -586,7 +585,6 @@ dependencies = [
  "displaycaps-parse",
  "serde",
  "serde_json",
- "zruntime 0.2.5",
 ]
 
 [[package]]
@@ -608,8 +606,8 @@ dependencies = [
 
 [[package]]
 name = "inputcaps-backends"
-version = "1.1.0"
-source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.0#94ac48ab6ae8f3b85eee8c1530361951b80dfeae"
+version = "1.1.1"
+source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.1#3834794478cf8437f2a103da0ee11fcedfed7ad3"
 dependencies = [
  "cec_linux",
  "inputcaps-model",
@@ -622,8 +620,8 @@ dependencies = [
 
 [[package]]
 name = "inputcaps-ffi"
-version = "1.1.0"
-source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.0#94ac48ab6ae8f3b85eee8c1530361951b80dfeae"
+version = "1.1.1"
+source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.1#3834794478cf8437f2a103da0ee11fcedfed7ad3"
 dependencies = [
  "inputcaps-backends",
  "inputcaps-model",
@@ -634,8 +632,8 @@ dependencies = [
 
 [[package]]
 name = "inputcaps-model"
-version = "1.1.0"
-source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.0#94ac48ab6ae8f3b85eee8c1530361951b80dfeae"
+version = "1.1.1"
+source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.1#3834794478cf8437f2a103da0ee11fcedfed7ad3"
 dependencies = [
  "schemars",
  "serde",
@@ -645,16 +643,16 @@ dependencies = [
 
 [[package]]
 name = "inputcaps-parse"
-version = "1.1.0"
-source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.0#94ac48ab6ae8f3b85eee8c1530361951b80dfeae"
+version = "1.1.1"
+source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.1#3834794478cf8437f2a103da0ee11fcedfed7ad3"
 dependencies = [
  "inputcaps-model",
 ]
 
 [[package]]
 name = "inputcaps-rules"
-version = "1.1.0"
-source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.0#94ac48ab6ae8f3b85eee8c1530361951b80dfeae"
+version = "1.1.1"
+source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.1#3834794478cf8437f2a103da0ee11fcedfed7ad3"
 dependencies = [
  "inputcaps-model",
  "serde",

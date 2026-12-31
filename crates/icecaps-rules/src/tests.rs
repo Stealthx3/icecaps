@@ -303,12 +303,12 @@ fn physical_address_forms() {
 
 const MODEL: &str = "HEC-a030";
 
-/// Two HDMI audio outputs that know only the display's model (AudioCaps 1.1.4), the first one the
+/// Two HDMI audio outputs with one sink key and no connector (AudioCaps 1.1.4), the first one the
 /// default sink.
-fn two_outputs() -> Value {
+fn two_outputs(key: &str) -> Value {
     let mut eps = vec![
-        ac_hdmi("alsa:card0/pcm3p", Some(MODEL), None, None),
-        ac_hdmi("alsa:card0/pcm7p", Some(MODEL), None, None),
+        ac_hdmi("alsa:card0/pcm3p", Some(key), None, None),
+        ac_hdmi("alsa:card0/pcm7p", Some(key), None, None),
     ];
     for e in &mut eps {
         e["sink"]["identity"]["sink_key"]["provenance"] = json!({ "source": { "kind": "derived", "from": "2 connected displays are this model" } });
@@ -325,36 +325,51 @@ fn two_displays(first: &str, second: &str) -> Value {
 
 #[test]
 fn two_displays_of_one_model_join_nothing_and_say_why() {
-    let a = two_outputs();
+    let a = two_outputs(MODEL);
     for d in [
         two_displays("HEC-a030-1111111111111111", "HEC-a030-2222222222222222"),
         two_displays(MODEL, MODEL), // displays that state no serial
         two_displays(MODEL, "HEC-a030-2222222222222222"),
     ] {
-        let links = run(Some(&a), Some(&d), None);
-        let same = of(&links, "same_device");
-        assert_eq!(same.len(), 4, "two outputs and two displays, each alone");
-        for l in &same {
-            assert_eq!(l["confidence"], "unknown");
-            assert_eq!(l["members"].as_array().unwrap().len(), 1);
-        }
-        let ev = same[0]["evidence"].to_string();
-        assert!(ev.contains("card0-HDMI-A-1, card0-HDMI-A-2"), "{ev}");
-        assert!(
-            ev.contains("AudioCaps: 2 connected displays are this model"),
-            "{ev}"
-        );
-        // The sound is on one of them, so there is no warning about another device.
-        let f = follows(&a, Some(&d));
-        assert_eq!(f["result"]["state"], "unknown");
-        assert!(!f.to_string().contains("warning:"));
-        let p = Parts {
-            audio: Some(&a),
-            display: Some(&d),
-            input: None,
-        };
-        assert_eq!(linked_display(&p, "alsa:card0/pcm3p"), None);
+        assert_undecided(&a, &d);
     }
+}
+
+/// Both displays carry the filler serial `01 01 01 01`, so all four keys are the same one, serial
+/// hash included (AudioCaps 1.1.4 leaves out only the connector then).
+#[test]
+fn a_shared_filler_serial_joins_nothing_either() {
+    let filler = "HEC-a030-3333333333333333";
+    assert_undecided(&two_outputs(filler), &two_displays(filler, filler));
+}
+
+/// Two outputs and two displays, none of them joined, and every answer says it can't tell.
+fn assert_undecided(a: &Value, d: &Value) {
+    let links = run(Some(a), Some(d), None);
+    let same = of(&links, "same_device");
+    assert_eq!(same.len(), 4, "two outputs and two displays, each alone");
+    for l in &same {
+        assert_eq!(l["confidence"], "unknown");
+        assert_eq!(l["members"].as_array().unwrap().len(), 1);
+        let ev = l["evidence"].to_string();
+        assert!(ev.contains("can't tell which"), "{ev}");
+    }
+    let ev = same[0]["evidence"].to_string();
+    assert!(ev.contains("card0-HDMI-A-1, card0-HDMI-A-2"), "{ev}");
+    assert!(
+        ev.contains("AudioCaps: 2 connected displays are this model"),
+        "{ev}"
+    );
+    // The sound is on one of them, so there is no warning about another device.
+    let f = follows(a, Some(d));
+    assert_eq!(f["result"]["state"], "unknown");
+    assert!(!f.to_string().contains("warning:"));
+    let p = Parts {
+        audio: Some(a),
+        display: Some(d),
+        input: None,
+    };
+    assert_eq!(linked_display(&p, "alsa:card0/pcm3p"), None);
 }
 
 #[test]

@@ -16,6 +16,35 @@ static const char *OPTIONS =
 static const char *ONE = "{\"deadline_ms\":0}";
 static const char *ANSWER[] = {"error", "unknown", "no", "yes"}; /* index: answer + 2 */
 
+/* Can this film play on an audio output and a display? NULL for the display means the one the
+ * bundle links to that output, which is all most setups need. ICECAPS_ERROR says there is none to
+ * use: analog output, or two connected displays of one model that nothing tells apart. Then list
+ * the displays, let the user choose (offer the connected ones), and pass that id. */
+static int film(const icecaps_snapshot *snap, const char *audio_id, const char *display_id) {
+    return icecaps_can_play(snap, audio_id, display_id, "pipe_wire", "{\"codec\":\"ac3\"}", NULL,
+                            "{\"width\":3840,\"height\":2160,\"frame_rate_millihz\":23976}", NULL);
+}
+
+static void films(const icecaps_snapshot *snap) {
+    const ac_snapshot *audio = icecaps_audio(snap);
+    const dc_snapshot *display = icecaps_display(snap);
+    if (!audio || !display) return;
+    size_t outputs = ac_snapshot_endpoint_count(audio), linked = 0;
+    for (size_t k = 0; k < outputs; k++) {
+        const char *id = ac_snapshot_endpoint_id(audio, k);
+        int a = film(snap, id, NULL);
+        if (a == ICECAPS_ERROR) continue;
+        linked++;
+        printf("film on %s and its linked display: %s\n", id, ANSWER[a + 2]);
+    }
+    if (linked || !outputs) return;
+    const char *id = ac_snapshot_endpoint_id(audio, 0);
+    for (size_t k = 0; k < dc_snapshot_endpoint_count(display); k++) {
+        const char *chosen = dc_snapshot_endpoint_id(display, k);
+        printf("film on %s and %s: %s\n", id, chosen, ANSWER[film(snap, id, chosen) + 2]);
+    }
+}
+
 static char *path(const char *dir, const char *part) {
     size_t n = strlen(dir) + strlen(part) + 2;
     char *p = malloc(n);
@@ -99,6 +128,7 @@ int main(int argc, char **argv) {
         printf("input generation %llu devices %zu\n", (unsigned long long)inc_snapshot_generation(input), n);
         for (size_t k = 0; k < n; k++) printf("  %s\n", inc_snapshot_device_id(input, k));
     }
+    films(snap);
     char *links = icecaps_links_json(snap);
     printf("links %s\n", links);
     icecaps_string_free(links);

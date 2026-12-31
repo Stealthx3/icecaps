@@ -12,7 +12,7 @@ the same calls through IceCaps.
 | The `icecaps` command (optional) | `target/portable/icecaps` |
 | Permissions | `packaging/flatpak/finish-args.yml`, `packaging/snap/snapcraft.yaml` |
 
-Inside: AudioCaps 1.1.3, DisplayCaps 1.1.0, InputCaps 1.1.0 (`icecaps --version`; the combined
+Inside: AudioCaps 1.1.4, DisplayCaps 1.1.0, InputCaps 1.1.1 (`icecaps --version`; the combined
 snapshot's `libraries`). Licence: LGPL-2.1-or-later, like all three libraries (NOTICE).
 
 ## Moving from a single library
@@ -110,6 +110,11 @@ int a = icecaps_can_play(snap, "alsa:card1/pcm9p", NULL /* the display linked to
 /* ICECAPS_YES, ICECAPS_NO (either library said no), ICECAPS_UNKNOWN, ICECAPS_ERROR */
 icecaps_string_free(why);   /* {"audio": {...}, "display": {...}, "display_id": "..."} */
 ```
+
+NULL is enough when the audio output has a linked display. When it has none (analog output, or two
+connected displays of one model that nothing tells apart) the call returns `ICECAPS_ERROR`, and
+`icecaps_last_error()` asks for a display. List them with `dc_snapshot_endpoint_id`, let the user choose
+among the connected ones, and pass that id; `films()` in each of the four examples does this.
 
 ## Fixtures
 

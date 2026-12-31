@@ -21,6 +21,34 @@ template <typename F> std::string own(char *s, F free_fn) {
     return out;
 }
 
+// Can this film play on an audio output and a display? nullptr for the display means the one the
+// bundle links to that output. ICECAPS_ERROR says there is none to use (analog output, or two
+// connected displays of one model): list the displays, let the user choose, and pass that id.
+int film(const icecaps_snapshot *snap, const char *audio_id, const char *display_id) {
+    return icecaps_can_play(snap, audio_id, display_id, "pipe_wire", "{\"codec\":\"ac3\"}", nullptr,
+                            "{\"width\":3840,\"height\":2160,\"frame_rate_millihz\":23976}", nullptr);
+}
+
+void films(const icecaps_snapshot *snap) {
+    const ac_snapshot *audio = icecaps_audio(snap);
+    const dc_snapshot *display = icecaps_display(snap);
+    if (!audio || !display) return;
+    size_t outputs = ac_snapshot_endpoint_count(audio), linked = 0;
+    for (size_t k = 0; k < outputs; k++) {
+        const char *id = ac_snapshot_endpoint_id(audio, k);
+        int a = film(snap, id, nullptr);
+        if (a == ICECAPS_ERROR) continue;
+        linked++;
+        std::printf("film on %s and its linked display: %s\n", id, ANSWER[a + 2]);
+    }
+    if (linked || !outputs) return;
+    const char *id = ac_snapshot_endpoint_id(audio, 0);
+    for (size_t k = 0; k < dc_snapshot_endpoint_count(display); k++) {
+        const char *chosen = dc_snapshot_endpoint_id(display, k);
+        std::printf("film on %s and %s: %s\n", id, chosen, ANSWER[film(snap, id, chosen) + 2]);
+    }
+}
+
 void same_as_direct(const std::string &dir, const icecaps_snapshot *snap) {
     if (ac_context *a = ac_context_new_fixture((dir + "/audio").c_str())) {
         if (icecaps_audio(snap)) {
@@ -102,6 +130,7 @@ int main(int argc, char **argv) {
                     static_cast<unsigned long long>(inc_snapshot_generation(input)), n);
         for (size_t k = 0; k < n; k++) std::printf("  %s\n", inc_snapshot_device_id(input, k));
     }
+    films(snap.get());
     std::printf("links %s\n", own(icecaps_links_json(snap.get()), icecaps_string_free).c_str());
     std::printf("combined_bytes %zu\n", own(icecaps_snapshot_json(snap.get()), icecaps_string_free).size());
     same_as_direct(argv[1], snap.get());
