@@ -252,6 +252,46 @@ fn combined_snapshot_shape() {
 }
 
 #[test]
+fn cec_runs_in_one_library_per_probe() {
+    let dir = all_three("cec");
+    let with = |cec: [bool; 3]| {
+        format!(
+            "{{\"audio\":{{\"deadline_ms\":0,\"redact\":false,\"cec\":{}}},\"display\":{{\"deadline_ms\":0,\"redact\":false,\"cec\":{}}},\"input\":{{\"deadline_ms\":0,\"redact\":false,\"cec\":{}}}}}",
+            cec[0], cec[1], cec[2]
+        )
+    };
+    let probe = |scope: Option<&str>, opts: &str| -> Value {
+        serde_json::from_str(&bundle_json(&dir, scope, Some(opts)).unwrap()).unwrap()
+    };
+    // All three ask: InputCaps keeps it, and its CEC adapters are read from the fixture.
+    let j = probe(None, &with([true, true, true]));
+    assert_eq!(
+        j["cec"],
+        serde_json::json!({ "library": "input", "turned_off": ["audio", "display"] })
+    );
+    assert_eq!(j["input"]["remotes"]["cec"]["state"], "known");
+    // InputCaps left out: AudioCaps keeps it.
+    let j = probe(Some("{\"input\":false}"), &with([true, true, true]));
+    assert_eq!(
+        j["cec"],
+        serde_json::json!({ "library": "audio", "turned_off": ["display"] })
+    );
+    // One asks: nothing changes.
+    let j = probe(None, &with([false, true, false]));
+    assert_eq!(
+        j["cec"],
+        serde_json::json!({ "library": "display", "turned_off": [] })
+    );
+    // None asks.
+    let j = probe(None, &with([false, false, false]));
+    assert_eq!(
+        j["cec"],
+        serde_json::json!({ "library": null, "turned_off": [] })
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
 fn parts_are_the_libraries_handles() {
     let dir = all_three("handles");
     let d = CString::new(dir.to_str().unwrap()).unwrap();

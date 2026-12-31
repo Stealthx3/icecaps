@@ -9,6 +9,7 @@
     "icecaps",
     "generation",
     "libraries",
+    "cec",
     "audio",
     "display",
     "input",
@@ -46,6 +47,38 @@
         },
         "inputcaps": {
           "$ref": "#/$defs/library"
+        }
+      }
+    },
+    "cec": {
+      "type": "object",
+      "description": "CEC in at most one library per probe (refinement C-22): the library that ran CEC queries in this probe, and the libraries whose options asked for CEC but had it turned off by IceCaps (it keeps the first of input, audio, display)",
+      "required": [
+        "library",
+        "turned_off"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "library": {
+          "enum": [
+            "audio",
+            "display",
+            "input",
+            null
+          ],
+          "description": "the part whose library ran CEC, or null when no options section asked for it"
+        },
+        "turned_off": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "audio",
+              "display",
+              "input"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "parts whose `cec: true` IceCaps set to false for this probe"
         }
       }
     },

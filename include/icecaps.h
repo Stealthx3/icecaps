@@ -60,7 +60,9 @@ void icecaps_context_free(icecaps_context *ctx);
 
 /* Probes every library with its section of scope_json and options_json:
  * {"audio": ..., "display": ..., "input": ...}. A missing or null section means that library's
- * default, false leaves it out; NULL means {}. Free the result with icecaps_snapshot_free. */
+ * default, false leaves it out; NULL means {}. CEC runs in at most one library per probe: when
+ * several sections set "cec": true, IceCaps keeps the first of input, audio, display and turns it
+ * off in the others (the snapshot's "cec" says so). Free the result with icecaps_snapshot_free. */
 icecaps_snapshot *icecaps_probe(icecaps_context *ctx, const char *scope_json, const char *options_json);
 
 /* Frees a combined snapshot and the three snapshots it holds. NULL is ignored. */

@@ -326,6 +326,40 @@ fn sections(what: &str, json: Option<&str>) -> Result<[Section; 3], String> {
     Ok([one(PARTS[0])?, one(PARTS[1])?, one(PARTS[2])?])
 }
 
+/// The order in which IceCaps keeps CEC when several sections turn it on (indexes into
+/// [`PARTS`]): InputCaps first (it finds adapters through the system root, so it also works from a
+/// fixture, and its adapters and devices feed the same-device check), then AudioCaps (the devices
+/// behind a sink, for audio-video sync), then DisplayCaps.
+const CEC_ORDER: [usize; 3] = [2, 0, 1];
+
+/// CEC on in at most one library per probe (refinement C-22): the libraries share no lock, and
+/// two of them scanning one adapter at once could disturb each other's queries (a probe can go
+/// on past its deadline). When more than one options section has `"cec": true`, IceCaps keeps it
+/// in the first library of [`CEC_ORDER`] and sets it to `false` in the others. Returns the
+/// combined snapshot's `cec` object: `{"library": <part or null>, "turned_off": [<parts>]}`.
+fn cec_one(opts: &mut [Section; 3]) -> Result<Value, String> {
+    let on = |s: &Section| -> Option<Value> {
+        let json = s.as_ref()?.as_ref()?;
+        let v: Value = serde_json::from_str(json.to_str().ok()?).ok()?;
+        (v.get("cec") == Some(&Value::Bool(true))).then_some(v)
+    };
+    let asked: Vec<usize> = CEC_ORDER.into_iter().filter(|&i| on(&opts[i]).is_some()).collect();
+    let mut off = Vec::new();
+    for &i in asked.iter().skip(1) {
+        let mut v = on(&opts[i]).unwrap_or_default();
+        v["cec"] = Value::Bool(false);
+        opts[i] = Some(Some(
+            CString::new(v.to_string()).map_err(|e| format!("options.{}: {e}", PARTS[i]))?,
+        ));
+        off.push(PARTS[i]);
+    }
+    off.sort_by_key(|p| PARTS.iter().position(|q| q == p));
+    Ok(serde_json::json!({
+        "library": asked.first().map(|&i| PARTS[i]),
+        "turned_off": off,
+    }))
+}
+
 fn ptr(s: &Option<CString>) -> *const c_char {
     s.as_ref().map_or(std::ptr::null(), |c| c.as_ptr())
 }
@@ -387,9 +421,27 @@ pub unsafe extern "C" fn icecaps_probe(
         set_error("scope or options is not UTF-8");
         return std::ptr::null_mut();
     }
-    let (scope, opts) = match (sections("scope", scope), sections("options", opts)) {
+    let (scope, mut opts) = match (sections("scope", scope), sections("options", opts)) {
         (Ok(s), Ok(o)) => (s, o),
         (Err(e), _) | (_, Err(e)) => {
+            set_error(e);
+            return std::ptr::null_mut();
+        }
+    };
+    // A library this probe leaves out, or the context lacks, doesn't count for CEC.
+    let have = [
+        !ctx.audio.is_null(),
+        !ctx.display.is_null(),
+        !ctx.input.is_null(),
+    ];
+    for ((o, s), h) in opts.iter_mut().zip(&scope).zip(have) {
+        if s.is_none() || !h {
+            *o = None;
+        }
+    }
+    let cec = match cec_one(&mut opts) {
+        Ok(c) => c,
+        Err(e) => {
             set_error(e);
             return std::ptr::null_mut();
         }
@@ -496,10 +548,11 @@ pub unsafe extern "C" fn icecaps_probe(
     snap.links = Value::Array(links).to_string();
     let part = |p: &Option<String>| p.as_deref().unwrap_or("null").to_string();
     snap.json = format!(
-        "{{\"schema\":{},\"icecaps\":{},\"generation\":{generation},\"libraries\":{},\"audio\":{},\"display\":{},\"input\":{},\"links\":{}}}",
+        "{{\"schema\":{},\"icecaps\":{},\"generation\":{generation},\"libraries\":{},\"cec\":{},\"audio\":{},\"display\":{},\"input\":{},\"links\":{}}}",
         Value::from(SCHEMA),
         Value::from(env!("CARGO_PKG_VERSION")),
         libraries_json(),
+        cec,
         part(&parts[0]),
         part(&parts[1]),
         part(&parts[2]),
