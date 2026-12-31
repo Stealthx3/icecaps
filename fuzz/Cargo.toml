@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Adapted from DisplayCaps v1.1.0 fuzz/Cargo.toml.
+# Fuzz harness (cargo-fuzz / libFuzzer). A separate workspace: never shipped, never linked into the
+# library. It links only icecaps-rules, the pure part of IceCaps, so it needs no system libraries; the
+# libraries fuzz their own parsers. libfuzzer-sys is (MIT OR Apache-2.0) AND NCSA, allowed here only
+# (fuzz/deny.toml).
+[package]
+name = "icecaps-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "LGPL-2.1-or-later"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+icecaps-rules = { path = "../crates/icecaps-rules" }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "sections"
+path = "fuzz_targets/sections.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rules_json"
+path = "fuzz_targets/rules_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rules_edit"
+path = "fuzz_targets/rules_edit.rs"
+test = false
+doc = false
+bench = false

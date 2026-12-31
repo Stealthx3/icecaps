@@ -22,6 +22,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use audiocaps::{AcContext, AcSnapshot};
 use displaycaps::{DcContext, DcSnapshot};
+use icecaps_rules::sections::{self, PARTS, Section};
 use inputcaps::{IncContext, IncSnapshot};
 use serde_json::Value;
 
@@ -46,9 +47,6 @@ pub const LIBRARIES: [(&str, &str); 3] = [
     ("displaycaps", "1.1.0"),
     ("inputcaps", "1.1.1"),
 ];
-
-/// The scope and options sections, one per library, in [`LIBRARIES`] order.
-const PARTS: [&str; 3] = ["audio", "display", "input"];
 
 thread_local! {
     static LAST_ERROR: RefCell<CString> = RefCell::new(CString::default());
@@ -300,73 +298,22 @@ pub unsafe extern "C" fn icecaps_context_free(ctx: *mut IcecapsContext) {
     }
 }
 
-/// One library's section of the combined scope or options: `None` leaves the library out of
-/// this probe, `Some(None)` means the library's default (NULL), `Some(Some(json))` is passed on.
-type Section = Option<Option<CString>>;
+/// One library's section as the C string it is passed on as (see [`sections`]).
+type CSection = Option<Option<CString>>;
 
-/// Splits `{"audio": …, "display": …, "input": …}` (NULL: `{}`) into the three sections.
-fn sections(what: &str, json: Option<&str>) -> Result<[Section; 3], String> {
-    let doc: Value = match json {
-        None => Value::Object(Default::default()),
-        Some(s) => serde_json::from_str(s).map_err(|e| format!("{what}: {e}"))?,
-    };
-    let Value::Object(map) = doc else {
-        return Err(format!(
-            "{what}: want an object with \"audio\", \"display\" and \"input\" sections"
-        ));
-    };
-    if let Some(k) = map.keys().find(|k| !PARTS.contains(&k.as_str())) {
-        return Err(format!(
-            "{what}: unknown section \"{k}\" (want audio, display, input)"
-        ));
-    }
-    let one = |part: &str| -> Result<Section, String> {
-        Ok(match map.get(part) {
-            None | Some(Value::Null) | Some(Value::Bool(true)) => Some(None),
-            Some(Value::Bool(false)) => None,
-            Some(v) => Some(Some(
-                CString::new(v.to_string()).map_err(|e| format!("{what}.{part}: {e}"))?,
+/// The sections as C strings.
+fn c_sections(what: &str, sections: [Section; 3]) -> Result<[CSection; 3], String> {
+    let mut out = [None, None, None];
+    for ((o, s), part) in out.iter_mut().zip(sections).zip(PARTS) {
+        *o = match s {
+            None => None,
+            Some(None) => Some(None),
+            Some(Some(j)) => Some(Some(
+                CString::new(j).map_err(|e| format!("{what}.{part}: {e}"))?,
             )),
-        })
-    };
-    Ok([one(PARTS[0])?, one(PARTS[1])?, one(PARTS[2])?])
-}
-
-/// The order in which IceCaps keeps CEC when several sections turn it on (indexes into
-/// [`PARTS`]): InputCaps first (it finds adapters through the system root, so it also works from a
-/// fixture, and its adapters and devices feed the same-device check), then AudioCaps (the devices
-/// behind a sink, for audio-video sync), then DisplayCaps.
-const CEC_ORDER: [usize; 3] = [2, 0, 1];
-
-/// CEC on in at most one library per probe (refinement C-22): the libraries share no lock, and
-/// two of them scanning one adapter at once could disturb each other's queries (a probe can go
-/// on past its deadline). When more than one options section has `"cec": true`, IceCaps keeps it
-/// in the first library of [`CEC_ORDER`] and sets it to `false` in the others. Returns the
-/// combined snapshot's `cec` object: `{"library": <part or null>, "turned_off": [<parts>]}`.
-fn cec_one(opts: &mut [Section; 3]) -> Result<Value, String> {
-    let on = |s: &Section| -> Option<Value> {
-        let json = s.as_ref()?.as_ref()?;
-        let v: Value = serde_json::from_str(json.to_str().ok()?).ok()?;
-        (v.get("cec") == Some(&Value::Bool(true))).then_some(v)
-    };
-    let asked: Vec<usize> = CEC_ORDER
-        .into_iter()
-        .filter(|&i| on(&opts[i]).is_some())
-        .collect();
-    let mut off = Vec::new();
-    for &i in asked.iter().skip(1) {
-        let mut v = on(&opts[i]).unwrap_or_default();
-        v["cec"] = Value::Bool(false);
-        opts[i] = Some(Some(
-            CString::new(v.to_string()).map_err(|e| format!("options.{}: {e}", PARTS[i]))?,
-        ));
-        off.push(PARTS[i]);
+        };
     }
-    off.sort_by_key(|p| PARTS.iter().position(|q| q == p));
-    Ok(serde_json::json!({
-        "library": asked.first().map(|&i| PARTS[i]),
-        "turned_off": off,
-    }))
+    Ok(out)
 }
 
 fn ptr(s: &Option<CString>) -> *const c_char {
@@ -430,7 +377,10 @@ pub unsafe extern "C" fn icecaps_probe(
         set_error("scope or options is not UTF-8");
         return std::ptr::null_mut();
     }
-    let (scope, mut opts) = match (sections("scope", scope), sections("options", opts)) {
+    let (scope, mut opts) = match (
+        sections::split("scope", scope),
+        sections::split("options", opts),
+    ) {
         (Ok(s), Ok(o)) => (s, o),
         (Err(e), _) | (_, Err(e)) => {
             set_error(e);
@@ -448,9 +398,10 @@ pub unsafe extern "C" fn icecaps_probe(
             *o = None;
         }
     }
-    let cec = match cec_one(&mut opts) {
-        Ok(c) => c,
-        Err(e) => {
+    let cec = sections::keep_one_cec(&mut opts);
+    let (scope, opts) = match (c_sections("scope", scope), c_sections("options", opts)) {
+        (Ok(s), Ok(o)) => (s, o),
+        (Err(e), _) | (_, Err(e)) => {
             set_error(e);
             return std::ptr::null_mut();
         }

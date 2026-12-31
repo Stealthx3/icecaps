@@ -18,6 +18,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_DENY_VERSION: 0.22.3
+  CARGO_FUZZ_VERSION: 0.13.2
 jobs:
   pii:
     name: PII scans (tree and history)
@@ -44,6 +45,16 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends edid-decode
       - run: bash tools/parity/oracle-check.sh
+  fuzz:
+    name: Fuzz (one minute per target)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo install --locked "cargo-fuzz@$CARGO_FUZZ_VERSION"
+      # rustup installs the nightly fuzz/rust-toolchain.toml pins. The long run is the lab's.
+      - run: bash scripts/fuzz.sh short 60
   rust:
     name: fmt, clippy, tests, parity runner, cargo-deny
     runs-on: ubuntu-24.04

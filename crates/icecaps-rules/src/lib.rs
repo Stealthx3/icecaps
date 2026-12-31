@@ -8,6 +8,7 @@
 //! is `known`; anything else makes the answer `unknown`, and the evidence names what was missing.
 
 pub mod paths;
+pub mod sections;
 
 use paths::{
     bluetooth_address, dotted, drm_connector, known, known_str, list, parent, physical_address,

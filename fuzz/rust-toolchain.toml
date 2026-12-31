@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# cargo-fuzz needs nightly (sanitizer flags). Installed in the lab guest and on the CI runner.
+[toolchain]
+channel = "nightly-2026-11-25"
+profile = "minimal"

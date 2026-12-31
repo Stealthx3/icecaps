@@ -1,0 +1,519 @@
+{
+ "audio": {
+  "endpoints": [
+   {
+    "id": "alsa:card0/pcm3p",
+    "class": "hardware",
+    "direction": "playback",
+    "transport": {
+     "state": "known",
+     "value": "hdmi_dp"
+    },
+    "correlation": [],
+    "sink": {
+     "identity": {
+      "sink_key": {
+       "state": "known",
+       "value": "HEC-a030",
+       "provenance": {
+        "source": {
+         "from": "made up"
+        }
+       }
+      }
+     },
+     "sync_delay_ms": {
+      "state": "unknown",
+      "reason": "not_exposed"
+     },
+     "downstream": {
+      "state": "unknown",
+      "reason": "not_exposed"
+     },
+     "link": {
+      "state": "known",
+      "value": {
+       "connection": "hdmi",
+       "physical_address": 4096,
+       "video_latency_ms": 80,
+       "audio_latency_ms": 40
+      }
+     }
+    },
+    "sink_presence": {
+     "present": {
+      "state": "known",
+      "value": true
+     }
+    }
+   },
+   {
+    "id": "alsa:card0/pcm7p",
+    "class": "hardware",
+    "direction": "playback",
+    "transport": {
+     "state": "known",
+     "value": "hdmi_dp"
+    },
+    "correlation": [
+     {
+      "id": {
+       "kind": "drm_connector",
+       "name": "card0-HDMI-A-2"
+      },
+      "confidence": "measured"
+     }
+    ],
+    "sink": {
+     "identity": {
+      "sink_key": {
+       "state": "known",
+       "value": "HEC-a030",
+       "provenance": {
+        "source": {
+         "from": "made up"
+        }
+       }
+      }
+     },
+     "sync_delay_ms": {
+      "state": "unknown",
+      "reason": "not_exposed"
+     },
+     "downstream": {
+      "state": "known",
+      "value": [
+       {
+        "name": "AVR"
+       }
+      ]
+     },
+     "link": {
+      "state": "known",
+      "value": {
+       "connection": "hdmi",
+       "physical_address": 8192
+      }
+     }
+    },
+    "sink_presence": {
+     "present": {
+      "state": "known",
+      "value": true
+     }
+    }
+   },
+   {
+    "id": "alsa:card0/pcm8p",
+    "class": "hardware",
+    "direction": "playback",
+    "transport": {
+     "state": "known",
+     "value": "hdmi_dp"
+    },
+    "correlation": [],
+    "sink": {
+     "identity": {
+      "sink_key": {
+       "state": "known",
+       "value": "SAM-711a-1111111111111111",
+       "provenance": {
+        "source": {
+         "from": "made up"
+        }
+       }
+      }
+     },
+     "sync_delay_ms": {
+      "state": "known",
+      "value": 15
+     },
+     "downstream": {
+      "state": "known",
+      "value": []
+     },
+     "link": {
+      "state": "known",
+      "value": {
+       "connection": "display_port",
+       "video_latency_ms": 20,
+       "audio_latency_ms": 20
+      }
+     }
+    },
+    "sink_presence": {
+     "present": {
+      "state": "known",
+      "value": true
+     }
+    }
+   },
+   {
+    "id": "alsa:card1/pcm0p",
+    "class": "hardware",
+    "direction": "playback",
+    "transport": {
+     "state": "known",
+     "value": "analog"
+    }
+   },
+   {
+    "id": "bt:a2dp",
+    "class": "hardware",
+    "direction": "playback",
+    "transport": {
+     "state": "known",
+     "value": "bluetooth"
+    },
+    "correlation": [
+     {
+      "id": {
+       "kind": "bluez_device",
+       "address": {
+        "kind": "bluetooth_address",
+        "redacted": "sha256:0123456789abcdef"
+       }
+      },
+      "confidence": "measured"
+     }
+    ]
+   },
+   {
+    "id": "node:game_output",
+    "class": "virtual",
+    "direction": "playback",
+    "transport": {
+     "state": "known",
+     "value": "virtual"
+    }
+   }
+  ],
+  "servers": [
+   {
+    "server": "pipe_wire",
+    "availability": {
+     "state": "read"
+    },
+    "default_sink": {
+     "state": "known",
+     "value": "alsa:card0/pcm3p"
+    }
+   }
+  ]
+ },
+ "display": {
+  "endpoints": [
+   {
+    "id": "card0-HDMI-A-1",
+    "class": "external",
+    "connector": {
+     "state": "known",
+     "value": "hdmi"
+    },
+    "status": {
+     "state": "known",
+     "value": "connected"
+    },
+    "correlation": [
+     {
+      "id": {
+       "kind": "drm_connector",
+       "name": "card0-HDMI-A-1"
+      },
+      "confidence": "measured"
+     }
+    ],
+    "sink": {
+     "identity": {
+      "sink_key": {
+       "state": "known",
+       "value": "HEC-a030-2222222222222222"
+      }
+     },
+     "edid": {
+      "state": "known",
+      "value": {
+       "extensions": [
+        "cta-861"
+       ]
+      }
+     },
+     "video": {
+      "modes": {
+       "state": "known",
+       "value": [
+        {
+         "width": 3840,
+         "height": 2160,
+         "preferred": true
+        }
+       ]
+      }
+     },
+     "link": {
+      "state": "known",
+      "value": {
+       "max_tmds_character_rate_khz": 600000
+      }
+     }
+    }
+   },
+   {
+    "id": "card0-HDMI-A-2",
+    "class": "external",
+    "connector": {
+     "state": "known",
+     "value": "hdmi"
+    },
+    "status": {
+     "state": "known",
+     "value": "connected"
+    },
+    "correlation": [
+     {
+      "id": {
+       "kind": "drm_connector",
+       "name": "card0-HDMI-A-2"
+      },
+      "confidence": "measured"
+     }
+    ],
+    "sink": {
+     "identity": {
+      "sink_key": {
+       "state": "known",
+       "value": "HEC-a030-3333333333333333"
+      }
+     },
+     "edid": {
+      "state": "known",
+      "value": {
+       "extensions": [
+        "cta-861"
+       ]
+      }
+     },
+     "video": {
+      "modes": {
+       "state": "known",
+       "value": [
+        {
+         "width": 3840,
+         "height": 2160,
+         "preferred": true
+        }
+       ]
+      }
+     },
+     "link": {
+      "state": "known",
+      "value": {
+       "max_tmds_character_rate_khz": 600000
+      }
+     }
+    }
+   },
+   {
+    "id": "card0-DP-1",
+    "class": "external",
+    "connector": {
+     "state": "known",
+     "value": "display_port"
+    },
+    "status": {
+     "state": "known",
+     "value": "connected"
+    },
+    "correlation": [
+     {
+      "id": {
+       "kind": "drm_connector",
+       "name": "card0-DP-1"
+      },
+      "confidence": "measured"
+     }
+    ],
+    "sink": {
+     "identity": {
+      "sink_key": {
+       "state": "known",
+       "value": "SAM-711a-1111111111111111"
+      }
+     },
+     "edid": {
+      "state": "known",
+      "value": {
+       "extensions": [
+        "cta-861"
+       ]
+      }
+     },
+     "video": {
+      "modes": {
+       "state": "known",
+       "value": [
+        {
+         "width": 3440,
+         "height": 1440,
+         "preferred": true
+        }
+       ]
+      }
+     },
+     "link": {
+      "state": "known",
+      "value": {
+       "max_tmds_character_rate_khz": 600000
+      }
+     }
+    }
+   },
+   {
+    "id": "card0-eDP-1",
+    "class": "internal",
+    "connector": {
+     "state": "known",
+     "value": "edp"
+    },
+    "status": {
+     "state": "known",
+     "value": "connected"
+    },
+    "correlation": [
+     {
+      "id": {
+       "kind": "drm_connector",
+       "name": "card0-eDP-1"
+      },
+      "confidence": "measured"
+     }
+    ],
+    "sink": {
+     "identity": {
+      "sink_key": {
+       "state": "known",
+       "value": "VLV-3001"
+      }
+     },
+     "edid": {
+      "state": "known",
+      "value": {
+       "extensions": [
+        "cta-861"
+       ]
+      }
+     },
+     "video": {
+      "modes": {
+       "state": "known",
+       "value": [
+        {
+         "width": 1280,
+         "height": 800,
+         "preferred": true
+        }
+       ]
+      }
+     },
+     "link": {
+      "state": "known",
+      "value": {
+       "max_tmds_character_rate_khz": 600000
+      }
+     }
+    }
+   }
+  ]
+ },
+ "input": {
+  "devices": [
+   {
+    "id": "usb-1-1",
+    "class": {
+     "state": "known",
+     "value": "gamepad"
+    },
+    "origin": "physical",
+    "correlation": []
+   },
+   {
+    "id": "usb-1-2",
+    "class": {
+     "state": "known",
+     "value": "keyboard"
+    },
+    "origin": "physical",
+    "correlation": []
+   },
+   {
+    "id": "usb-1-3",
+    "class": {
+     "state": "known",
+     "value": "mouse"
+    },
+    "origin": "physical",
+    "correlation": []
+   },
+   {
+    "id": "rc-rc0",
+    "class": {
+     "state": "known",
+     "value": "remote"
+    },
+    "origin": "physical",
+    "correlation": []
+   },
+   {
+    "id": "bluetooth-0123456789abcdef",
+    "class": {
+     "state": "known",
+     "value": "remote"
+    },
+    "origin": "physical",
+    "correlation": [
+     {
+      "id": {
+       "kind": "bluetooth",
+       "address": {
+        "kind": "bluetooth_address",
+        "redacted": "sha256:0123456789abcdef"
+       }
+      },
+      "confidence": "measured"
+     }
+    ]
+   }
+  ],
+  "remotes": {
+   "lirc": {
+    "state": "unknown",
+    "reason": "not_exposed"
+   },
+   "cec": {
+    "state": "known",
+    "value": [
+     {
+      "node": "cec0",
+      "physical_address": 4096,
+      "devices": [
+       {
+        "logical": {
+         "address": 0
+        },
+        "physical_address": 0,
+        "osd_name": "TV A"
+       },
+       {
+        "logical": {
+         "address": 5
+        },
+        "physical_address": 8192,
+        "osd_name": "AVR"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}
