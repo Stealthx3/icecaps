@@ -423,54 +423,53 @@ fn av_sync(pairs: &[Pair]) -> Vec<Value> {
         let lk = known(a, paths::AC_LINK);
         let lat = |k: &str| lk.and_then(|l| l.get(k)).and_then(delay_ms);
         let down = known(a, paths::AC_DOWNSTREAM).and_then(Value::as_array);
-        let (state, ms, ev) =
-            if let Some(s) = known(a, paths::AC_SYNC_DELAY).and_then(delay_ms) {
-                (
+        let (state, ms, ev) = if let Some(s) = known(a, paths::AC_SYNC_DELAY).and_then(delay_ms) {
+            (
+                "known",
+                Some(s),
+                vec![format!(
+                    "the sink states an audio sync delay of {s} ms (ELD)"
+                )],
+            )
+        } else if let (Some(v), Some(au)) = (lat("video_latency_ms"), lat("audio_latency_ms")) {
+            let base = format!("the EDID gives video latency {v} ms and audio latency {au} ms");
+            match down {
+                Some(d) if d.is_empty() => (
                     "known",
-                    Some(s),
-                    vec![format!(
-                        "the sink states an audio sync delay of {s} ms (ELD)"
-                    )],
-                )
-            } else if let (Some(v), Some(au)) = (lat("video_latency_ms"), lat("audio_latency_ms")) {
-                let base = format!("the EDID gives video latency {v} ms and audio latency {au} ms");
-                match down {
-                    Some(d) if d.is_empty() => (
-                        "known",
-                        Some(v - au),
-                        vec![base, "nothing is behind the sink".into()],
-                    ),
-                    Some(d) => (
-                        "estimated",
-                        Some(v - au),
-                        vec![
-                            base,
-                            format!(
-                                "{} device(s) behind the sink may add their own latency",
-                                d.len()
-                            ),
-                        ],
-                    ),
-                    None => (
-                        "estimated",
-                        Some(v - au),
-                        vec![
-                            base,
-                            "devices behind the sink are unknown (CEC not read)".into(),
-                        ],
-                    ),
-                }
-            } else {
-                let why = match lk {
-                    None => "the HDMI link is unknown".to_string(),
-                    Some(_) => "the EDID gives no video and audio latency".to_string(),
-                };
-                (
-                    "unknown",
-                    None,
-                    vec!["the sink states no audio sync delay".into(), why],
-                )
+                    Some(v - au),
+                    vec![base, "nothing is behind the sink".into()],
+                ),
+                Some(d) => (
+                    "estimated",
+                    Some(v - au),
+                    vec![
+                        base,
+                        format!(
+                            "{} device(s) behind the sink may add their own latency",
+                            d.len()
+                        ),
+                    ],
+                ),
+                None => (
+                    "estimated",
+                    Some(v - au),
+                    vec![
+                        base,
+                        "devices behind the sink are unknown (CEC not read)".into(),
+                    ],
+                ),
+            }
+        } else {
+            let why = match lk {
+                None => "the HDMI link is unknown".to_string(),
+                Some(_) => "the EDID gives no video and audio latency".to_string(),
             };
+            (
+                "unknown",
+                None,
+                vec!["the sink states no audio sync delay".into(), why],
+            )
+        };
         out.push(link(
             "av_sync",
             pr.confidence,
