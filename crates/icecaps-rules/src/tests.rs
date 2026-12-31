@@ -468,26 +468,97 @@ fn bluetooth_in_the_clear_joins_without_naming_the_address() {
     assert!(!l[0]["evidence"][0].as_str().unwrap().contains(mac));
 }
 
-/// Each library's `capture` numbers the addresses it meets from 00:00:5E:00:53:00, so the first
-/// device of an AudioCaps capture and the first of an InputCaps capture share an address without
-/// being one device. The hashes were computed apart from the code (SHA-256, first 16 digits).
-#[test]
-fn a_captures_numbered_address_joins_nothing() {
-    for (form, value) in [
-        ("clear", "00:00:5E:00:53:00"),
-        ("clear", "00:00:5e:00:53:1f"),
-        ("redacted", "sha256:0bb982591cdcb4e6"), // …:00
-        ("redacted", "sha256:04431b247b5b4e00"), // …:FF
-    ] {
-        let a = audio(vec![ac_bt("bt:x", form, value)], None);
-        let i = json!({ "devices": [inc_bt("bluetooth-x", form, value)] });
-        assert!(bt_links(&a, &i).is_empty(), "{form} {value}");
+/// Every form a replayed capture's first address can arrive in: as InputCaps passes it on from its
+/// next version, in the clear, and hashed (AudioCaps, and InputCaps up to 1.1.1). The hash was
+/// computed apart from the code: SHA-256 of 00:00:5E:00:53:00, first 16 digits.
+const NUMBERED: [(&str, &str); 5] = [
+    ("redacted", "00:00:5E:00:53:00"),
+    ("redacted", "sha256:0bb982591cdcb4e6"),
+    ("clear", "00:00:5E:00:53:00"),
+    ("clear", "00-00-5e-00-53-00"),
+    ("clear", "00_00_5E_00_53_00"),
+];
+
+/// Nothing joined, and every link says why.
+fn assert_numbered(a: &Value, i: &Value, devices: usize) {
+    let links: Vec<Value> = run(Some(a), None, Some(i))
+        .into_iter()
+        .filter(|l| l["kind"] == "same_device")
+        .collect();
+    assert_eq!(links.len(), devices, "{links:?}");
+    for l in &links {
+        assert_eq!(l["confidence"], "unknown", "{l}");
+        let parts: Vec<&Value> = l["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| &m["part"])
+            .collect();
+        assert!(parts.iter().all(|p| *p == parts[0]), "one part only: {l}");
+        let ev = l["evidence"][0].as_str().unwrap();
+        assert!(ev.contains("numbered when the capture was made"), "{ev}");
     }
-    // The address next to the range is an ordinary one.
+}
+
+/// Two captures whose first Bluetooth devices are different ones: a headset in the audio part, a pad
+/// in the input part (its headset came second). Both have number 00, and must not match on it.
+#[test]
+fn captures_whose_first_devices_differ_join_nothing() {
+    for (af, av) in NUMBERED {
+        for (inf, inv) in NUMBERED {
+            let a = audio(vec![ac_bt("bt:headset", af, av)], None);
+            let i = json!({ "devices": [
+                inc_bt("bluetooth-pad", inf, inv),
+                inc_bt("bluetooth-headset", "redacted", "00:00:5E:00:53:01"),
+            ] });
+            assert_numbered(&a, &i, 3);
+        }
+    }
+}
+
+/// Two captures whose first devices are one and the same headset. The numbers are equal here too, but
+/// they look just as in the case above, so the answer is the same: can't tell. Both of the headset's
+/// audio endpoints stay together, since they come from one capture.
+#[test]
+fn captures_whose_first_devices_are_the_same_say_they_cannot_tell() {
+    for (form, value) in NUMBERED {
+        let a = audio(
+            vec![
+                ac_bt("bt:headset-a2dp", form, value),
+                ac_bt("bt:headset-hfp", form, value),
+            ],
+            None,
+        );
+        let i = json!({ "devices": [inc_bt("bluetooth-headset", form, value)] });
+        assert_numbered(&a, &i, 2);
+        let l = run(Some(&a), None, Some(&i));
+        assert_eq!(
+            of(&l, "same_device")[0]["members"]
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
+    }
+}
+
+#[test]
+fn numbered_addresses_beside_real_ones() {
+    // The last number, hashed; and nothing to say when the other part has no Bluetooth device.
+    let a = audio(
+        vec![ac_bt("bt:x", "redacted", "sha256:04431b247b5b4e00")],
+        None,
+    );
+    let i = json!({ "devices": [inc_bt("bluetooth-x", "redacted", "sha256:04431b247b5b4e00")] });
+    assert_numbered(&a, &i, 2);
+    let none = json!({ "devices": [] });
+    assert!(of(&run(Some(&a), None, Some(&none)), "same_device").is_empty());
+    // The address next to the range is an ordinary one, and still joins.
     let near = "00:00:5E:00:54:00"; // pii-scan: allow (synthetic test address)
     let a = audio(vec![ac_bt("bt:x", "clear", near)], None);
     let i = json!({ "devices": [inc_bt("bluetooth-x", "clear", near)] });
-    assert_eq!(bt_links(&a, &i).len(), 1);
+    let l = bt_links(&a, &i);
+    assert_eq!((l.len(), &l[0]["confidence"]), (1, &json!("matched")));
 }
 
 #[test]
