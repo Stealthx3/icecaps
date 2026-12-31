@@ -20,4 +20,8 @@ The parity vectors in parity/edid/ are taken from fixtures committed in
 AudioCaps, DisplayCaps (LGPL-2.1-or-later) and icesuite-lab (MIT); each
 vector's source is listed in parity/manifest.json.
 
+Five launchers in scripts/ (lab.sh, phone-alerts.mjs, pii-scan.mjs, progress.mjs
+and repo-check.mjs) are copied from icesuite-devkit (MIT, Copyright (c) 2026
+Stealthx3). They start its tools and are not part of the library or its archive.
+
 SPDX-License-Identifier: LGPL-2.1-or-later
