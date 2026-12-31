@@ -88,7 +88,7 @@ The proposal for IceCaps 1.1 (for Windows), in the same shape as the Bluetooth j
   live snapshots keep the hash. `container1` in a DisplayCaps capture says nothing about `container1` in
   an InputCaps capture. So a value that a capture numbered never joins across libraries: the join
   takes a GUID or a `sha256:` hash and nothing else. When the rule is built it gets a test for this, as
-  the Bluetooth one has (`a_captures_numbered_address_joins_nothing`).
+  the Bluetooth one has (`captures_whose_first_devices_differ_join_nothing`).
 - **Open question, for the capture part:** a combined capture is three separate captures today, each
   with its own numbering, so it loses every such join. One shared numbering for the whole bundle would
   keep the joins inside it and still not link two bundles. It needs the libraries' `capture` to take the

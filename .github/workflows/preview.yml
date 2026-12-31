@@ -18,6 +18,7 @@ on:
       - .github/workflows/preview.yml
       - scripts/build-portable.sh
       - scripts/package-release.sh
+      - scripts/scan-archive.sh
 permissions:
   contents: read
 concurrency:
@@ -55,26 +56,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      # Build paths in the binaries are the usual leak: scan the unpacked archive and the strings
-      # in its binaries. The scanner skips text files over 5 MB with only a warning, so the strings
-      # are split into smaller files; it also accepts generic user names, so home directories are
-      # checked on their own.
-      - name: PII scan of the archive
+      - name: PII scan of the archive and its binaries' strings
         env:
           VERSION: ${{ steps.v.outputs.version }}
-        run: |
-          set -euo pipefail
-          d="$(mktemp -d)"; mkdir "$d/strings"
-          tar -C "$d" -xzf "target/dist/icecaps-$VERSION-linux-x86_64.tar.gz"
-          for f in "$d"/*/bin/icecaps "$d"/*/lib/libicecaps.so.1; do
-            strings -n 6 "$f" | sort -u | split -C 2m --additional-suffix=.txt - "$d/strings/$(basename "$f")."
-          done
-          ls -l "$d/strings"
-          if grep -n -o -E '(/home/|/root/|/Users/)[^ ]*' "$d"/strings/*.txt > "$d/homes.log"; then
-            head "$d/homes.log"; echo "a home directory is in the binaries" >&2; exit 1
-          fi
-          node scripts/pii-scan.mjs scan "$d" | tee "$RUNNER_TEMP/pii.log"
-          if grep -q 'not scanned' "$RUNNER_TEMP/pii.log"; then echo "the scan skipped a file" >&2; exit 1; fi
+        run: bash scripts/scan-archive.sh "target/dist/icecaps-$VERSION-linux-x86_64.tar.gz"
       - name: Summary
         if: github.event_name == 'workflow_dispatch'
         env:

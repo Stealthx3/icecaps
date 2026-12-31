@@ -77,8 +77,10 @@ nothing. The evidence names the hash, never a clear address.
 **Captures don't join by address.** The libraries' `capture` commands replace each hardware address by
 `00:00:5E:00:53:xx`, numbered from 00 in every capture, so two captures can't be linked. The first device of
 an AudioCaps capture then has the address of the first device of an InputCaps capture. IceCaps
-recognises that range, in the clear and hashed, and joins nothing by it. So a combined capture shows no
-Bluetooth join even where the machine had one; only a live probe does.
+recognises that range in any spelling, in the clear and hashed, and joins nothing by it: each such device
+gets an `unknown` link of its own whose evidence says that captures number addresses each on their own.
+So a combined capture shows no Bluetooth join even where the machine had one; only a live probe does.
+Devices are joined by the correlation id, never by the device's own id, which can carry such a hash too.
 
 ### 3.2 Audio-video sync (`av_sync`)
 
