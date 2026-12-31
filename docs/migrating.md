@@ -107,7 +107,9 @@ char *links = icecaps_links_json(snap);        /* which display, sink and remote
 - **The parts** are borrowed until `icecaps_snapshot_free`.
 - **`icecaps_can_play(snap, audio_id, display_id, …)`** asks `ac_can_play` and
   `dc_snapshot_can_show` and joins their answers, with `display_id` NULL meaning the display
-  `same_device` links to the audio endpoint. It is the one call that replaces two of IceFin's.
+  `same_device` links to the audio endpoint. When none is linked, for example with two connected
+  displays of one model, NULL returns `ICECAPS_ERROR`, so pass the display the film plays on. It is the
+  one call that replaces two of IceFin's.
 - **One context per probe kind.** As with the libraries, don't share an IceCaps context with a
   single-library context for the same thing.
 

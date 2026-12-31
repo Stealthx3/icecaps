@@ -25,8 +25,8 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
     report the model's key (`HEC-a030`) instead of the first display's (`HEC-a030-<serial hash>`), and no
     connector. Settings an app stored under the old key aren't found in this setup; fall back to the
     user's choice, not to a guess. `same_device` joins neither output, so
-    `icecaps_can_play` with a NULL `display_id` has no display to ask: pass the display's id. One
-    display of a model: nothing changes.
+    `icecaps_can_play` with a NULL `display_id` returns `ICECAPS_ERROR` ("no display is linked to …;
+    name one"): pass the display's id. One display of a model: nothing changes.
   - **`SANDBOX_PERMISSION_MISSING`** (AudioCaps): it now means the same in all three parts, a
     *required* permission is missing, so an app can show it as is. A Flatpak with only
     `--socket=pulseaudio`, and a snap on a machine with nothing to play on, no longer get it. Optional
