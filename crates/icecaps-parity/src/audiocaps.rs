@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-//! AudioCaps 1.1.3's answers: `audiocaps_parse::edid::parse_edid` for the EDID itself, and the sink
+//! AudioCaps' answers: `audiocaps_parse::edid::parse_edid` for the EDID itself, and the sink
 //! key exactly as AudioCaps' snapshot reports it. AudioCaps derives the key inside its snapshot
 //! assembly (from the ELD's manufacturer and product and the EDID's serial), with no public
 //! function for it, so each vector is replayed through AudioCaps' own `synthetic-hdmi-earc-cec`

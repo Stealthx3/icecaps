@@ -11,9 +11,9 @@ cd "$(dirname "$0")/.."
 check=0; [ "${1:-}" = --check ] && { check=1; shift; }
 ROOT="${1:-..}"
 # repo tag commit (keep in step with Cargo.toml and docs/DECISIONS.md)
-PINS="audiocaps v1.1.3 e9dfe6d367de2b50885a54f50a55bdca457dc406
+PINS="audiocaps v1.1.4 COMMIT-OF-THE-TAG
 displaycaps v1.1.0 b69e0c23ddc9f65ca66fb1e43fb437f20193386e
-inputcaps v1.1.0 94ac48ab6ae8f3b85eee8c1530361951b80dfeae"
+inputcaps v1.1.1 COMMIT-OF-THE-TAG"
 bad=0
 while read -r repo tag commit; do
   have="$(git -C "$ROOT/$repo" rev-parse "$tag^{commit}")"

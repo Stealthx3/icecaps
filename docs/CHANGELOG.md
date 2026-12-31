@@ -13,6 +13,10 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Changed
 
+- AudioCaps 1.1.4 and InputCaps 1.1.1. The combined snapshot reads all three versions from the
+  libraries (`ac_version()` is new). The zruntime workaround and the linker wrapper's soname filter are
+  gone, since AudioCaps declares the feature and has a `soname` feature of its own. The sandbox gate
+  expects no `SANDBOX_PERMISSION_MISSING` from any library once the required permissions are granted.
 - CEC runs in at most one library per probe (refinement C-22): when several options sections ask
   for it, IceCaps keeps the first of InputCaps, AudioCaps, DisplayCaps and turns it off in the
   others; the combined snapshot's new `cec` object says which.

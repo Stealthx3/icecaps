@@ -39,13 +39,12 @@ pub const ICECAPS_ABI_VERSION: u32 = 1;
 pub const SCHEMA: &str = "icecaps-snapshot-v1";
 
 /// The libraries inside this build and their pinned versions, as `Cargo.lock` records them
-/// (checked by a test). An IceCaps release names exactly these. The combined snapshot reports
-/// DisplayCaps' and InputCaps' versions from their own `dc_version()` and `inc_version()`
-/// (added in 1.1.0); AudioCaps 1.1.3 has no such call, so its entry here is the record.
+/// (checked by a test). An IceCaps release names exactly these. The combined snapshot reports each
+/// version from the library's own `ac_version()`, `dc_version()` and `inc_version()`.
 pub const LIBRARIES: [(&str, &str); 3] = [
-    ("audiocaps", "1.1.3"),
+    ("audiocaps", "1.1.4"),
     ("displaycaps", "1.1.0"),
-    ("inputcaps", "1.1.0"),
+    ("inputcaps", "1.1.1"),
 ];
 
 /// The scope and options sections, one per library, in [`LIBRARIES`] order.
@@ -389,10 +388,10 @@ fn libraries_json() -> String {
         displaycaps::dc_abi_version(),
         inputcaps::inc_abi_version(),
     ];
-    // SAFETY: the libraries' static strings. AudioCaps 1.1.3 has no version call (refinement C-02).
+    // SAFETY: the libraries' static strings.
     let versions = unsafe {
         [
-            LIBRARIES[0].1.to_string(),
+            text(audiocaps::ac_version()),
             text(displaycaps::dc_version()),
             text(inputcaps::inc_version()),
         ]

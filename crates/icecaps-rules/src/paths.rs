@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //! Every field the rules read, in one place: the libraries' snapshot JSON as their C ABI returns
-//! it (AudioCaps 1.1.3 schema 1.8.0, DisplayCaps 1.1.0, InputCaps 1.1.0, both schema 1.1.0). When a refinement pass
+//! it (AudioCaps 1.1.4, DisplayCaps 1.1.0, InputCaps 1.1.1). When a refinement pass
 //! renames a field, this table is the one edit. A value wrapped as `{"state": "known", "value": …}`
 //! is read through [`known`]; any other state counts as missing.
 

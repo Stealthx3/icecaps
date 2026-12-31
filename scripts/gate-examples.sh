@@ -128,9 +128,13 @@ PY
   [ $ok = 1 ] && say "icecaps example on $name ($parts parts)" "identical: $langs; parts = direct; CLI and schema ok"
 done
 target/release/icecaps --version > "$out/version.txt"
-# The pinned versions (keep in step with LIBRARIES in crates/icecaps-ffi/src/lib.rs).
-grep -q '^  audiocaps 1.1.3$' "$out/version.txt" && grep -q '^  displaycaps 1.1.0$' "$out/version.txt" \
-  && grep -q '^  inputcaps 1.1.0$' "$out/version.txt" \
+# The versions Cargo.toml pins.
+named=1
+for l in audiocaps displaycaps inputcaps; do
+  v="$(sed -n "s/^$l-ffi = .*tag = \"v\([^\"]*\)\".*/\1/p" Cargo.toml)"
+  [ -n "$v" ] && grep -qxF "  $l $v" "$out/version.txt" || named=0
+done
+[ "$named" = 1 ] \
   && say "icecaps --version names the libraries" ok || bad "icecaps --version"
 
 # 4. Errors come back through icecaps_last_error, naming the library; valgrind.
