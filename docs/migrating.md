@@ -1,0 +1,144 @@
+<!-- SPDX-License-Identifier: LGPL-2.1-or-later -->
+# Moving an app from the three libraries to IceCaps
+
+For an app that loads AudioCaps, DisplayCaps and InputCaps today and should load IceCaps instead.
+Written for IceFin Player 2.0, the first app to link IceCaps, from what its `feat/2.0-*` branches
+really call (read at `feat/2.0-inputcaps`, 31 Dec 2026). It applies to any app that loads the
+libraries at run time.
+
+**In short:** load `libicecaps.so.1` where you loaded each of the three. Every `ac_*`, `dc_*` and
+`inc_*` function you call is there, unchanged, with one exception until AudioCaps 1.1.4:
+`ac_version`. Nothing else has to change. Probing once, and the cross-checks, are extras you can
+adopt later.
+
+## 1. What to load
+
+IceFin already has the seam: every library loads through `src/icefin/suite/SuiteLibrary`. Configure
+with
+
+```
+cmake … -DICEFIN_ICECAPS_SONAME=libicecaps.so.1 -DICEFIN_AUDIOCAPS_PINNED=ON
+```
+
+and `Suite::open(Library::AudioCaps | DisplayCaps | InputCaps)` all `dlopen` the one library.
+Opening it three times with `RTLD_NOW | RTLD_LOCAL` is fine: the loader counts references, and
+`dlsym` on any of the handles finds every library's functions. Each caller keeps its own symbol
+table, its own context and its own lock (`probeLock()`), exactly as now.
+
+| Today | With IceCaps |
+| --- | --- |
+| `libaudiocaps.so.1`, `libdisplaycaps.so.1`, `libinputcaps.so.1` | `libicecaps.so.1` (needs glibc 2.34; runs in the freedesktop 24.08 runtime and core24) |
+| `fetch-audiocaps.sh` (1.1.3), `fetch-displaycaps.sh` (1.0.0), `fetch-inputcaps.sh` (builds commit `a4c3cbb`) | one archive: IceCaps' preview build, then its release, checked against its SHA-256, the same layout as DisplayCaps' archive (`lib/`, `include/`, `bin/`) |
+| Three Flatpak modules and three permission sets | one module; the permissions are the union, in [`packaging/flatpak/finish-args.yml`](../packaging/flatpak/finish-args.yml) |
+
+**The versions move too.** IceCaps holds AudioCaps 1.1.3, DisplayCaps **1.1.0** and InputCaps
+**1.1.0**. IceFin pins DisplayCaps 1.0.0 and an InputCaps commit from before 1.1.0, so moving to
+IceCaps also moves those two. Section 5 keeps those changes apart from the bundle.
+
+## 2. The functions IceFin calls: all there
+
+IceFin resolves 35 functions with `dlsym`. `libicecaps.so.1` exports exactly the functions its four
+headers declare (85; the examples gate checks the list both ways), and 34 of IceFin's 35 are among
+them. They are the libraries' own code, so they behave the same:
+
+| Library | Functions IceFin calls |
+| --- | --- |
+| AudioCaps | `ac_abi_version`, `ac_schema_version`, `ac_last_error`, `ac_string_free`, `ac_context_new`, `ac_probe`, `ac_snapshot_free`, `ac_snapshot_json`, `ac_can_play`, `ac_watch_new`, `ac_watch_fd`, `ac_watch_dispatch`, `ac_watch_free` |
+| DisplayCaps | `dc_abi_version`, `dc_schema_version`, `dc_last_error`, `dc_string_free`, `dc_context_new`, `dc_context_new_fixture`, `dc_context_free`, `dc_probe`, `dc_snapshot_free`, `dc_snapshot_json`, `dc_snapshot_best_mode`, `dc_snapshot_can_show` |
+| InputCaps | `inc_abi_version`, `inc_schema_version`, `inc_last_error`, `inc_string_free`, `inc_context_new`, `inc_probe`, `inc_snapshot_free`, `inc_snapshot_json`, `inc_version` |
+
+**The exception: `ac_version`.** AudioCaps 1.1.3 has no `ac_version` (it arrives with 1.1.4), so
+`libicecaps.so.1` doesn't export it yet. IceFin already treats it as optional. But then
+`carrierFor()` has no version, and it turns the carrier off unless the build defines
+`ICEFIN_AUDIOCAPS_PINNED`. **Configure IceCaps builds with `-DICEFIN_AUDIOCAPS_PINNED=ON`** (as the
+Flatpak already does for the pinned AudioCaps module, and as `lab-matrix.py` checks): IceCaps names its
+AudioCaps exactly (1.1.3 or later), so a build against a pinned IceCaps counts as pinned. Once
+IceCaps moves to AudioCaps 1.1.4, `ac_version` resolves through `libicecaps.so.1` and `carrierFor()`
+reads it as it does with the single library.
+
+Watches, fixture contexts, `ac_can_play`, `dc_snapshot_best_mode` and `dc_snapshot_can_show` work
+on the same handles as before. IceCaps adds no watch of its own; keep `ac_watch_*`.
+
+## 3. Probing once (optional)
+
+IceFin probes each library at its own moment, with its own scope: one card's playback PCMs for the
+ELD, the display fields with the content's frame rate for refresh matching, the pads for input. That
+stays right with IceCaps, and needs no change.
+
+Where one picture of the whole machine helps (the diagnostics report, the beta rows, a start-up
+probe), `icecaps_probe` asks all three at once:
+
+```c
+icecaps_context  *ctx  = icecaps_context_new();
+icecaps_snapshot *snap = icecaps_probe(ctx,
+    "{\"audio\":{\"endpoints\":[\"alsa:card1/pcm3p\"]},"
+    " \"display\":{\"fields\":[\"identity\",\"modes\",\"sink\",\"effective\",\"findings\"]},"
+    " \"input\":{\"device_classes\":[\"gamepad\",\"joystick\"]}}",
+    "{\"display\":{\"content\":{\"frame_rate_millihz\":23976}}}");
+const ac_snapshot *a = icecaps_audio(snap);    /* the library's own handle: ac_can_play works on it */
+const dc_snapshot *d = icecaps_display(snap);  /* dc_snapshot_best_mode, dc_snapshot_can_show */
+char *links = icecaps_links_json(snap);        /* which display, sink and remote are one TV, … */
+```
+
+- **Scope and options** take one section per library, passed on unchanged. A missing or `null`
+  section means that library's defaults; `false` leaves the library out of the probe.
+- **The parts** are borrowed until `icecaps_snapshot_free`.
+- **`icecaps_can_play(snap, audio_id, display_id, …)`** asks `ac_can_play` and
+  `dc_snapshot_can_show` and joins their answers, with `display_id` NULL meaning the display
+  `same_device` links to the audio endpoint. It is the one call that replaces two of IceFin's.
+- **One context per probe kind.** As with the libraries, don't share an IceCaps context with a
+  single-library context for the same thing.
+
+## 4. Options, CEC and versions
+
+- **Options** are one object with `"audio"`, `"display"` and `"input"` sections. Each section is
+  what that library takes today; IceFin's `{"deadline_ms":150}` for the watch and
+  `{"content":{…}}` for DisplayCaps are unchanged.
+- **CEC** runs in at most one library per probe. When more than one section sets `"cec": true`,
+  IceCaps keeps the first of InputCaps, AudioCaps, DisplayCaps and turns it off in the others. The
+  combined snapshot's `cec` says which: `{"library": "input", "turned_off": ["audio"]}`. IceFin asks
+  for CEC nowhere today. If it ever wants AudioCaps' devices behind a sink (lip sync), it asks there
+  only. This rule is IceCaps'; the single libraries' own probes are untouched.
+- **Versions.**
+  - The combined snapshot's `libraries` gives each library's `version`, `abi` and `schema`.
+  - Without a combined probe: `icecaps_version()`, plus each library's own `dc_version()`,
+    `inc_version()` and (from AudioCaps 1.1.4) `ac_version()`.
+  - `icecaps --version` prints the three pinned versions.
+  - For the report's "separate libraries or IceCaps" line, `dlsym(handle, "icecaps_version")` tells
+    them apart: it exists only in IceCaps.
+
+## 5. Proving nothing changed
+
+Compare in two steps, so a difference is either the bundle's or a library release's, never both
+at once.
+
+1. **The bundle against the same library versions.** Build IceFin twice, with the three single
+   libraries at IceCaps' versions (AudioCaps 1.1.3, DisplayCaps 1.1.0, InputCaps 1.1.0) and with
+   `ICEFIN_ICECAPS_SONAME`, and compare:
+   - **Symbols.** Each `Api` resolves every function it wants: the same "missing functions" log
+     line, and the same status. `nm -D --defined-only libicecaps.so.1` lists the 85.
+   - **JSON.** On the same fixtures (`dc_context_new_fixture`, and AudioCaps' and InputCaps' fixture
+     contexts), every `*_snapshot_json` IceFin parses must be **byte for byte** the same. IceCaps'
+     examples gate shows this for the libraries' own examples, on their fixtures, in four languages;
+     IceFin's comparison covers IceFin's scopes and options.
+   - **Decisions.** IceFin's own suites give the same answers: unit, avsim-icefin, display_decisions,
+     and the web parity check (`tests/icefin/web/parity.py`). That means the same carrier mode
+     (with `ICEFIN_AUDIOCAPS_PINNED` set, section 2) and the Virtual AV decisions unchanged (161 of
+     161, D57).
+2. **The library releases.** Against IceFin's current pins (DisplayCaps 1.0.0, InputCaps
+   `a4c3cbb`), the remaining differences should be exactly what the 1.1.0 changelogs say:
+   - **DisplayCaps:** reserved HDMI latency values now "not given"; `permission_denied` apart from
+     `not_granted`; CEC adapters found through `/sys`.
+   - **InputCaps:** Bluetooth device ids change (upper-case address before hashing); CEC addresses
+     are numbers; the shared `SANDBOX_PERMISSION_MISSING` replaces its two old codes (IceFin's
+     `test_gamepad.cpp` already uses the shared one); `library_version` at the top.
+
+   Anything else is a regression to report.
+
+## 6. What stays as it is
+
+- **Development and nightly builds** keep the single libraries (D67). The seam switches per build.
+- **Licence:** IceCaps is LGPL-2.1-or-later, like the three. Loading it at run time works as it does
+  with them.
+- **Sandboxes:** what each library reports in a Flatpak or snap is unchanged. IceCaps' sandbox gate
+  checks the bundle carries them (`packaging/README.md`).
