@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # Adapted from DisplayCaps v1.1.0 scripts/fuzz.sh: IceCaps' targets and seeds, and a short run for CI.
-# fuzz.sh — seed, run and summarise the cargo-fuzz targets (the options and scope JSON, and the rules
-# over the parts' JSON). Needs cargo-fuzz and the nightly fuzz/rust-toolchain.toml names.
-#   bash scripts/fuzz.sh short 60      # seed, then each target for 60 s, one by one (CI)
+# fuzz.sh — seed, run and summarise the cargo-fuzz targets (the options and scope JSON, the rules
+# over the parts' JSON, and EDIDs in both libraries' parsers, which must agree). Needs cargo-fuzz and the nightly fuzz/rust-toolchain.toml names.
+#   bash scripts/fuzz.sh short 60      # seed, then each target for 60 s, one by one, always with
+#                                      # the same random seed, so a CI failure can be repeated
 #   bash scripts/fuzz.sh seed && bash scripts/fuzz.sh start 3600   # lab: detached, all at once
 #   bash scripts/fuzz.sh summary | stop
 # Corpora, logs and crash artifacts stay under fuzz/ (git-ignored). A crash becomes a test in
@@ -11,7 +12,7 @@
 set -uo pipefail
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 cd "$(dirname "$0")/.."
-TARGETS=(sections rules_json rules_edit)
+TARGETS=(sections rules_json rules_edit edid_parity)
 [ -n "${FUZZ_TARGETS:-}" ] && read -ra TARGETS <<<"$FUZZ_TARGETS"
 F=fuzz
 # Overflow checks and debug assertions stay on: no -O. An input over 10 s or 2 GB is a failure.
@@ -19,7 +20,8 @@ RUN=(-timeout=10 -rss_limit_mb=2048 -print_final_stats=1)
 
 seed() {
   local d="$F/corpus/sections" i=0
-  mkdir -p "$d" "$F/corpus/rules_json" "$F/corpus/rules_edit"
+  mkdir -p "$d" "$F/corpus/rules_json" "$F/corpus/rules_edit" "$F/corpus/edid_parity"
+  cp parity/edid/*.bin "$F/corpus/edid_parity/"
   while IFS= read -r line; do i=$((i + 1)); printf '%s' "$line" > "$d/seed-$i"; done <<'SEEDS'
 {}
 {"audio":{"deadline_ms":0},"display":{"deadline_ms":0},"input":{"deadline_ms":0}}
@@ -44,6 +46,17 @@ open(f"{f}/corpus/rules_edit/seed-three", "wb").write(bytes([5, 0, 17, 40, 0, 0,
 PY
 }
 
+# The parsers fuzzed here must be the ones the bundle links.
+pins() {
+  local l a b
+  for l in audiocaps displaycaps; do
+    a="$(sed -n "s/^$l-parse = .*tag = \"\([^\"]*\)\".*/\1/p" Cargo.toml)"
+    b="$(sed -n "s/^$l-parse = .*tag = \"\([^\"]*\)\".*/\1/p" "$F/Cargo.toml")"
+    [ -n "$a" ] && [ "$a" = "$b" ] || { echo "fuzz: $l is ${b:-missing} in fuzz/Cargo.toml but ${a:-missing} in Cargo.toml" >&2; exit 1; }
+  done
+}
+case "${1:-}" in short|build|start) pins ;; esac
+
 crashes() { find "$F/artifacts/$1" -type f 2>/dev/null | wc -l; }
 
 case "${1:-}" in
@@ -52,7 +65,7 @@ case "${1:-}" in
     seed
     for t in "${TARGETS[@]}"; do
       mkdir -p "$F/logs" "$F/artifacts/$t"
-      (cd "$F" && cargo fuzz run "$t" "corpus/$t" -- -max_total_time="$secs" "${RUN[@]}" \
+      (cd "$F" && cargo fuzz run "$t" "corpus/$t" -- -seed=1 -max_total_time="$secs" "${RUN[@]}" \
         -artifact_prefix="artifacts/$t/") > "$F/logs/$t.log" 2>&1
       rc=$?
       if [ "$rc" = 0 ] && [ "$(crashes "$t")" = 0 ] && grep -q 'stat::number_of_executed_units' "$F/logs/$t.log"; then
@@ -97,5 +110,5 @@ case "${1:-}" in
     exit $fail
     ;;
   stop) pkill -f "release/($(IFS='|'; echo "${TARGETS[*]}")) " && echo stopped || echo "nothing running" ;;
-  *) sed -n '4,11p' "$0"; exit 2 ;;
+  *) sed -n '4,12p' "$0"; exit 2 ;;
 esac

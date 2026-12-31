@@ -15,8 +15,8 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Added
 
-- Fuzz targets for the scope and options JSON and for the cross-check rules (`scripts/fuzz.sh`), a minute
-  each on every pull request; and a test that tries every single change to a machine that has
+- Fuzz targets for the scope and options JSON, for the cross-check rules, and for EDIDs in AudioCaps' and
+  DisplayCaps' parsers, which must agree (`scripts/fuzz.sh`), a minute each on every pull request; and a test that tries every single change to a machine that has
   everything (25,704 of them).
 - A preview build: `.github/workflows/preview.yml`, started by hand for a named commit, builds the
   release archive (`scripts/package-release.sh`, DisplayCaps' layout) as a workflow artifact with
