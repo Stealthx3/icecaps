@@ -318,14 +318,27 @@ fn inc_bt(id: &str, form: &str, value: &str) -> Value {
 fn bt_links(a: &Value, i: &Value) -> Vec<Value> {
     run(Some(a), None, Some(i))
         .into_iter()
-        .filter(|l| l["kind"] == "same_device" && l["members"].as_array().unwrap().iter().any(|m| m["part"] == "input"))
+        .filter(|l| {
+            l["kind"] == "same_device"
+                && l["members"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|m| m["part"] == "input")
+        })
         .collect()
 }
 
 #[test]
 fn bluetooth_hash_joins_audio_and_buttons() {
     let h = "sha256:0123456789abcdef";
-    let a = audio(vec![ac_bt("bt:a2dp", "redacted", h), ac_bt("bt:hfp", "redacted", h)], None);
+    let a = audio(
+        vec![
+            ac_bt("bt:a2dp", "redacted", h),
+            ac_bt("bt:hfp", "redacted", h),
+        ],
+        None,
+    );
     let i = json!({ "devices": [inc_bt("bluetooth-0123", "redacted", h)] });
     let l = bt_links(&a, &i);
     assert_eq!(l.len(), 1);
@@ -353,7 +366,10 @@ fn bluetooth_in_the_clear_joins_without_naming_the_address() {
 
 #[test]
 fn bluetooth_different_devices_policies_or_masks_join_nothing() {
-    let a = audio(vec![ac_bt("bt:x", "redacted", "sha256:aaaaaaaaaaaaaaaa")], None);
+    let a = audio(
+        vec![ac_bt("bt:x", "redacted", "sha256:aaaaaaaaaaaaaaaa")],
+        None,
+    );
     // another device
     let i = json!({ "devices": [inc_bt("bluetooth-y", "redacted", "sha256:bbbbbbbbbbbbbbbb")] });
     assert!(bt_links(&a, &i).is_empty());
@@ -365,7 +381,13 @@ fn bluetooth_different_devices_policies_or_masks_join_nothing() {
     let i = json!({ "devices": [inc_bt("bluetooth-y", "redacted", "redacted")] });
     assert!(bt_links(&a, &i).is_empty());
     // InputCaps left out
-    assert!(run(Some(&a), None, None).iter().all(|l| l["members"].as_array().unwrap().iter().all(|m| m["part"] != "input")));
+    assert!(run(Some(&a), None, None).iter().all(|l| {
+        l["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["part"] != "input")
+    }));
 }
 
 // ---- audio-video sync ----
