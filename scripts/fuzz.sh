@@ -30,10 +30,10 @@ seed() {
 {"audio":{"cec":true,"cec":false,"x":"\u0000"},"video":{}}
 [null]
 SEEDS
-  python3 - "$F" <<'PY'
+  python3 - "$F" crates/icecaps-rules/tests/support/machine.json <<'PY'
 import json, sys
 f = sys.argv[1]
-m = json.load(open(f"{f}/templates/machine.json"))
+m = json.load(open(sys.argv[2]))
 part = {k: json.dumps(v, separators=(",", ":")).encode() for k, v in m.items()}
 none = b"null"
 combos = {"all": ("audio", "display", "input"), "av": ("audio", "display", None), "ai": ("audio", None, "input"), "d": (None, "display", None)}

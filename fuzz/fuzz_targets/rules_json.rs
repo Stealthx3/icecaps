@@ -3,7 +3,7 @@
 //! part that isn't JSON counts as left out.
 #![no_main]
 
-#[path = "check.rs"]
+#[path = "../../crates/icecaps-rules/tests/support/check.rs"]
 mod check;
 
 use icecaps_rules::Parts;

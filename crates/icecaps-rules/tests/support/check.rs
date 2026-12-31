@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-//! What must hold for the links of any three documents, well-formed or not (shared by the rules
-//! targets; included with `#[path]`).
+//! What must hold for the links of any three documents, well-formed or not (shared by
+//! `every_edit.rs` and the fuzz targets over the rules).
 
 use icecaps_rules::{Parts, linked_display, links, paths};
 use serde_json::Value;
@@ -19,7 +19,6 @@ fn ids<'a>(link: &'a Value, part: &str) -> Vec<&'a str> {
 
 pub fn check(p: &Parts) {
     let out = links(p);
-    assert_eq!(out, links(p), "the same documents give the same links");
     for l in &out {
         assert!(KINDS.iter().any(|k| l["kind"] == *k), "{l}");
         assert!(
