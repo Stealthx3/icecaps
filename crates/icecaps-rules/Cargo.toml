@@ -11,6 +11,8 @@ publish.workspace = true
 
 [dependencies]
 serde_json.workspace = true
+# The libraries' stable hash, to recognise a capture's placeholder addresses when hashed.
+sha2 = "0.10"
 
 [lints]
 workspace = true

@@ -83,6 +83,16 @@ The proposal for IceCaps 1.1 (for Windows), in the same shape as the Bluetooth j
   keyboard, touchpad and speakers. Ids are compared exactly as sent: the form is fixed as lower case
   without braces, so IceCaps doesn't normalise. A library that sends another form has a bug, as the
   Bluetooth hash did.
+- **Captures.** Captures number containers and serials (`container1`, `redacted-serial-1`), counted from
+  1 in each one (DisplayCaps since displaycaps#49, AudioCaps since audiocaps#53, InputCaps before);
+  live snapshots keep the hash. `container1` in a DisplayCaps capture says nothing about `container1` in
+  an InputCaps capture. So a value that a capture numbered never joins across libraries: the join
+  takes a GUID or a `sha256:` hash and nothing else. When the rule is built it gets a test for this, as
+  the Bluetooth one has (`a_captures_numbered_address_joins_nothing`).
+- **Open question, for the capture part:** a combined capture is three separate captures today, each
+  with its own numbering, so it loses every such join. One shared numbering for the whole bundle would
+  keep the joins inside it and still not link two bundles. It needs the libraries' `capture` to take the
+  numbering from outside, so it is a question for all four.
 - **With the sink key (rests on an unverified claim).** *Unverified until real hardware shows it:*
   that Windows gives a monitor and its HDMI audio endpoint one container. Microsoft's documents
   describe containers for USB and Bluetooth units; for a monitor's HDMI audio function it is our
