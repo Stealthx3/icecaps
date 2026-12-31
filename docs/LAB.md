@@ -41,3 +41,8 @@ receives with the working tree.
   the 3-guest cap while it runs: count first.
 - Then `icesuite lab put build/captures /home/lab/src/build` and
   `icesuite lab run 'bash scripts/import-scenarios.sh'` make `tests/fixtures/scenarios/`.
+
+## Fuzzing
+`scripts/fuzz.sh short 60` runs each target for a minute; CI does that on every pull request. The long
+run is the lab's, before a release: `seed`, then `start 3600` (or more) on the main guest, then `summary`.
+It needs `cargo install --locked cargo-fuzz`. What it finds becomes a test in `crates/icecaps-rules`.
