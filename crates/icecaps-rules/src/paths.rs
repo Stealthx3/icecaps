@@ -14,6 +14,8 @@ pub const AC_TRANSPORT: &str = "/transport";
 pub const AC_DIRECTION: &str = "/direction";
 /// AudioCaps endpoint: the sink's key (wrapped), from the EDID.
 pub const AC_SINK_KEY: &str = "/sink/identity/sink_key";
+/// AudioCaps endpoint: how the sink's key was derived; says why when it names only the model.
+pub const AC_SINK_KEY_FROM: &str = "/sink/identity/sink_key/provenance/source/from";
 /// AudioCaps endpoint: the ELD's audio sync delay (wrapped, ms).
 pub const AC_SYNC_DELAY: &str = "/sink/sync_delay_ms";
 /// AudioCaps endpoint: devices behind the sink, read over CEC (wrapped list).
