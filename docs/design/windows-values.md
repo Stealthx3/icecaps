@@ -41,38 +41,65 @@ match. That is the wanted default: no match, so `unknown`, or the link isn't mad
 
 ## 3. The container id: a new join
 
-InputCaps sets the shared form for Windows, and the other two libraries are to follow it:
+InputCaps sets the shared form for Windows, and the other two libraries are to follow it. As
+first written (InputCaps `feat/windows-devices-2`), the id is plain text:
 
 ```json
 {"kind": "pnp_container", "id": "6f5c3a2e-1b4d-4c8e-9a7f-2d3e4f5a6b7c"}
 ```
 
 The `id` is `DEVPKEY_Device_ContainerId`, lower case, without braces. The null container
-`00000000-0000-0000-ffff-ffffffffffff` is never a key. Windows gives one container to everything in
-one physical box: a monitor and its HDMI audio endpoint, a headset's audio and its buttons, a pad's
-HID and its audio jack.
+`00000000-0000-0000-ffff-ffffffffffff` is never a key. Windows gives one container to the parts of
+one physical unit: a headset's audio and its buttons, a pad's HID and its audio jack, and (see the
+sink-key point below, unverified) a monitor and its HDMI audio endpoint.
+
+**The container id identifies a physical unit, so it is a sensitive value.** For a USB device with a
+serial number, Windows derives the container id from the serial, vendor id, product id and revision
+(a name-based UUID), or the device fixes it in firmware (Microsoft Learn, "How USB Devices are
+Assigned Container IDs" and "Avoiding Device Container Conflicts"). It is then the same on every PC
+the unit is plugged into, like a serial number or a Bluetooth address. So the libraries export it
+the way they export a Bluetooth address: a sensitive value, `{"kind": …, "clear": "…"}` or
+`{"kind": …, "redacted": "sha256:…"}`. They collect what the app asks for, and the app (or
+icereport) decides what to censor. The coordinating session is routing this to all three libraries
+(31 Dec). The key would read:
+
+```json
+{"kind": "pnp_container", "id": {"kind": "container_id", "redacted": "sha256:0123456789abcdef"}}
+```
+
+The sensitive-kind name is the libraries' choice; IceCaps reads only `clear` and `redacted`.
 
 The proposal for IceCaps 1.1 (for Windows), in the same shape as the Bluetooth join:
 
-- **Rule.** Items in two or more parts with an equal `pnp_container` id are one device: one
-  `same_device` link per id, `matched`, every such endpoint and device a member. The evidence is
-  "the same Plug and Play container in AudioCaps and InputCaps" plus the id. It isn't personal (a
-  random GUID per box, the same in every app); the libraries' privacy notes decide if that changes.
-- **Defence in depth.** IceCaps ignores the null container even if a library sends it, and ids
-  are compared exactly as sent. The form is fixed as lower case without braces, so IceCaps doesn't
-  normalise; a library that sends another form is a library bug, as the Bluetooth hash was.
-- **With the sink key.** On Windows a display and its HDMI audio endpoint can be joined both by sink
-  key and by container. A container match is stronger: it breaks the tie when two monitors of one
-  model share a sink key (C-05). The pair rule then reads: same container → `matched`; same sink key
-  with no container on either side → `matched` as today; same sink key but different containers →
-  two devices, no link, and the evidence says why.
+- **Rule.** Items in two or more parts whose `pnp_container` ids are equal, both `clear` and equal
+  or both `redacted` with the same `sha256:` hash, are one device: one `same_device` link per id,
+  `matched`, every such endpoint and device a member. Different redaction policies in two libraries
+  (one hashed, one in the clear) or the `redacted` mask match nothing. The evidence names the hash
+  ("the same Plug and Play container hash sha256:… in AudioCaps and InputCaps") and never prints a
+  clear id. This is the Bluetooth rule (`same_device`, P3 design) with another key.
+- **The null container.** The libraries never send it. IceCaps also ignores it, in the clear and as
+  its hash (a constant, since the hash is unsalted), so a library bug can't join a laptop's
+  keyboard, touchpad and speakers. Ids are compared exactly as sent: the form is fixed as lower case
+  without braces, so IceCaps doesn't normalise. A library that sends another form has a bug, as the
+  Bluetooth hash did.
+- **With the sink key (rests on an unverified claim).** *Unverified until real hardware shows it:*
+  that Windows gives a monitor and its HDMI audio endpoint one container. Microsoft's documents
+  describe containers for USB and Bluetooth units; for a monitor's HDMI audio function it is our
+  expectation, not a measurement. If it holds, a display and its HDMI audio endpoint can be joined
+  both by sink key and by container. A container match is then the stronger one: it breaks the tie
+  when two monitors of one model share a sink key (C-05). The pair rule would read: same container →
+  `matched`; same sink key with no container on either side → `matched` as today; same sink key but
+  different containers → two devices, no link, and the evidence says why. Until a capture from real
+  hardware (two same-model monitors, or one TV with HDMI audio) confirms it, the sink-key pairing
+  stays as it is and the container join covers only what both sides report.
 - **What the libraries must add.** InputCaps has the key (1.2.0-dev). AudioCaps (Windows on its held
   1.2) and DisplayCaps (1.2.0-dev) have no `pnp_container` yet. AudioCaps has `pnp_device` (the
   adapter or monitor instance id, partly redacted), which isn't a container. Request, through the
   coordinating session: both add `pnp_container` in InputCaps' form to every endpoint whose device
   has a container, by their 1.2.
-- **Unit cases** as for Bluetooth: match across two and three parts; the null container; one side
-  missing; two same-model monitors told apart by container.
+- **Unit cases** as for Bluetooth: match across two and three parts, in the clear and hashed;
+  policies that differ; the mask; the null container, clear and hashed; one side missing; and, once
+  the monitor claim is confirmed, two same-model monitors told apart by container.
 
 ## 4. The library itself on Windows
 
