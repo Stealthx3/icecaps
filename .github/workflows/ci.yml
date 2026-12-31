@@ -51,6 +51,12 @@ jobs:
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends edid-decode
+      - name: TEMPORARY - what edid-decode's conformity check says about the latency edges
+        run: |
+          edid-decode --version || true
+          for v in tv-hdmi synthetic-latency synthetic-latency-limits synthetic-latency-reserved; do
+            echo "== $v"; edid-decode --check --skip-hex-dump "parity/edid/$v.bin" | grep -i -E 'latency|fail|warn|invalid|conform' || true
+          done
       - run: bash tools/parity/oracle-check.sh
   rust:
     name: fmt, clippy, tests, parity runner, cargo-deny
