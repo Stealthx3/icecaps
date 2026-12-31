@@ -15,6 +15,8 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Added
 
+- The release workflow (`.github/workflows/release.yml`, `docs/RELEASE.md`): a version tag builds, checks and
+  scans the archive and stops at a draft release for the owner to publish.
 - Fuzz targets for the scope and options JSON, for the cross-check rules, and for EDIDs in AudioCaps' and
   DisplayCaps' parsers, which must agree (`scripts/fuzz.sh`), a minute each on every pull request; and a test that tries every single change to a machine that has
   everything (25,704 of them).
