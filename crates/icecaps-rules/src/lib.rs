@@ -103,8 +103,8 @@ struct Pair<'a> {
     display: Option<&'a Value>,
     confidence: Confidence,
     evidence: Vec<String>,
-    /// Connected displays of the endpoint's model when nothing says which one it plays on (then
-    /// `display` is `None`); empty otherwise.
+    /// Connected displays the endpoint's sink key fits when nothing says which one it plays on
+    /// (then `display` is `None`); empty otherwise.
     candidates: Vec<&'a Value>,
 }
 
@@ -113,24 +113,24 @@ fn model_level(key: &str) -> bool {
     key.matches('-').count() == 1
 }
 
-/// The connected displays an audio endpoint's sink key can mean without telling them apart: two or
-/// more of one model, or units of that model when the key has no serial. Empty when the key
-/// identifies the display, or no display is of that model.
-fn same_model<'a>(key: &str, disps: &[&'a Value]) -> Vec<&'a Value> {
-    if !model_level(key) {
-        return Vec::new();
-    }
-    let units = format!("{key}-");
-    let of: Vec<(&Value, bool)> = disps
+/// The connected displays an audio endpoint's sink key fits without telling them apart. A key
+/// identifies a display only when exactly one connected display has it, so this is empty then, and
+/// when none fits. Several displays share a key when they state no serial, when they carry the
+/// same filler serial, or when one display is on two connectors. A key without a serial also fits
+/// every unit of its model.
+fn undecided<'a>(key: &str, disps: &[&'a Value]) -> Vec<&'a Value> {
+    let units = model_level(key).then(|| format!("{key}-"));
+    let fits: Vec<(&Value, bool)> = disps
         .iter()
         .filter_map(|d| {
             let k = known_str(d, paths::DC_SINK_KEY)?;
-            (k == key || k.starts_with(&units)).then_some((*d, k == key))
+            let unit = units.as_deref().is_some_and(|u| k.starts_with(u));
+            (k == key || unit).then_some((*d, k == key))
         })
         .collect();
-    match of.as_slice() {
+    match fits.as_slice() {
         [(_, true)] => Vec::new(),
-        _ => of.into_iter().map(|(d, _)| d).collect(),
+        _ => fits.into_iter().map(|(d, _)| d).collect(),
     }
 }
 
@@ -151,8 +151,8 @@ fn pairs<'a>(
     for a in auds {
         let akey = known_str(a, paths::AC_SINK_KEY);
         let acon = drm_connector(a);
-        let candidates = akey.map(|k| same_model(k, &disps)).unwrap_or_default();
-        // A model that several displays share identifies none of them.
+        let candidates = akey.map(|k| undecided(k, &disps)).unwrap_or_default();
+        // A key that several displays share identifies none of them.
         let by_key = akey.filter(|_| candidates.is_empty()).and_then(|k| {
             disps
                 .iter()
@@ -189,7 +189,7 @@ fn pairs<'a>(
             }
         } else if let (Some(k), false) = (akey, candidates.is_empty()) {
             let mut evidence = vec![format!(
-                "the audio endpoint names only the model {k}, and the connected displays of that model are {}: which one it plays on is not reported",
+                "can't tell which display it plays on: its sink key {k} fits {}",
                 ids(&candidates)
             )];
             // The library's own reason, when it gives one.
@@ -276,7 +276,7 @@ fn same_device(p: &Parts, pairs: &[Pair], alone: &[&Value]) -> Vec<Value> {
                 .collect();
             let ev = match known_str(d, paths::DC_SINK_KEY) {
                 _ if !shared.is_empty() => format!(
-                    "HDMI/DP audio endpoints name this display's model but not which display they play on: {}",
+                    "can't tell which HDMI/DP audio endpoint is this display's: the sink keys of {} fit it and don't single it out",
                     ids(&shared)
                 ),
                 Some(k) => format!(
@@ -554,7 +554,7 @@ fn audio_follows_picture(p: &Parts, pairs: &[Pair]) -> Option<Value> {
                 Confidence::Unknown,
                 m,
                 vec![format!(
-                    "the default sink {sink} plays on a connected display's model, but which display is not reported ({})",
+                    "can't tell which display the default sink {sink} plays on: its sink key fits {}",
                     ids(&pr.candidates)
                 )],
             ),

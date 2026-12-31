@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 check=0; [ "${1:-}" = --check ] && { check=1; shift; }
 ROOT="${1:-..}"
 # repo tag commit (keep in step with Cargo.toml and docs/DECISIONS.md)
-PINS="audiocaps v1.1.4 COMMIT-OF-THE-TAG
+PINS="audiocaps v1.1.4 bd7270c220be5003b64f2a4c1c9b3bbca6484f15
 displaycaps v1.1.0 b69e0c23ddc9f65ca66fb1e43fb437f20193386e
 inputcaps v1.1.1 3834794478cf8437f2a103da0ee11fcedfed7ad3"
 bad=0

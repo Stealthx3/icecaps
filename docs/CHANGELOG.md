@@ -6,10 +6,10 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Fixed
 
-- Two connected displays of one model: when an audio endpoint names only the model, it joins neither
-  display. If the displays stated no serial, both audio outputs used to join the first one as
-  `matched`. `audio_follows_picture` is then `unknown`, not a warning about another device, and
-  the evidence passes on AudioCaps' reason (refinement C-05).
+- Two connected displays of one model: an audio output whose sink key fits both joins neither, and the
+  answers say they can't tell (refinement C-05). Before, displays with no serial, or with the same
+  filler serial, had both outputs joined to the first one as `matched`. `audio_follows_picture` is
+  then `unknown`, not a warning about another device, and the evidence passes on AudioCaps' reason.
 
 ### Added
 
@@ -20,10 +20,22 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Changed
 
-- AudioCaps 1.1.4 and InputCaps 1.1.1. The combined snapshot reads all three versions from the
-  libraries (`ac_version()` is new). The zruntime workaround and the linker wrapper's soname filter are
-  gone, since AudioCaps declares the feature and has a `soname` feature of its own. The sandbox gate
-  expects no `SANDBOX_PERMISSION_MISSING` from any library once the required permissions are granted.
+- AudioCaps 1.1.4 and InputCaps 1.1.1. **Three answers change for an app that uses IceCaps:**
+  - **The sink key, with two connected displays of one model** (AudioCaps): both audio outputs now
+    report the model's key (`HEC-a030`) instead of the first display's (`HEC-a030-<serial hash>`), and no
+    connector. Settings an app stored under the old key aren't found in this setup; fall back to the
+    user's choice, not to a guess. `same_device` joins neither output, so
+    `icecaps_can_play` with a NULL `display_id` has no display to ask: pass the display's id. One
+    display of a model: nothing changes.
+  - **`SANDBOX_PERMISSION_MISSING`** (AudioCaps): it now means the same in all three parts, a
+    *required* permission is missing, so an app can show it as is. A Flatpak with only
+    `--socket=pulseaudio`, and a snap on a machine with nothing to play on, no longer get it. Optional
+    gaps stay in `environment.sandbox`.
+  - **Bluetooth input devices that BlueZ carries over uhid** (InputCaps): physical instead of
+    virtual, with a stable id. An id saved earlier for one changes once.
+- All three versions in the combined snapshot come from the libraries (`ac_version()` is new). The
+  zruntime workaround and the linker wrapper's soname filter are gone: AudioCaps declares the feature
+  and has a `soname` feature of its own.
 - CEC runs in at most one library per probe (refinement C-22): when several options sections ask
   for it, IceCaps keeps the first of InputCaps, AudioCaps, DisplayCaps and turns it off in the
   others; the combined snapshot's new `cec` object says which.

@@ -1,0 +1,81 @@
+{
+  "name": "two-same-model",
+  "what": "AudioCaps' synthetic-hdmi-two-same-model (two TVs of one model on one GPU, serials 1001 and 1002), read by both AudioCaps and DisplayCaps. AudioCaps can't say which TV each output plays on (refinement C-05), so nothing may join: two outputs and two TVs, each alone and unknown. No sound server and no latency in the fixture. Written by hand from the two libraries' documented answers, not blessed.",
+  "parts": {
+    "audio": "audiocaps-ffi:synthetic-hdmi-two-same-model",
+    "display": "audiocaps-ffi:synthetic-hdmi-two-same-model",
+    "input": null
+  },
+  "links": [
+    {
+      "kind": "audio_follows_picture",
+      "confidence": "unknown",
+      "members": [],
+      "result": {
+        "state": "unknown"
+      }
+    },
+    {
+      "kind": "av_sync",
+      "confidence": "unknown",
+      "members": [
+        "audio:alsa:card0/pcm3p"
+      ],
+      "result": {
+        "state": "unknown",
+        "audio_delay_ms": null
+      }
+    },
+    {
+      "kind": "av_sync",
+      "confidence": "unknown",
+      "members": [
+        "audio:alsa:card0/pcm7p"
+      ],
+      "result": {
+        "state": "unknown",
+        "audio_delay_ms": null
+      }
+    },
+    {
+      "kind": "same_device",
+      "confidence": "unknown",
+      "members": [
+        "audio:alsa:card0/pcm3p"
+      ],
+      "result": null
+    },
+    {
+      "kind": "same_device",
+      "confidence": "unknown",
+      "members": [
+        "audio:alsa:card0/pcm7p"
+      ],
+      "result": null
+    },
+    {
+      "kind": "same_device",
+      "confidence": "unknown",
+      "members": [
+        "display:card0-HDMI-A-1"
+      ],
+      "result": null
+    },
+    {
+      "kind": "same_device",
+      "confidence": "unknown",
+      "members": [
+        "display:card0-HDMI-A-2"
+      ],
+      "result": null
+    },
+    {
+      "kind": "setup",
+      "confidence": "unknown",
+      "members": [],
+      "result": {
+        "name": null
+      }
+    }
+  ]
+}
