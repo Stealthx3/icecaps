@@ -11,7 +11,8 @@ pub mod paths;
 pub mod sections;
 
 use paths::{
-    BluetoothAddress, bluetooth_address, dotted, drm_connector, known, known_str, list, parent, physical_address,
+    BluetoothAddress, bluetooth_address, dotted, drm_connector, known, known_str, list, parent,
+    physical_address,
 };
 use serde_json::{Value, json};
 
@@ -396,10 +397,11 @@ fn bluetooth(p: &Parts) -> Vec<Value> {
         }
         for (addr, members) in mine {
             if matches!(addr, BluetoothAddress::Numbered(_)) {
-                let ev = "can't tell which Bluetooth device this is in the other part: its address was \
+                let ev =
+                    "can't tell which Bluetooth device this is in the other part: its address was \
                           numbered when the capture was made, and each library's capture numbers \
                           addresses on its own"
-                    .to_string();
+                        .to_string();
                 out.push(link(
                     "same_device",
                     Confidence::Unknown,

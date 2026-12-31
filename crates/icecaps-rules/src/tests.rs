@@ -532,14 +532,23 @@ fn captures_whose_first_devices_are_the_same_say_they_cannot_tell() {
         let i = json!({ "devices": [inc_bt("bluetooth-headset", form, value)] });
         assert_numbered(&a, &i, 2);
         let l = run(Some(&a), None, Some(&i));
-        assert_eq!(of(&l, "same_device")[0]["members"].as_array().unwrap().len(), 2);
+        assert_eq!(
+            of(&l, "same_device")[0]["members"]
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
     }
 }
 
 #[test]
 fn numbered_addresses_beside_real_ones() {
     // The last number, hashed; and nothing to say when the other part has no Bluetooth device.
-    let a = audio(vec![ac_bt("bt:x", "redacted", "sha256:04431b247b5b4e00")], None);
+    let a = audio(
+        vec![ac_bt("bt:x", "redacted", "sha256:04431b247b5b4e00")],
+        None,
+    );
     let i = json!({ "devices": [inc_bt("bluetooth-x", "redacted", "sha256:04431b247b5b4e00")] });
     assert_numbered(&a, &i, 2);
     let none = json!({ "devices": [] });
