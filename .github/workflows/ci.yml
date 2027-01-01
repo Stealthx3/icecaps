@@ -92,11 +92,17 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends build-essential pkg-config clang \
             libclang-dev libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev \
             libjack-jackd2-dev libdbus-1-dev libdrm-dev libwayland-dev libxcb1-dev \
-            libxcb-randr0-dev libudev-dev
+            libxcb-randr0-dev libudev-dev python3-jsonschema
       - run: rustup show active-toolchain
       - run: cargo fmt --all --check || { cargo fmt --all; git diff > /dev/stderr; }
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - name: The snapshot's schema lets additions in and notices mistakes
+        run: |
+          for s in living-room desk deck; do
+            cargo run -q --locked -p icecaps-cli -- replay "tests/fixtures/scenarios/$s" > "$RUNNER_TEMP/$s.json"
+          done
+          /usr/bin/python3 scripts/check-schema.py "$RUNNER_TEMP"/{living-room,desk,deck}.json
       - name: Parity runner (AudioCaps and DisplayCaps against every vector)
         run: cargo run --locked -p icecaps-parity
       - run: cargo install --locked "cargo-deny@$CARGO_DENY_VERSION"
