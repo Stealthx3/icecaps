@@ -13,8 +13,10 @@ if [ "${1:-}" != inside ]; then
   [ -n "$K" ] || exit 1
   sudo chmod a+rw /dev/kvm; sudo chmod a+r /boot/vmlinuz-"$K"
   mkdir -p "$W"; T=crates/icecaps-ffi/syslibs/tests
-  for v in linked normal; do [ $v = linked ] && export ICECAPS_SYSLIBS=linked || unset ICECAPS_SYSLIBS; bash scripts/build-portable.sh | tail -1 | cut -c1-40; mkdir "$W/$v"; cp target/portable/libicecaps.so.1 "$W/$v/"; done
-  cc -O1 -g -Iinclude $T/live.c "$W/normal/libicecaps.so.1" -pthread -ldl -o "$W/live"; cc -O1 -g race.c -lasound -pthread -o "$W/race"
+for v in $BUILDS; do unset ICECAPS_SYSLIBS; b=build-symbols.sh; [ $v != linked ] || export ICECAPS_SYSLIBS=linked; [ $v != asan ] || b=build-asan.sh
+    bash $b > build.log 2>&1 || { tail -30 build.log; exit 1; }; mkdir "$W/$v"; cp target/portable/libicecaps.so.1 "$W/$v/"; done
+  cc -O1 -g -Iinclude parts.c "$W/${BUILDS%% *}/libicecaps.so.1" -pthread -Wl,--allow-shlib-undefined -o "$W/parts"; echo "$CASES" > "$W/cases"
+  cc -O1 -g -Iinclude $T/live.c "$W/${BUILDS%% *}/libicecaps.so.1" -pthread -ldl -Wl,--allow-shlib-undefined -o "$W/live"; cc -O1 -g race.c -lasound -pthread -o "$W/race"
   timeout 2400 script -qec "vng -v -r /boot/vmlinuz-$K --cpus 4 --memory 6G --user root --rwdir $W --qemu-opts='-device intel-hda -device hda-duplex' -- bash $PWD/race.sh inside" /dev/null > vm.log 2>&1; echo "vm: $?"
   grep -q '^results' "$W/out" 2>/dev/null || tail -40 vm.log; cat "$W/out"; exit
 fi
@@ -25,8 +27,27 @@ Xvfb :7 > /dev/null 2>&1 & pipewire > /tmp/pw.log 2>&1 & sleep 1; wireplumber > 
 for _ in $(seq 50); do pactl info > /dev/null 2>&1 && break; sleep 0.2; done; pactl load-module module-null-sink sink_name=ice-null; sleep 2; pactl info | grep 'Server Name'
 ulimit -c unlimited; echo '/tmp/cores/core.%p' > /proc/sys/kernel/core_pattern
 S0=$SECONDS
-many() { local l="$1" n="$2" bad=0 r; shift 2; : > /tmp/why; for _ in $(seq "$n"); do timeout 60 "$@" > /tmp/o 2>&1; r=$?; [ $r = 0 ] || { bad=$((bad + 1)); echo "$r $(grep -v '^ALSA lib' /tmp/o | head -1)" >> /tmp/why; }; done; echo "$l: $bad of $n failed ($((SECONDS - S0)) s)"; sort /tmp/why | uniq -c; }
-cores() { local c; c=$(ls /tmp/cores/core.* 2>/dev/null | head -2); for c in $c; do echo "--- $1, $c"; gdb -batch -ex bt -ex 'thread apply all bt 14' "$2" "$c" 2>/dev/null | grep -E '^#|^Thread' | cut -c1-190 | head -90; done; rm -f /tmp/cores/core.*; }
-for k in 1 2; do for v in linked normal; do LD_LIBRARY_PATH=$W/$v many "$v" 400 "$W/live" threads ice-null; LD_LIBRARY_PATH=$W/$v cores "$v" "$W/live"; done; done
-for v in linked normal; do export LD_LIBRARY_PATH=$W/$v; for k in 1 2 3; do timeout 400 valgrind --fair-sched=yes --undef-value-errors=no --num-callers=24 --log-file=/tmp/v "$W/live" threads '' > /dev/null 2>&1; echo "valgrind, $v, run $k: $(grep 'ERROR SUMMARY' /tmp/v) ($((SECONDS - S0)) s)"; grep -A60 -m1 'Invalid\|Mismatched' /tmp/v | cut -c1-170 > /tmp/v1; [ -s /tmp/v1 ] && { cat /tmp/v1; break; }; done; done; unset LD_LIBRARY_PATH
+# BUILD WHAT HOW N: what is the program's letters or "all" (icecaps_probe); at most 420 seconds each, the count is what ran.
+while read -r v what how n <&3; do
+  [ -n "$v" ] || continue
+  cmd=("$W/parts" "$what"); [ "$what" != all ] || cmd=("$W/live" threads '')
+  e=(LD_LIBRARY_PATH="$W/$v"); pre=()
+  case "$how" in
+    plain) ;;
+    no-pipewire) e+=(PIPEWIRE_REMOTE=/nonexistent/none) ;;
+    no-pulse) e+=(PULSE_SERVER=unix:/nonexistent/none) ;;
+    no-cards) pre=(unshare -m bash -c 'mount -t tmpfs none /dev/snd; mount -t tmpfs none /proc/asound; exec "$@"' x) ;;
+    check) e+=(LD_PRELOAD=libc_malloc_debug.so.0 MALLOC_CHECK_=3 MALLOC_PERTURB_=165) ;;
+    perturb) e+=(MALLOC_PERTURB_=165) ;;
+    asan) e+=(LD_PRELOAD=libasan.so.8 ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0) ;;
+  esac
+  bad=0; ran=0; s=$SECONDS; : > /tmp/why; : > /tmp/first
+  while [ $ran -lt "$n" ] && [ $((SECONDS - s)) -lt 420 ]; do
+    ran=$((ran + 1)); "${pre[@]}" timeout 60 env "${e[@]}" "${cmd[@]}" < /dev/null > /tmp/o 2>&1; r=$?
+    [ $r = 0 ] || { bad=$((bad + 1)); echo "exit $r $(grep -v '^ALSA lib' /tmp/o | grep -m1 . | cut -c1-120)" >> /tmp/why; [ -s /tmp/first ] || cp /tmp/o /tmp/first; }
+  done
+  echo "COUNT $v $what $how: $bad of $ran failed in $((SECONDS - s)) s"; sort /tmp/why | uniq -c | sort -rn | head -6
+  grep -A70 -m1 'ERROR: AddressSanitizer' /tmp/first | cut -c1-180
+  for c in $(ls /tmp/cores/core.* 2>/dev/null | head -2); do echo "--- core"; LD_LIBRARY_PATH="$W/$v" gdb -batch -ex bt -ex 'thread apply all bt 12' "${cmd[0]}" "$c" 2>/dev/null | grep -E '^#|^Thread' | cut -c1-190 | head -110; done; rm -f /tmp/cores/core.*
+done 3< "$W/cases"
 echo end
