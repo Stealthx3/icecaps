@@ -54,7 +54,8 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 
 The release checks, the hour of fuzzing included, are in `docs/gates/1.0.md`. They ran with AudioCaps
 1.1.5; with 1.1.6 the examples, sandbox and new memory checks were run again, as that page says. The
-draft step of the release workflow has never run; the first tag runs it.
+release workflow is rehearsed on the version pull request, up to creating the draft; `docs/RELEASE.md` says what only the
+first tag can show.
 
 ## Known limits in 1.0
 

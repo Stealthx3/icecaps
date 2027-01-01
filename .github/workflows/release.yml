@@ -3,7 +3,9 @@
 # DRAFT GitHub release. It stops there: publishing the draft is the owner's, and so is the tag
 # (docs/RELEASE.md). The build job can only read. The draft job is the only one that may write, and
 # it runs nothing from the repository.
-# A pull request that changes the release's own files builds and checks the same way, without a draft.
+# A pull request that changes the release's own files builds and checks the same way, without a draft. When it
+# has the release notes of the version in Cargo.toml, it also rehearses the draft job: the same steps, with a
+# token that can only read and a tag name that can't exist, up to GitHub's answer that there is no such tag.
 name: Release
 on:
   push:
@@ -12,6 +14,7 @@ on:
     paths:
       - .github/workflows/release.yml
       - scripts/release-check.sh
+      - docs/release-notes/**
 permissions:
   contents: read
 concurrency:
@@ -27,24 +30,47 @@ jobs:
     outputs:
       name: ${{ steps.pack.outputs.name }}
       sha256: ${{ steps.pack.outputs.sha256 }}
+      tag: ${{ steps.mode.outputs.tag }}
+      rehearsal: ${{ steps.mode.outputs.rehearsal }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: A release, a rehearsal or only a build
+        id: mode
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          elif [ -f "docs/release-notes/v$version.md" ]; then
+            # Not a name this workflow's tag filter takes, and the archive says what it is.
+            { echo "tag=v$version-rehearsal"; echo "rehearsal=true"; echo "notes=v$version"
+              echo "version=$version-rehearsal.$GITHUB_RUN_NUMBER"; } >> "$GITHUB_OUTPUT"
+          fi
       - name: The tag, the version, the notes and the pins agree
-        if: github.event_name == 'push'
-        run: bash scripts/release-check.sh "$GITHUB_REF_NAME"
+        if: steps.mode.outputs.tag
+        env:
+          NOTES: ${{ steps.mode.outputs.notes }}
+        run: |
+          [ -z "$NOTES" ] || sed -i "s/^## \[${NOTES#v}\] - DATE$/## [${NOTES#v}] - $(date +%F)/" docs/CHANGELOG.md
+          bash scripts/release-check.sh "${NOTES:-$GITHUB_REF_NAME}"
+          [ -z "$NOTES" ] || git checkout -q -- docs/CHANGELOG.md
+      # A rehearsal's commit isn't on main yet: it asks the same of main's latest commits.
       - name: The tagged commit is on main, and its CI passed there
-        if: github.event_name == 'push'
+        if: steps.mode.outputs.tag
         env:
           GH_TOKEN: ${{ github.token }}
+          REHEARSAL: ${{ steps.mode.outputs.rehearsal }}
         run: |
-          sha="$(git rev-parse HEAD)"
-          git merge-base --is-ancestor "$sha" origin/main || { echo "$sha is not on main" >&2; exit 1; }
-          run="$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --commit "$sha" --status success --json databaseId --jq '.[0].databaseId // empty')"
-          [ -n "$run" ] || { echo "no passed CI run on main for $sha" >&2; exit 1; }
-          echo "CI run $run passed for $sha"
+          commits="$(git rev-parse HEAD)"
+          [ "$REHEARSAL" != true ] || commits="$(git rev-list --first-parent -5 origin/main)"
+          for sha in $commits; do
+            git merge-base --is-ancestor "$sha" origin/main || { echo "$sha is not on main" >&2; exit 1; }
+            run="$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --commit "$sha" --status success --json databaseId --jq '.[0].databaseId // empty')"
+            [ -z "$run" ] || { echo "CI run $run passed for $sha"; exit 0; }
+          done
+          echo "no passed CI run on main for" $commits >&2; exit 1
       # The libraries the C example and the CLI load when the archive is checked.
       - run: |
           sudo apt-get update -qq
@@ -52,9 +78,13 @@ jobs:
             libpulse0 libjack-jackd2-0 libdbus-1-3 libdrm2 libwayland-client0 libxcb1 libxcb-randr0 \
             libudev1 podman
       - name: Portable build (Ubuntu 24.04 container)
+        env:
+          ICECAPS_VERSION: ${{ steps.mode.outputs.version }}
         run: bash scripts/build-portable.sh
       - name: Package and check
         id: pack
+        env:
+          ICECAPS_VERSION: ${{ steps.mode.outputs.version }}
         run: |
           bash scripts/package-release.sh
           f="$(basename target/dist/*.tar.gz)"
@@ -66,17 +96,19 @@ jobs:
       - name: PII scan of the archive and its binaries' strings
         run: bash scripts/scan-archive.sh target/dist/*.tar.gz
       - name: The notes for the draft
-        if: github.event_name == 'push'
-        run: cp "docs/release-notes/$GITHUB_REF_NAME.md" target/dist/NOTES.md
+        if: steps.mode.outputs.tag
+        env:
+          NOTES: ${{ steps.mode.outputs.notes }}
+        run: cp "docs/release-notes/${NOTES:-$GITHUB_REF_NAME}.md" target/dist/NOTES.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'push'
+        if: steps.mode.outputs.tag
         with:
           name: release
           path: |
             target/dist/*.tar.gz
             target/dist/*.tar.gz.sha256
             target/dist/NOTES.md
-          retention-days: 30
+          retention-days: ${{ steps.mode.outputs.rehearsal && 1 || 30 }}
           if-no-files-found: error
   draft:
     name: Draft release (the owner publishes it)
@@ -90,9 +122,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TAG: ${{ github.ref_name }}
+      REHEARSAL: "false"
       NAME: ${{ needs.build.outputs.name }}
       SHA256: ${{ needs.build.outputs.sha256 }}
-    steps:
+    # The rehearsal below runs these same steps.
+    steps: &draft
       - name: Take the files the build job made
         run: gh run download "$GITHUB_RUN_ID" --name release --dir dist
       - name: They are the ones it checked
@@ -103,8 +137,18 @@ jobs:
           sha256sum -c "$NAME.tar.gz.sha256"
       - name: Draft
         run: |
-          gh release create "$TAG" "dist/$NAME.tar.gz" "dist/$NAME.tar.gz.sha256" --draft --verify-tag \
-            --title "IceCaps ${TAG#v}" --notes-file dist/NOTES.md
+          create() {
+            gh release create "$TAG" "dist/$NAME.tar.gz" "dist/$NAME.tar.gz.sha256" --draft --verify-tag \
+              --title "IceCaps ${TAG#v}" --notes-file dist/NOTES.md
+          }
+          if [ "$REHEARSAL" != false ]; then
+            if answer="$(create 2>&1)"; then echo "a rehearsal created something: $answer" >&2; exit 1; fi
+            echo "$answer"
+            grep -qF "tag $TAG doesn't exist in the repo" <<< "$answer" || { echo "not the expected answer" >&2; exit 1; }
+            echo "Rehearsed up to the missing tag. Nothing was created." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          create
           [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ] || { echo "the release is not a draft" >&2; exit 1; }
           {
             echo "### Draft release $TAG"
@@ -113,3 +157,19 @@ jobs:
             echo
             echo "Not published. The owner reads the draft and publishes it (docs/RELEASE.md)."
           } >> "$GITHUB_STEP_SUMMARY"
+  rehearse:
+    name: Rehearsal of the draft (creates nothing)
+    needs: build
+    if: github.event_name == 'pull_request' && needs.build.outputs.rehearsal == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.build.outputs.tag }}
+      REHEARSAL: "true"
+      NAME: ${{ needs.build.outputs.name }}
+      SHA256: ${{ needs.build.outputs.sha256 }}
+    steps: *draft

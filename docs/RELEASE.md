@@ -22,9 +22,15 @@ passed, pushes the tag and publishes the draft. The workflow does the rest and s
 **If something is wrong before publishing,** delete the draft, fix it with a new pull request and use the
 next version number. A tag that was pushed is never moved.
 
-**The draft step has never run.** It only runs on a pushed version tag, so its first run is the first
-release. It fails safely: without a draft nothing is public, and the checked archive stays as the run's
-artifact `release` for 30 days.
+**The rehearsal.** A version pull request runs the whole workflow without releasing anything: the checks before the
+build (with today's date in place of `DATE`), the archive, its scan, handing the files to the draft job, and the same
+steps and `gh release create` command as the real one. It can't create a release: its token only reads, and its tag,
+`vx.y.z-rehearsal`, doesn't exist, which is the answer it must get. Its archive is named `x.y.z-rehearsal.<run>` and
+kept for a day.
+
+**What only the first real tag shows:** that the draft job's token may write, and that the draft can be read back as a
+draft. It fails safely: without a draft nothing is public, and the checked archive stays as the run's artifact
+`release` for 30 days.
 
 **A fix in one of the three libraries** means a new IceCaps patch release the same way.
 `bash scripts/set-pin.sh LIBRARY VERSION` moves the pin everywhere it is written.
