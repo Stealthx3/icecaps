@@ -50,7 +50,24 @@ if [ $mode = archive ]; then
 fi
 probe linked /tmp/linked
 diff /tmp/linked.txt /tmp/all.txt > /tmp/diff && echo "  $(wc -l < /tmp/all.txt) values, the same as the linked build's" || { bad "other answers than the linked build's"; head -20 /tmp/diff; }
-for k in $(seq 20); do live normal threads ice-null || { bad "first probe from eight threads (run $k)"; break; }; done; echo "  first probe from eight threads: 20 processes"
+# First probes from eight threads at once, N times. XAUTHORITY isn't set here, and without glibc's per-thread cache
+# damaged memory is noticed more often, so that this finds libraries that share something without a lock.
+at_once() { # build, N
+  local bad=0; : > /tmp/why
+  for _ in $(seq "$2"); do GLIBC_TUNABLES=glibc.malloc.tcache_count=0 live "$1" threads ice-null > /tmp/o 2>&1 || { echo "exit $?: $(grep -v '^ALSA lib' /tmp/o | head -1)" >> /tmp/why; bad=$((bad + 1)); }; done
+  echo "  first probes from eight threads, $1 build: $bad of $2 processes failed"; sort /tmp/why | uniq -c; [ $bad = 0 ]; }
+at_once linked 300 || bad "first probes from eight threads, also in the linked build"
+at_once normal 300 || bad "first probes from eight threads"
+# The same without luck: libXau's shared buffer may not be used by two threads at once (x11.c). The control must fail.
+LD_PRELOAD=/w/xau.so /w/x11 own 2> /dev/null; [ $? = 66 ] || bad "libXau: two connections at once weren't noticed, so this shows nothing"
+LD_LIBRARY_PATH=/w/normal timeout 120 env LD_PRELOAD=/w/xau.so /w/live threads '' 2> /tmp/o; rc=$?
+[ $rc = 0 ] && echo "  libXau: never used by two threads at once" || bad "libXau: $(tail -1 /tmp/o) (exit $rc)"
+# An X server that hangs up must not end the app with SIGPIPE (141). The control must show it.
+/w/x11 hang-up /tmp/.X11-unix/X9 & hang=$!; sleep 1
+pipes() { local n=0; for _ in $(seq 100); do DISPLAY=:9 "$@" > /dev/null 2>&1; [ $? != 141 ] || n=$((n + 1)); done; echo "$n"; }
+n="$(pipes /w/x11 own)"; [ "$n" != 0 ] || bad "SIGPIPE: the X server's hanging up had no effect, so this shows nothing"
+n="$(pipes live normal threads '')"; [ "$n" = 0 ] && echo "  an X server that hangs up doesn't end the app" || bad "SIGPIPE ended $n of 100 processes when the X server hung up"
+kill $hang
 CHANGE='pactl load-module module-null-sink sink_name=ice-later > /dev/null' live normal watch ice-later && echo "  watching saw the new output" || bad "watching"
 pactl unload-module "$(pactl list short modules | awk '/ice-later/ {print $1}')"; sleep 1
 LD_LIBRARY_PATH=/w/normal /w/app && echo "  an app with its own four libraries keeps them" || bad "the app's own libraries"

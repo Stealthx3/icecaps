@@ -7,7 +7,8 @@
 #     IceCaps' constructor, and when a later library has other default versions; a library that is missing or too old gives failure answers only (against imitations, in an empty container);
 #   - with the real libraries the answers are those of a build that links them, with each one missing IceCaps
 #     still loads and only that part is unknown, watching works, an app that links the same libraries keeps its
-#     own, and valgrind finds no invalid access (tests/container.sh).
+#     own, valgrind finds no invalid access, eight first probes at once don't damage memory, and an X server that
+#     hangs up doesn't end the app (tests/container.sh).
 # Needs podman, a C and C++ compiler and the four -dev packages: CI, or the lab's main guest. Leaves the normal portable
 # build in target/portable.
 set -euo pipefail
@@ -97,6 +98,8 @@ say "with the real libraries, in a container"
 cc -O1 -g -Wall -Wextra -Iinclude "$T/live.c" "$W/normal/libicecaps.so.1" -pthread -ldl -o "$W/live"
 cc -shared -fPIC -O1 -Wall -Wextra "$T/slow.c" -o "$W/slow.so"
 cc -O1 -g -Wall -Wextra "$T/open.c" -ldl -o "$W/open"
+cc -O1 -g -Wall -Wextra "$T/x11.c" -lxcb -pthread -o "$W/x11"
+cc -shared -fPIC -O1 -Wall -Wextra -DPRELOAD "$T/x11.c" -o "$W/xau.so"
 cc -shared -fPIC -O1 -Wall -Wextra -Iinclude "$T/early.c" "$W/normal/libicecaps.so.1" -o "$W/early.so"
 # shellcheck disable=SC2046
 cc -O1 -Wall -Iinclude -I"$S" $(pkg-config --cflags libpipewire-0.3) "$T/app.c" "$W/normal/libicecaps.so.1" -Wl,--no-as-needed \
