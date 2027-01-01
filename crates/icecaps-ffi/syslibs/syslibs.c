@@ -7,12 +7,14 @@
  *
  * - The names carry the library's version, and nothing else is searched for. ALSA's and PulseAudio's functions are
  *   looked up in the version that linking binds.
- * - A library that lacks even one function of the list is too old, and counts as missing as a whole.
+ * - A library that lacks even one function of the list, or has it only in another version, counts as missing as a
+ *   whole.
  * - For a missing library every function answers what the real one answers when it fails, so the caller takes
  *   its own error path and reports that part as unknown.
  * - Only a call that comes before IceCaps' constructor, from another library's, opens its library itself, and then
  *   waits for the loader like any dlopen. Several threads may do that at once: the first to finish decides for all.
- * - An opened library is never closed.
+ * - An opened library is never closed, and a missing one leaves no dlerror() behind: an app that opens IceCaps with
+ *   dlopen may look at that.
  * - Everything here is hidden: not exported, and never in the way of an app that uses these libraries itself. */
 #define _GNU_SOURCE
 #include <dlfcn.h>
@@ -65,9 +67,9 @@ static void *decided[LIBS];
 static char missing_mark;
 #define MISSING ((void *)&missing_mark)
 
+/* As linking binds it: in this version only, or any if the whole library has no versions. */
 static void *function(void *h, unsigned i) {
-    void *f = FUNCTIONS[i].version ? dlvsym(h, FUNCTIONS[i].name, FUNCTIONS[i].version) : NULL;
-    return f ? f : dlsym(h, FUNCTIONS[i].name);
+    return FUNCTIONS[i].version ? dlvsym(h, FUNCTIONS[i].name, FUNCTIONS[i].version) : dlsym(h, FUNCTIONS[i].name);
 }
 
 static void *library(int lib) {
@@ -101,6 +103,7 @@ HIDDEN void *icecaps_syslibs_find(unsigned i) {
         target = FUNCTIONS[i].missing;
     }
     __atomic_store_n(&icecaps_syslibs_target[i], target, __ATOMIC_RELEASE);
+    dlerror();
     errno = saved;
     return target;
 }

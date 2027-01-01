@@ -13,7 +13,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 S=crates/icecaps-ffi/syslibs; T="$S/tests"; W="$PWD/target/syslibs"; img=docker.io/library/ubuntu:24.04
-rm -rf "$W"; mkdir -p "$W"/{there,old,old-list,newer}
+rm -rf "$W"; mkdir -p "$W"/{there,old,old-list,newer,mixed,mixed-list}
 say() { echo "== $*"; }
 
 say "the answers fit the functions' types"
@@ -34,6 +34,13 @@ echo 'ALSA_0.9 { }; ALSA_0.9.0rc4 { }; PULSE_0 { }; LATER { };' > "$W/versions.m
 for x in ALSA:libasound.so.2 PULSE:libpulse.so.0; do
   cc -shared -fPIC -O1 -w -DNEWER "-DONLY_${x%%:*}" -I"$S" "$T/imitation.c" "-Wl,--version-script=$W/versions.map" -o "$W/newer/${x#*:}"
 done
+# The same, but one function of each no longer has the version IceCaps was linked for.
+cp "$W"/there/* "$W/mixed/"
+echo 'ALSA_0.9 { }; ALSA_0.9.0rc4 { }; PULSE_0 { }; OTHER { }; LATER { };' > "$W/mixed.map"
+awk '/^(ALSA|PULSE)\(/ {lib = substr($0, 1, 4); if (!(lib in done)) {done[lib]; sub(/"[^"]*"/, "\"OTHER\"")}} {print}' "$S/functions.h" > "$W/mixed-list/functions.h"
+for x in ALSA:libasound.so.2 PULSE:libpulse.so.0; do
+  cc -shared -fPIC -O1 -w -DNEWER "-DONLY_${x%%:*}" -I"$W/mixed-list" "$T/imitation.c" "-Wl,--version-script=$W/mixed.map" -o "$W/mixed/${x#*:}"
+done
 for v in "plain:-O2" "address:-O1 -g -fsanitize=address,undefined -static-libasan -static-libubsan" "thread:-O1 -g -fsanitize=thread -static-libtsan"; do
   # shellcheck disable=SC2086
   cc ${v#*:} -Wall -Wextra -Werror "$T/unit.c" "$S/syslibs.c" "$S/stand-ins.S" -pthread -o "$W/unit-${v%%:*}"
@@ -50,6 +57,7 @@ podman run --rm -v "$W:/w:ro" "$img" bash -c '
     done; echo "  $1: done"; }
   one "all there" /w/there there there there there
   one "all there, later releases" /w/newer there there there there
+  one "one function of ALSA and PulseAudio in another version only" /w/mixed there missing missing there
   one "all missing" /nowhere missing missing missing missing
   one "all too old" /w/old missing missing missing missing
   for k in 0 1 2 3; do
@@ -88,6 +96,7 @@ echo "  the same libraries for a snap to bring"
 say "with the real libraries, in a container"
 cc -O1 -g -Wall -Wextra -Iinclude "$T/live.c" "$W/normal/libicecaps.so.1" -pthread -ldl -o "$W/live"
 cc -shared -fPIC -O1 -Wall -Wextra "$T/slow.c" -o "$W/slow.so"
+cc -O1 -g -Wall -Wextra "$T/open.c" -ldl -o "$W/open"
 cc -shared -fPIC -O1 -Wall -Wextra -Iinclude "$T/early.c" "$W/normal/libicecaps.so.1" -o "$W/early.so"
 # shellcheck disable=SC2046
 cc -O1 -Wall -Iinclude -I"$S" $(pkg-config --cflags libpipewire-0.3) "$T/app.c" "$W/normal/libicecaps.so.1" -Wl,--no-as-needed \
