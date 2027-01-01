@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [with, without]
+        part: [with, without, reset]
     name: ${{ matrix.part }} the fix
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -26,4 +26,7 @@ jobs:
       # Without it: unit.c's failure is printed but doesn't end the script, so that the container's checks run too.
       - if: matrix.part == 'without'
         run: sed -i 's/^    close(fd);/    (void)fd;/' crates/icecaps-ffi/syslibs/syslibs.c && sed -i "s/^  exit \$bad'/  exit 0'/" scripts/check-syslibs.sh && git diff --stat && git diff | grep '^[-+] '
+      # As before, servers that start over: says why an answer then lacks X.
+      - if: matrix.part == 'reset'
+        run: sed -i 's/ -noreset / /' crates/icecaps-ffi/syslibs/tests/container.sh && git diff | grep '^[-+] *Xvfb'
       - run: bash scripts/check-syslibs.sh
