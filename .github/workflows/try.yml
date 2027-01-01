@@ -13,8 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - fault: one export fewer
-            change: sed -i "s/done | sort -u | sed 's/done | sort -u | { [ \"\${ICECAPS_SYSLIBS:-}\" = linked ] \&\& cat || grep -v '^dc_abi_version$'; } | sed 's/" ../../../scripts/link-gcc.sh
+          - fault: an error left behind
+            change: sed -i '/^    dlerror();$/d' syslibs.c
+          - fault: another version accepted
+            change: sed -i 's/return FUNCTIONS\[i\].version ? dlvsym(h, FUNCTIONS\[i\].name, FUNCTIONS\[i\].version)/void *f = FUNCTIONS[i].version ? dlvsym(h, FUNCTIONS[i].name, FUNCTIONS[i].version) ':' NULL; return f ? f/' syslibs.c
     name: ${{ matrix.fault }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
