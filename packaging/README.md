@@ -86,3 +86,9 @@ required is missing:
 - **Snap** (strict): replays identical. No library raises the code, with the auto-connected plugs or
   with every plug connected.
 - `check` over both: **PASS**.
+
+### Rerun, 31 Dec 2026: AudioCaps 1.1.5, DisplayCaps 1.1.1, InputCaps 1.1.2
+
+The portable build of `5f24a61` on both guests, one after the other. `check` over both: **PASS**, with the
+same results as the rerun above, strict confinement included. In the snap no library raised
+`SANDBOX_PERMISSION_MISSING`, with the auto-connected plugs or with every plug connected.

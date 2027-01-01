@@ -7,13 +7,13 @@ icesuite-release, the GitHub repository and publishing are the owner's. Nothing 
 
 | Phase | Gate | State | Evidence |
 | --- | --- | --- | --- |
-| P0 Parity vectors | Both libraries pass every vector, or each difference is a filed bug | Passed (21 vectors × 2 libraries, 0 differences; set 1.1); the tick is the owner's | `docs/gates/P0.md` |
+| P0 Parity vectors | Both libraries pass every vector, or each difference is a filed bug | Passed (23 vectors × 2 libraries, 0 differences; set 1.2); the tick is the owner's | `docs/gates/P0.md`, `docs/gates/1.0.md` |
 | P1 Back-port | AudioCaps 1.3 passes its gates and every vector, ABI still 1 | **Not started**; it follows AudioCaps 1.2, which is held for a Windows hardware test. **The owner decides whether 1.0 waits for it** | — |
 | P2 The bundle | The four examples print the same output through IceCaps as through the single libraries | Passed, rerun 31 Dec; the tick is the owner's | `docs/gates/P2.md` |
-| P3 Cross-checks | Against the lab's living room, Deck and desk each check gives the expected answer, unknown where a profile lacks the data | Passed, rerun 31 Dec (6 fixtures, 34 rule cases); the tick is the owner's | `docs/gates/P3.md` |
+| P3 Cross-checks | Against the lab's living room, Deck and desk each check gives the expected answer, unknown where a profile lacks the data | Passed, rerun 31 Dec (6 fixtures, 40 rule cases); the tick is the owner's | `docs/gates/P3.md` |
 | P4 1.0 | IceFin Player 2.0's branch links IceCaps in place of AudioCaps and its tests still pass | **IceFin Player's session**, after its 1.0.5. It has a preview build of `76026d2` and `docs/migrating.md` | `packaging/README.md`, `docs/consumers.md` |
 
-`cargo test` runs the parity runner, the rules, the bundle and the scenario tests (47);
+`cargo test` runs the parity runner, the rules, the bundle and the scenario tests (55);
 `scripts/gate-examples.sh` the P2 gate; `python3 tools/parity/build.py --check` and
 `tools/parity/oracle-check.sh` the vector set; `scripts/gate-sandbox.sh` the sandboxes. The gates run in
 the lab guest (VM Lab Standard); CI runs formatting, lint, tests, the vectors, cargo-deny and the PII
@@ -34,7 +34,7 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 - `icecaps`, the command: `probe`, `replay DIR`, `--version`.
 - Headers (`icecaps.h` and the three libraries' own), examples in C, C++, Python and .NET,
   Flatpak and snap permission templates, the consumer guide.
-- The shared EDID parity vectors (`parity/`, set 1.1) for AudioCaps' and DisplayCaps' CI.
+- The shared EDID parity vectors (`parity/`, set 1.2) for AudioCaps' and DisplayCaps' CI.
 
 ## What is left before 1.0
 
@@ -43,18 +43,17 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 1. Whether 1.0 waits for P1 (AudioCaps 1.3), and the P0, P2 and P3 ticks.
 2. The 1.0 gate, the tag `v1.0.0` and the release, naming the three
    libraries' exact versions.
-3. Not blocking: writing the repository's `CLAUDE.md` and installing the PII hooks, which auto mode
-   blocked. Commits are gated by hand on a clean scan meanwhile.
+3. Not blocking: the repository's `CLAUDE.md`, which the coordinating session adds.
 
 **IceFin Player's session:** the P4 gate.
 
 **IceCaps' session**
 
-1. Parity set 1.2: HDMI latency vectors at the edge of the reserved values (raw 251, 252, 254), and the
-   note that interlaced latency isn't reported (refinement C-06).
-2. Fuzz targets for the scope and options JSON and for the rules over the parts' JSON.
-3. An SPDX header check in CI.
-4. The release workflow, the release notes and the 1.0.0 version change.
+1. IceFin's preview build with the final pins.
+2. The changelog's date, on the day of the gate.
+
+The release checks with the final pins, the hour of fuzzing included, are in `docs/gates/1.0.md`. The
+draft step of the release workflow has never run; the first tag runs it.
 
 ## Known limits in 1.0
 
