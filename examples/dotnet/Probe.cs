@@ -26,7 +26,7 @@ static class Native
     [DllImport(Lib)] public static extern IntPtr icecaps_input(IntPtr snap);
     [DllImport(Lib)] public static extern IntPtr icecaps_links_json(IntPtr snap);
     [DllImport(Lib)] public static extern IntPtr icecaps_snapshot_json(IntPtr snap);
-    [DllImport(Lib)] public static extern int icecaps_can_play(IntPtr snap, IntPtr audioId, IntPtr displayId, string audioPath, string audioFormat, string displayPath, string content, IntPtr reasons);
+    [DllImport(Lib)] public static extern int icecaps_can_play(IntPtr snap, IntPtr audioId, IntPtr displayId, string audioPath, string audioFormat, string displayPath, string content, out IntPtr reasons);
 
     [DllImport(Lib)] public static extern uint ac_abi_version();
     [DllImport(Lib)] public static extern IntPtr ac_schema_version();
@@ -71,7 +71,6 @@ static class Probe
     const string Options = "{\"audio\":{\"deadline_ms\":0},\"display\":{\"deadline_ms\":0},\"input\":{\"deadline_ms\":0}}";
     const string One = "{\"deadline_ms\":0}";
     static readonly string[] Answer = { "error", "unknown", "no", "yes" };
-    const int IcecapsError = -2;
 
     // Read by hand (as AudioCaps' example does) so it runs on Mono as well as .NET.
     static string Str(IntPtr p)
@@ -87,11 +86,16 @@ static class Probe
     static void Out(string s) => Console.Out.Write(s + "\n");
 
     // Can this film play on an audio output and a display? IntPtr.Zero for the display means the one
-    // the bundle links to that output. IcecapsError says there is none to use (analog output, or two
+    // the bundle links to that output. `linked` is false when there is none (analog output, or two
     // connected displays of one model): list the displays, let the user choose, and pass that id.
-    static int Film(IntPtr snap, IntPtr audioId, IntPtr displayId) =>
-        Native.icecaps_can_play(snap, audioId, displayId, "pipe_wire", "{\"codec\":\"ac3\"}", null,
-                                "{\"width\":3840,\"height\":2160,\"frame_rate_millihz\":23976}", IntPtr.Zero);
+    static int Film(IntPtr snap, IntPtr audioId, IntPtr displayId, out bool linked)
+    {
+        int a = Native.icecaps_can_play(snap, audioId, displayId, "pipe_wire", "{\"codec\":\"ac3\"}", null,
+                                        "{\"width\":3840,\"height\":2160,\"frame_rate_millihz\":23976}", out IntPtr why);
+        // Your app reads this with its JSON parser.
+        linked = why == IntPtr.Zero || !Own(why, Native.icecaps_string_free).Contains("\"display_id\":null");
+        return a;
+    }
 
     static void Films(IntPtr snap)
     {
@@ -101,8 +105,8 @@ static class Probe
         for (ulong k = 0; k < outputs; k++)
         {
             IntPtr id = Native.ac_snapshot_endpoint_id(audio, (UIntPtr)k);
-            int a = Film(snap, id, IntPtr.Zero);
-            if (a == IcecapsError) continue;
+            int a = Film(snap, id, IntPtr.Zero, out bool hasDisplay);
+            if (!hasDisplay) continue;
             linked++;
             Out($"film on {Str(id)} and its linked display: {Answer[a + 2]}");
         }
@@ -111,7 +115,8 @@ static class Probe
         for (ulong k = 0; k < (ulong)Native.dc_snapshot_endpoint_count(display); k++)
         {
             IntPtr chosen = Native.dc_snapshot_endpoint_id(display, (UIntPtr)k);
-            Out($"film on {Str(first)} and {Str(chosen)}: {Answer[Film(snap, first, chosen) + 2]}");
+            int a = Film(snap, first, chosen, out bool hasDisplay);
+            Out($"film on {Str(first)} and {Str(chosen)}: {Answer[a + 2]}");
         }
     }
 

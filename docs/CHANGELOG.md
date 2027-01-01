@@ -59,8 +59,13 @@ For an app that used a preview, or one of the libraries before its refinement re
 - **The sink key, with two connected displays of one model:** both audio outputs report the model's key
   (`HEC-a030`) instead of the first display's (`HEC-a030-<serial hash>`), and no connector. Settings stored
   under the old key aren't found in this setup; fall back to the user's choice, not to a guess.
-  `icecaps_can_play` with a NULL `display_id` then returns `ICECAPS_ERROR` and asks for a display. An app
-  that always passes NULL sees this only in that setup, and for outputs that aren't a display's.
+  `icecaps_can_play` with a NULL `display_id` then can't tell about the picture and asks for a display.
+- **`icecaps_can_play` without an answer for the picture is `ICECAPS_UNKNOWN`,** or `ICECAPS_NO` when the sound alone can't
+  play, with `display_id` null in the reasons if no display is linked. It was `ICECAPS_ERROR`. That is now only for a wrong
+  call, which an unknown audio id always is. An unplugged display is unknown too.
+- **The header says what it left open:** which calls may run at the same time, and that an app must check each part for NULL.
+- **The snapshot's schema is open for additions,** as the three libraries' schemas are. Skip fields and kinds of link you
+  don't know.
 - **`SANDBOX_PERMISSION_MISSING`** means the same in all three parts: a *required* permission is missing.
 - **Passthrough on a PulseAudio server** is `unknown`, with a reason, for an output whose formats the server doesn't list.
   It was reported as known to have none.

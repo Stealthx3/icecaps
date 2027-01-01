@@ -17,12 +17,17 @@ static const char *ONE = "{\"deadline_ms\":0}";
 static const char *ANSWER[] = {"error", "unknown", "no", "yes"}; /* index: answer + 2 */
 
 /* Can this film play on an audio output and a display? NULL for the display means the one the
- * bundle links to that output, which is all most setups need. ICECAPS_ERROR says there is none to
- * use: analog output, or two connected displays of one model that nothing tells apart. Then list
- * the displays, let the user choose (offer the connected ones), and pass that id. */
-static int film(const icecaps_snapshot *snap, const char *audio_id, const char *display_id) {
-    return icecaps_can_play(snap, audio_id, display_id, "pipe_wire", "{\"codec\":\"ac3\"}", NULL,
-                            "{\"width\":3840,\"height\":2160,\"frame_rate_millihz\":23976}", NULL);
+ * bundle links to that output, which is all most setups need. `linked` turns 0 when there is none:
+ * analog output, or two connected displays of one model that nothing tells apart. Then list the
+ * displays, let the user choose (offer the connected ones), and pass that id. */
+static int film(const icecaps_snapshot *snap, const char *audio_id, const char *display_id, int *linked) {
+    char *why = NULL;
+    int a = icecaps_can_play(snap, audio_id, display_id, "pipe_wire", "{\"codec\":\"ac3\"}", NULL,
+                             "{\"width\":3840,\"height\":2160,\"frame_rate_millihz\":23976}", &why);
+    /* Your app reads this with its JSON parser. */
+    *linked = !why || !strstr(why, "\"display_id\":null");
+    icecaps_string_free(why);
+    return a;
 }
 
 static void films(const icecaps_snapshot *snap) {
@@ -30,10 +35,11 @@ static void films(const icecaps_snapshot *snap) {
     const dc_snapshot *display = icecaps_display(snap);
     if (!audio || !display) return;
     size_t outputs = ac_snapshot_endpoint_count(audio), linked = 0;
+    int has_display;
     for (size_t k = 0; k < outputs; k++) {
         const char *id = ac_snapshot_endpoint_id(audio, k);
-        int a = film(snap, id, NULL);
-        if (a == ICECAPS_ERROR) continue;
+        int a = film(snap, id, NULL, &has_display);
+        if (!has_display) continue;
         linked++;
         printf("film on %s and its linked display: %s\n", id, ANSWER[a + 2]);
     }
@@ -41,7 +47,7 @@ static void films(const icecaps_snapshot *snap) {
     const char *id = ac_snapshot_endpoint_id(audio, 0);
     for (size_t k = 0; k < dc_snapshot_endpoint_count(display); k++) {
         const char *chosen = dc_snapshot_endpoint_id(display, k);
-        printf("film on %s and %s: %s\n", id, chosen, ANSWER[film(snap, id, chosen) + 2]);
+        printf("film on %s and %s: %s\n", id, chosen, ANSWER[film(snap, id, chosen, &has_display) + 2]);
     }
 }
 

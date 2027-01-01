@@ -106,7 +106,7 @@ icecaps_context  *ctx  = icecaps_context_new();             /* or icecaps_contex
 icecaps_snapshot *snap = icecaps_probe(ctx, NULL, NULL);     /* everything, default options */
 if (!snap) { fprintf(stderr, "%s\n", icecaps_last_error()); /* "audiocaps: …" names the library */ }
 
-const ac_snapshot  *audio   = icecaps_audio(snap);    /* AudioCaps' own snapshot, as is (NULL if left out) */
+const ac_snapshot  *audio   = icecaps_audio(snap);    /* AudioCaps' own snapshot, as is; NULL if it isn't there */
 const dc_snapshot  *display = icecaps_display(snap);
 const inc_snapshot *input   = icecaps_input(snap);
 size_t n = ac_snapshot_endpoint_count(audio);         /* the libraries' calls, unchanged */
@@ -123,6 +123,20 @@ icecaps_context_free(ctx);
   that library's `*_string_free`); `const char *` is borrowed.
 - Snapshots are immutable; the bundle's generation counts its successful probes, and each part keeps
   its library's own.
+- **Check each part for NULL** before you use it. In 1.0 a part is missing only when you left it out, and a library that
+  fails fails the whole probe. A later version may return the other parts instead and name the failure in the snapshot.
+
+## Threads
+
+| Calls on | At the same time from several threads? |
+| --- | --- |
+| one context | No, one thread at a time. It may be another thread each time |
+| different contexts | Yes |
+| one snapshot, its parts and the libraries' calls on them included | Yes, also while its context probes again. Nothing in it changes |
+| freeing a context or a snapshot | Only when no other call is using it. Snapshots outlive their context |
+
+`icecaps_last_error` belongs to the thread: read it on the thread whose call failed. An app that opens X11 connections itself
+has one thing more to mind, at the top of this page.
 
 ## Scope and options
 
@@ -152,12 +166,25 @@ read it in another library.
 the data to tell is missing), `members` (`{part, id}`), `evidence` (one sentence per fact) and, for
 the questions, `result`.
 
+**Until 2.0 things are only added,** so write your app for it:
+
+- Skip fields and kinds of link you don't know, and take a `state` or a setup `name` you don't know as unknown. The same goes
+  for the combined snapshot itself.
+- Find links by `kind` and members by `part`. Their order isn't a promise.
+- `evidence`, reasons and error texts are for people. Their wording changes.
+
 | Kind | Answers | `result` |
 | --- | --- | --- |
 | `same_device` | Which display, HDMI audio endpoint and CEC device are one box; which Bluetooth audio endpoints and input devices are one headset | — |
 | `av_sync` | The audio delay to start from so sound meets the picture | `{state: known\|estimated\|unknown, audio_delay_ms}` |
 | `audio_follows_picture` | Whether sound goes to the screen showing the picture | `{state: to_display\|other_device\|elsewhere\|unknown}` |
 | `setup` | Which setup this is | `{name: deck_handheld\|deck_docked\|desk\|living_room\|null}` |
+
+- **`av_sync`:** `audio_delay_ms` is in whole milliseconds, or null. Above zero, delay the sound by it. Below zero, the sound already
+  comes later than the picture, and delaying it makes it worse.
+  The link's `confidence` says how sure it is which sound output and display belong together; `state` says it about the delay.
+- **`same_device`:** an `input` member whose id starts with `cec:` is a CEC adapter (`cec:cec0`) or a CEC device
+  (`cec:1.0.0.0`) from InputCaps' `remotes`. It isn't an input device, so `inc_snapshot_device_json` doesn't find it.
 
 Treat each answer as a default the user can change. An `unknown` always says what was missing; a
 `likely` setup says which piece of evidence it didn't see. IceCaps reports; applying a delay or
@@ -173,9 +200,20 @@ icecaps_string_free(why);   /* {"audio": {...}, "display": {...}, "display_id": 
 ```
 
 NULL is enough when the audio output has a linked display. When it has none (analog output, or two
-connected displays of one model that nothing tells apart) the call returns `ICECAPS_ERROR`, and
-`icecaps_last_error()` asks for a display. List them with `dc_snapshot_endpoint_id`, let the user choose
+connected displays of one model that nothing tells apart), nobody can tell about the picture. The answer is then
+`ICECAPS_NO` if the sound alone can't play, else `ICECAPS_UNKNOWN`, and the reasons say so:
+
+```json
+{"audio": {"answer": "yes", "reason": null},
+ "display": {"path": null, "answer": "unknown", "missing": "no display is linked to alsa:card0/pcm3p; name one"},
+ "display_id": null}
+```
+
+`display_id` null is the sign to ask: list the displays with `dc_snapshot_endpoint_id`, let the user choose
 among the connected ones, and pass that id; `films()` in each of the four examples does this.
+
+`ICECAPS_ERROR` is only for a wrong call: an id that isn't in the snapshot, an argument that can't be read, or a part you
+left out. A part that is missing because its library failed, in a later version, would be `ICECAPS_UNKNOWN`.
 
 ## Fixtures
 
