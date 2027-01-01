@@ -12,7 +12,7 @@ the same calls through IceCaps.
 | The `icecaps` command (optional) | `target/portable/icecaps` |
 | Permissions | `packaging/flatpak/finish-args.yml`, `packaging/snap/snapcraft.yaml` |
 
-Inside: AudioCaps 1.1.4, DisplayCaps 1.1.0, InputCaps 1.1.1 (`icecaps --version`; the combined
+Inside: AudioCaps 1.1.6, DisplayCaps 1.1.0, InputCaps 1.1.1 (`icecaps --version`; the combined
 snapshot's `libraries`). Licence: LGPL-2.1-or-later, like all three libraries (NOTICE).
 
 ## Moving from a single library

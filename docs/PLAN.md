@@ -16,7 +16,7 @@ its refinement pass and signed off by the owner. Refinement passes start only on
 pass 1 reviews AudioCaps, DisplayCaps and InputCaps together on Wed 30 Dec, before any feature
 additions. Gates and releases are the owner's.
 
-**Pinned libraries.** AudioCaps 1.1.4, DisplayCaps 1.1.0, InputCaps 1.1.1. An IceCaps release names
+**Pinned libraries.** AudioCaps 1.1.6, DisplayCaps 1.1.0, InputCaps 1.1.1. An IceCaps release names
 exactly these; a fix in any of them means a new IceCaps patch release the same day.
 
 ## P0 Parity vectors
