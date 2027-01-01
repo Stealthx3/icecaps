@@ -68,7 +68,7 @@ echo "  loading: $(ms normal) ms, linked $(ms linked) ms"
 # a library opened later. (Without a limit the latter never returns, with or without these four: the new threads
 # wait for the loader's lock, which that constructor holds. docs/consumers.md says so.)
 none='{"audio":{"deadline_ms":0},"display":{"deadline_ms":0},"input":{"deadline_ms":0}}'
-[ "$(EARLY="$none" LD_LIBRARY_PATH=/w/normal LD_PRELOAD=/w/early.so timeout -s KILL 60 /w/live load 2>&1)" = "came back" ] \
+[ "$(EARLY="$none" LD_LIBRARY_PATH=/w/normal timeout -s KILL 60 env LD_PRELOAD=/w/early.so /w/live load 2>&1)" = "came back" ] \
   && [ "$(LD_LIBRARY_PATH=/w/normal timeout -s KILL 60 /w/live plugin /w/early.so 2>&1)" = "came back" ] \
   && echo "  a probe from a constructor comes back" || bad "a probe from a constructor"
 
@@ -105,8 +105,8 @@ without() { # libraries...
   # kind stands alone.
   known /tmp/all | cut -f1 | sort -u > /tmp/k.all; known /tmp/miss > /tmp/k.miss
   may='^$'; case "$*" in
-    libpipewire*) [ $# = 1 ] && may='"server":"pulseaudio"' ;;
-    libpulse*) may='"server":"pipewire"' ;;
+    libpipewire*) [ $# = 1 ] && may='"server":"pulseaudio"|\.effective\[pulse_audio\]\.caps\.' ;;
+    libpulse*) may='"server":"pipewire"|\.effective\[pipe_wire\]\.caps\.' ;;
   esac
   awk -F '\t' 'NR == FNR {old[$1]; next} !($1 in old)' /tmp/k.all /tmp/k.miss | grep -vE "$may" > /tmp/k.new
   case " $* " in *libxcb*) sed -i '/^\.display\.environment\.session = known {"kind":"x11"}\t/d' /tmp/k.new ;; esac
