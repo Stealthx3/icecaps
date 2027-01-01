@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-# Controls, never merged: each puts one fault into the stand-ins, and scripts/check-syslibs.sh must fail on it.
+# Never merged.
 name: Controls
 on:
   push:
@@ -7,29 +7,11 @@ on:
 permissions:
   contents: read
 jobs:
-  control:
+  race:
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - fault: an error left behind
-            change: sed -i '/^    dlerror();$/d' syslibs.c
-          - fault: another version accepted
-            change: sed -i 's/return FUNCTIONS\[i\].version ? dlvsym(h, FUNCTIONS\[i\].name, FUNCTIONS\[i\].version)/void *f = FUNCTIONS[i].version ? dlvsym(h, FUNCTIONS[i].name, FUNCTIONS[i].version) ':' NULL; return f ? f/' syslibs.c
-    name: ${{ matrix.fault }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends build-essential pkg-config podman \
-            libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev libxcb1-dev
-      - env:
-          CHANGE: ${{ matrix.change }}
-        run: |
-          (cd crates/icecaps-ffi/syslibs && eval "$CHANGE")
-          git diff --exit-code && { echo "the fault wasn't put in"; exit 1; }
-          if bash scripts/check-syslibs.sh > log 2>&1; then echo "NOT CAUGHT"; exit 1; fi
-          echo "caught:"; grep -vE 'rerun-if|FLAGS|^cp: warn' log | tail -400 | grep -E 'FAIL|wrong answer|isn.t what|names other|other exports|error' | head -5 | cut -c1-250; tail -2 log | cut -c1-200
+      - run: bash race.sh
