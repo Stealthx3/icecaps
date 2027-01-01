@@ -7,6 +7,17 @@
 # parity runner replays AudioCaps fixtures in process), edid-decode for the oracle cross-check of
 # the expected answers, and the toolchain rust-toolchain.toml pins.
 set -euo pipefail
+cd "$(dirname "$0")/.."
+# A release visit builds several GB, and a full disk fails it half way with old results lying around.
+# Old build output goes when less than 12 GB are free; everything here can be built again. The fuzz
+# corpus and findings stay. Only in a virtual machine, never on a host.
+free_gb() { df -BG --output=avail . | tail -1 | tr -dc 0-9; }
+if [ "$(free_gb)" -lt 12 ] && systemd-detect-virt -q --vm; then
+  before="$(free_gb)"
+  rm -rf target fuzz/target ~/icecaps-sandbox-gate ~/live-compare.* ~/portable.tar ~/fp-results.tar
+  echo "provision: removed old build output, $before -> $(free_gb) GB free"
+  [ "$(free_gb)" -ge 12 ] || { echo "provision: only $(free_gb) GB free, a release visit needs 12" >&2; exit 1; }
+fi
 export DEBIAN_FRONTEND=noninteractive
 need=()
 for p in build-essential pkg-config git python3 libasound2-dev libpipewire-0.3-dev libspa-0.2-dev \

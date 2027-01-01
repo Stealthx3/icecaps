@@ -26,6 +26,7 @@ _Standard: VM-LAB-STANDARD v1.4 · Created 2026-12-25_
 ## Provisioning
 `scripts/provision.sh`: the PulseAudio and JACK headers the Rust image lacks, edid-decode, Python 3,
 and the toolchain `rust-toolchain.toml` pins. Idempotent.
+It also removes old build output when the guest has less than 12 GB free, and stops if that isn't enough.
 
 ## Host-side step
 `tools/parity/export-sources.sh` runs on the host, because the sibling checkouts are there: it only
