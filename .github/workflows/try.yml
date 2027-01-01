@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Never merged: the new checks with the fix, and without it, where they have to fail.
+name: Descriptor
+on:
+  push:
+    branches: ["try/descriptor"]
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [with, without]
+    name: ${{ matrix.part }} the fix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends build-essential pkg-config podman \
+            libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev libxcb1-dev
+      # Without it: unit.c's failure is printed but doesn't end the script, so that the container's checks run too.
+      - if: matrix.part == 'without'
+        run: sed -i 's/^    close(fd);/    (void)fd;/' crates/icecaps-ffi/syslibs/syslibs.c && sed -i "s/^  exit \$bad'/  exit 0'/" scripts/check-syslibs.sh && git diff --stat && git diff | grep '^[-+] '
+      - run: bash scripts/check-syslibs.sh
