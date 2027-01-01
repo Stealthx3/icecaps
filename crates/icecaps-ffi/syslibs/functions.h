@@ -6,7 +6,11 @@
  * and the answers with the functions' real return types.
  *
  * no_object: the function reads a value from an object that only a successful open or allocation gives, and
- * those fail. It has no way to report an error, so no caller may reach it; the same script checks that too. */
+ * those fail. It has no way to report an error, so no caller may reach it; the same script checks that too.
+ *
+ * xcb_closes_fd: of all these, only xcb_connect_to_fd takes over something its caller got elsewhere, a descriptor. What
+ * the others take over or free (properties, parameters, contexts) comes from the same library, so there is none without it.
+ * A new function here that takes a descriptor, memory or a callback with data needs the same look. */
 
 PW(pw_context_connect, null)
 PW(pw_context_destroy, nothing)
@@ -123,7 +127,7 @@ PULSE(pa_sample_format_to_string, null, "PULSE_0")
 PULSE(pa_strerror, null, "PULSE_0")
 
 XCB(xcb_connect_to_display_with_auth_info, null)
-XCB(xcb_connect_to_fd, null)
+XCB(xcb_connect_to_fd, xcb_closes_fd)
 XCB(xcb_connection_has_error, xcb_error)
 XCB(xcb_disconnect, nothing)
 XCB(xcb_get_extension_data, null)

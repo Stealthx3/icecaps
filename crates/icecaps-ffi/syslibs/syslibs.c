@@ -20,6 +20,7 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include <stddef.h>
+#include <unistd.h>
 
 #define HIDDEN __attribute__((visibility("hidden")))
 
@@ -42,6 +43,12 @@ static long pulse_errno(void) { return 19; }     /* PA_ERR_NOTSUPPORTED */
 static long pulse_context_failed(void) { return 5; } /* PA_CONTEXT_FAILED */
 static long pulse_cancelled(void) { return 2; }      /* PA_OPERATION_CANCELLED */
 static const char *pulse_version(void) { return "0.0.0"; } /* callers read the string unchecked */
+static void *xcb_closes_fd(int fd) { /* the real one closes it too, on every path */
+    int saved = errno;
+    close(fd);
+    errno = saved;
+    return NULL;
+}
 static long xcb_error(void) { return 1; }                  /* XCB_CONN_ERROR */
 static long xcb_no_request(void) { return 0; }             /* 0 is xcb's own "not sent" */
 

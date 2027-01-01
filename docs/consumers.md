@@ -49,11 +49,20 @@ as if they were linked.
 libXau, the system library that finds the login cookie for an X server, isn't safe when two threads use it at once, and
 libxcb and libX11 ask it on every connection unless `XAUTHORITY` is set. Two connections at the same moment can damage
 your app's memory. IceCaps doesn't use libXau in an ordinary session. Over SSH with X11 forwarding libpulse does, from one
-thread at a time. IceCaps can't see your app's own connections. So if your app connects to an X server itself, set `XAUTHORITY` before
-the first connection, or, over SSH, don't connect during IceCaps' first probe.
+thread at a time. IceCaps can't see your app's own connections. So if your app connects to an X server itself, have
+`XAUTHORITY` set before the app starts, for example by its launcher or a wrapper script. Don't set it from inside: `setenv` isn't
+safe either once other threads run. Otherwise, over SSH, don't connect during IceCaps' first probe.
+
+**Over SSH, an X server that never answers** holds up libpulse. PulseAudio is then `unknown` (`timeout`) for as long as your
+process runs, also in later probes, and with `"deadline_ms": 0` a probe never comes back. So keep a deadline there.
 
 An X server that accepts only `XDM-AUTHORIZATION-1`, as some logins over XDMCP do, can't be read; what it would say is
 `unknown`, with a reason.
+
+## When passthrough is unknown
+
+For an output whose formats a PulseAudio server doesn't list, `passthrough` is `unknown`, with a reason. It isn't "none": don't
+tell the user the output can't do it, and let them switch it on. An empty list that is `known` does mean none.
 
 ## Don't probe while a library is being opened
 

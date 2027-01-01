@@ -23,10 +23,12 @@ template <class R> constexpr bool pulse_errno = std::is_same_v<R, int>;
 template <class R> constexpr bool pulse_context_failed = std::is_same_v<R, pa_context_state_t>;
 template <class R> constexpr bool pulse_cancelled = std::is_same_v<R, pa_operation_state_t>;
 template <class R> constexpr bool pulse_version = std::is_same_v<R, const char *>;
+template <class R> constexpr bool xcb_closes_fd = std::is_same_v<R, xcb_connection_t *>;
 template <class R> constexpr bool xcb_error = std::is_same_v<R, int>;
 template <class R> constexpr bool xcb_no_request = std::is_same_v<R, uint64_t>;
 
 static_assert(PA_CONTEXT_FAILED == 5 && PA_OPERATION_CANCELLED == 2 && PA_ERR_NOTSUPPORTED == 19 && XCB_CONN_ERROR == 1);
+static_assert(std::is_same_v<decltype(&xcb_connect_to_fd), xcb_connection_t *(*)(int, xcb_auth_info_t *)>, "the descriptor comes first");
 
 #define PW(name, answer) static_assert(answer<decltype(returned(&name))>, #name " doesn't return that");
 #define ALSA(name, answer, version) PW(name, answer)

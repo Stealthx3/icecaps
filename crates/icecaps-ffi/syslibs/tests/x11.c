@@ -10,7 +10,7 @@
  *     memory. This one takes 50 ms, says that it was asked, and ends the process (66) when a second thread calls it meanwhile. (Not
  *     XauFileName itself: libXau's calls to its own functions can't be replaced in Ubuntu's build.)
  *   - SLOW=write: it waits 50 ms before each write to an X server. libxcb looks for a hang-up just before it writes, so only one
- *     between the two gives SIGPIPE; a server that closes after 20 ms does it then. */
+ *     between the two gives SIGPIPE; a server that closes after 20 ms does it then. It says so for each write. */
 #ifdef PRELOAD
 #define _GNU_SOURCE
 #include <dlfcn.h>
@@ -41,9 +41,12 @@ void *XauGetBestAuthByAddr(void) {
     return NULL; /* no login data */
 }
 static void wait_if_x(int s) {
+    static const char delayed[] = "a write to the X server was delayed\n";
     struct sockaddr_un a = {0};
     socklen_t n = sizeof a;
-    if (slow("write") && !getpeername(s, (struct sockaddr *)&a, &n) && a.sun_family == AF_UNIX && strstr(a.sun_path, ".X11-unix")) usleep(50000);
+    if (!slow("write") || getpeername(s, (struct sockaddr *)&a, &n) || a.sun_family != AF_UNIX || !strstr(a.sun_path, ".X11-unix")) return;
+    (void)!write(2, delayed, sizeof delayed - 1);
+    usleep(50000);
 }
 ssize_t sendmsg(int s, const struct msghdr *m, int flags) {
     ssize_t (*next)(int, const struct msghdr *, int);
