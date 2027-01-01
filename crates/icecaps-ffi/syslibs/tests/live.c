@@ -27,7 +27,11 @@ static int updates, found;
 
 static long has_all(const char *j) {
     for (char **n = needles; *n; n++)
-        if (!j || !strstr(j, *n)) return 0;
+        if (!j || !strstr(j, *n)) {
+            const char *x = j ? strstr(j, "X display ") : NULL;
+            fprintf(stderr, "an answer lacks '%s' (%.70s)\n", *n, x ? x : "nothing about the X server");
+            return 0;
+        }
     return j != NULL;
 }
 
@@ -101,7 +105,7 @@ int main(int argc, char **argv) {
             if (i == 2) before = descriptors();
             icecaps_snapshot *s = icecaps_probe(ctx, NULL, ALL);
             char *j = s ? icecaps_snapshot_json(s) : NULL;
-            if (!has_all(j)) { fprintf(stderr, "probe %d lacks what it must contain\n", i); return 3; }
+            if (!has_all(j)) return 3;
             icecaps_string_free(j);
             icecaps_snapshot_free(s);
         }

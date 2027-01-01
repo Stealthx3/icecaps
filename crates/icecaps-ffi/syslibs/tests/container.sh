@@ -33,7 +33,9 @@ probe normal /tmp/bare; echo "  $(wc -l < /tmp/bare.txt) values"
 apt-get install -y -qq --no-install-recommends libasound2t64 libasound2-data libpipewire-0.3-0t64 libpulse0 libxcb1 pipewire \
   pipewire-bin wireplumber pipewire-pulse pulseaudio-utils xvfb xauth valgrind libc6-dbg > /tmp/apt.log 2>&1 || { tail -3 /tmp/apt.log; bad "packages"; }
 export XDG_RUNTIME_DIR=/run/u HOME=/root DISPLAY=:7 XDG_SESSION_TYPE=x11; mkdir -p -m 700 /run/u
-Xvfb :7 -screen 0 1280x720x24 > /dev/null 2>&1 &
+# -noreset: without it the server starts over when its last client leaves. It then drops whoever is just connecting, and it dies if
+# libxcb is missing, which its keyboard setup needs.
+Xvfb :7 -screen 0 1280x720x24 -noreset > /dev/null 2>&1 & x7=$!
 pipewire > /dev/null 2>&1 & sleep 1; wireplumber > /dev/null 2>&1 & pipewire-pulse > /dev/null 2>&1 &
 for _ in $(seq 50); do pactl info > /dev/null 2>&1 && break; sleep 0.2; done
 pactl load-module module-null-sink sink_name=ice-null > /dev/null || bad "no test sink"
@@ -54,7 +56,7 @@ diff /tmp/linked.txt /tmp/all.txt > /tmp/diff && echo "  $(wc -l < /tmp/all.txt)
 # sshd writes. DisplayCaps opens that socket itself and hands it to libxcb. RANDR is in an answer only if X was read.
 mkdir -p /tmp/forwarded /tmp/no-cookie; key="$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 xauth -q -f /tmp/server-8 add unix:8 . "$key" 2> /dev/null; xauth -q -f /tmp/forwarded/.Xauthority add unix:8 . "$key" 2> /dev/null
-Xvfb :8 -screen 0 1280x720x24 -auth /tmp/server-8 -listen tcp -nolisten unix -nolisten local > /tmp/x8.log 2>&1 &
+Xvfb :8 -screen 0 1280x720x24 -noreset -auth /tmp/server-8 -listen tcp -nolisten unix -nolisten local > /tmp/x8.log 2>&1 & x8=$!
 over_ssh() { local -x HOME=/tmp/forwarded DISPLAY=localhost:8 SSH_CONNECTION=x; "$@"; }
 for _ in $(seq 50); do over_ssh live normal probe /tmp/tcp 2> /dev/null && grep -q 'RANDR 1\.' /tmp/tcp && break; sleep 0.2; done
 grep -q 'RANDR 1\.' /tmp/tcp && echo "  a display over TCP with a cookie is read" || { bad "the display over TCP isn't read"; cat /tmp/x8.log; }
@@ -147,8 +149,9 @@ without() { # libraries...
     grep -E -m1 "$want" /tmp/miss.txt | sed "s|^|  $f: |"; grep -qE "$want" /tmp/miss.txt || { bad "$f: its part isn't unknown with a reason"; diff /tmp/all.txt /tmp/miss.txt | grep -E 'state|reason|detail' | head; }
   done
   case " $* " in *libxcb*) # DisplayCaps hands the stand-in a socket it opened
-    over_ssh live trace probe /tmp/tcp-trace 2>&1 | grep -q 'is missing: xcb_connect_to_fd$' || bad "a display over TCP: xcb_connect_to_fd wasn't called, so this shows nothing"
-    over_ssh descriptors "a display over TCP" normal 'X display localhost:8' ;;
+    over_ssh descriptors "a display over TCP" normal 'X display localhost:8'
+    # Afterwards, so that the server was still there: only when it accepts is the function called.
+    over_ssh live trace probe /tmp/tcp-trace 2> /tmp/tcp-trace.err; grep -q 'is missing: xcb_connect_to_fd$' /tmp/tcp-trace.err || bad "a display over TCP: xcb_connect_to_fd wasn't called, so this shows nothing" ;;
   esac
   # Less may be known now, but nothing else: no wrong "no", nothing read from a missing library, no other findings.
   # Two things may be new, and are printed: without libpipewire, what the PulseAudio side says for itself where
@@ -171,5 +174,6 @@ without() { # libraries...
 back() { mv /gone/* "$L/"; }
 for m in "${all[@]}"; do without "$m"; back; done
 without "${all[@]}"; grind all-missing probe /tmp/vg 2; back
+kill -0 $x7 $x8 || bad "an X server ended on the way"
 [ $fail = 0 ] && echo "container: PASS" || echo "container: FAIL"
 exit $fail
