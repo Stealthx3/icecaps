@@ -67,7 +67,7 @@ without() { # libraries...
       libasound*) want="^audio\.routing\.default_playback\.detail = ALSA function 'snd_config_update' failed" ;;
       libxcb*) want='^display\.layers\.[0-9]*\.availability\.detail = X display' ;;
     esac
-    grep -qE "$want" /tmp/miss.txt && echo "  unknown, with a reason: $f" || { bad "$f: its part isn't unknown with a reason"; diff /tmp/all.txt /tmp/miss.txt | grep -E 'state|reason|detail' | head; }
+    grep -E -m1 "$want" /tmp/miss.txt | sed "s|^|  $f: |"; grep -qE "$want" /tmp/miss.txt || { bad "$f: its part isn't unknown with a reason"; diff /tmp/all.txt /tmp/miss.txt | grep -E 'state|reason|detail' | head; }
   done
   echo "  called of it: $(called /tmp/trace | tr '\n' ' ')"
   called /tmp/trace | grep -xFf <(sed -nE 's/^[A-Z]+\((\w+), no_object\)/\1/p' /w/functions.h) && bad "a function that can't report an error was called"
