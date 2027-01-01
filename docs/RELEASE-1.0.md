@@ -9,9 +9,9 @@ icesuite-release, the GitHub repository and publishing are the owner's. Nothing 
 | --- | --- | --- | --- |
 | P0 Parity vectors | Both libraries pass every vector, or each difference is a filed bug | Passed (23 vectors × 2 libraries, 0 differences; set 1.2); the tick is the owner's | `docs/gates/P0.md`, `docs/gates/1.0.md` |
 | P1 Back-port | AudioCaps 1.3 passes its gates and every vector, ABI still 1 | **Not started**; it follows AudioCaps 1.2, which is held for a Windows hardware test. **The owner decides whether 1.0 waits for it** | — |
-| P2 The bundle | The four examples print the same output through IceCaps as through the single libraries | Passed, last on `2dba959`; runs again with the lab visit; the tick is the owner's | `docs/gates/P2.md`, `docs/gates/1.0.md` |
+| P2 The bundle | The four examples print the same output through IceCaps as through the single libraries | Passed, last on `485bb67`; the tick is the owner's | `docs/gates/P2.md`, `docs/gates/1.0.md` |
 | P3 Cross-checks | Against the lab's living room, Deck and desk each check gives the expected answer, unknown where a profile lacks the data | Passed, rerun 31 Dec (6 fixtures, 40 rule cases); the tick is the owner's | `docs/gates/P3.md` |
-| P4 1.0 | IceFin Player 2.0's branch links IceCaps in place of AudioCaps and its tests still pass | **IceFin Player's session**, after its 1.0.5. **Open.** Its comparison with preview.26 (`2dba959`) was clean, 857 answers; it repeats it with the next preview | `packaging/README.md`, `docs/consumers.md` |
+| P4 1.0 | IceFin Player 2.0's branch links IceCaps in place of AudioCaps and its tests still pass | **IceFin Player's session**, after its 1.0.5. **Open.** With preview.29 (`485bb67`) its comparison is clean, 857 answers, and its 198 unit tests pass; no run of the player itself with IceCaps is reported yet | `packaging/README.md`, `docs/consumers.md` |
 
 `cargo test` runs the parity runner, the rules, the bundle and the scenario tests (58);
 `scripts/gate-examples.sh` the P2 gate; `python3 tools/parity/build.py --check` and
@@ -44,8 +44,9 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 2. **The functions and the JSON format are a promise:** until 2.0, things are only added.
 3. **It doesn't wait for AudioCaps 1.3** (P1), which waits for a hardware test on Windows.
 4. **P0, P2 and P3 count as passed.**
-5. **IceFin Player 2.0 (P4) needs an answer of its own.** The plan makes its test with IceCaps a part of 1.0, and it hasn't happened yet.
-   Either 1.0.0 waits for it, or it goes out first and IceFin Player follows.
+5. **IceFin Player 2.0 (P4) needs an answer of its own.** The plan makes its test with IceCaps a part of 1.0. Its comparison is
+   clean (all 857 answers are the same as the single libraries'), and its 198 unit tests pass with IceCaps. No run of the player itself
+   with IceCaps is reported yet. Either 1.0.0 waits for that, or it goes out first and IceFin Player follows.
 6. **What wasn't tested is acceptable:** the list below.
 
 Then, in this order: the changelog gets the day's date, icecaps#20 is merged, CI passes on `main`, the tag `v1.0.0` is pushed, the workflow
@@ -68,10 +69,8 @@ makes a draft, and the draft is published. Tag and publishing each need the owne
 
 **IceCaps' session**
 
-1. The whole lab visit once more, and a new preview. Both passed on `2dba959`, but `icecaps_can_play` changed after it, before
-   the interface is fixed (`docs/gates/1.0.md`).
-2. The changelog's date, on the day of the gate.
-3. Once the draft exists: compare its library with the one the lab tested, as `docs/gates/1.0.md` did for the preview.
+1. The changelog's date, on the day of the gate. The lab visit passed on `485bb67`, and preview.29 is built from it.
+2. Once the draft exists: compare its library with the one the lab tested, as `docs/gates/1.0.md` did for the preview.
 
 The release checks, the hour of fuzzing included, are in `docs/gates/1.0.md`. The fuzzing and
 the comparison over live services ran with earlier versions of the libraries; that page says why they still count. The
