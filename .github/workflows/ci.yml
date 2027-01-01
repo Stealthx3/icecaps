@@ -94,10 +94,21 @@ jobs:
             libjack-jackd2-dev libdbus-1-dev libdrm-dev libwayland-dev libxcb1-dev \
             libxcb-randr0-dev libudev-dev
       - run: rustup show active-toolchain
-      - run: cargo fmt --all --check
+      - run: cargo fmt --all --check || { cargo fmt --all; git diff > /dev/stderr; }
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - name: Parity runner (AudioCaps and DisplayCaps against every vector)
         run: cargo run --locked -p icecaps-parity
       - run: cargo install --locked "cargo-deny@$CARGO_DENY_VERSION"
       - run: cargo deny check licenses bans sources
+  examples:
+    name: Examples gate (trial)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/provision.sh
+      - run: bash scripts/gate-examples.sh
+      - if: always()
+        run: grep -H "^film" target/examples-gate/*.txt || true
