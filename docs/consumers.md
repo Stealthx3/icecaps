@@ -17,8 +17,9 @@ snapshot's `libraries`). Licence: LGPL-2.1-or-later, like all three libraries (N
 
 ## Libraries IceCaps needs at run time
 
-For full answers the system, or your package, needs these four. IceCaps isn't linked with them: it opens each at its
-first use, by exactly this name.
+For full answers the system, or your package, needs these four. IceCaps isn't linked with them: when it is
+loaded itself, it opens each by exactly this name, if it is there. They are loaded at the same moment, and take as long,
+as if they were linked.
 
 | Library | Without it, this is `unknown` | Debian and Ubuntu package |
 | --- | --- | --- |
@@ -34,10 +35,22 @@ first use, by exactly this name.
   ([`packaging/README.md`](../packaging/README.md)).
 - On Debian and Ubuntu `libpulse` needs `libxcb` itself, so without `libxcb` PulseAudio's part is missing too.
 - A library too old to have every function IceCaps uses counts as missing.
-- IceCaps decides once per process. If a library is installed later, restart the app. An opened library stays open.
+- IceCaps decides once per process, when it is loaded. If a library is installed later, restart the app. An opened library
+  stays open.
 - Your app can link the same libraries for its own use; IceCaps never gets in between.
+- IceCaps asks each library for its functions directly. A tool that replaces or traces functions of these four through
+  `LD_PRELOAD` or the program's import table therefore doesn't see IceCaps' calls. Another copy of a library in
+  `LD_LIBRARY_PATH` is used as before.
 - The reasons are general for now ("Creation failed" for PipeWire, `service_not_running` for X11), so don't show them
   as "the sound server isn't running".
+
+## Don't probe while a library is being opened
+
+Don't probe or start a watch in the constructor or destructor of a library that is opened with `dlopen` or closed with
+`dlclose`, such as a plugin. IceCaps works on threads of its own. They can't start before the constructor ends, because
+it holds the loader's lock. With the default limits the call comes back after a second or two with little or nothing read;
+with `"deadline_ms": 0` it never comes back. Probe after the library is open. This isn't new in 1.0.0, and the single
+libraries work the same way. A constructor that runs while the process starts may probe.
 
 ## Moving from a single library
 

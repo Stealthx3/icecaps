@@ -12,8 +12,8 @@ live() { local v="$1"; shift; LD_LIBRARY_PATH="/w/$v" timeout 120 /w/live "$@"; 
 flat() { jq -r 'del(.. | .taken_at_ms?, .read_at_ms?, .generation?) | paths(scalars) as $p | "\($p | map(tostring) | join(".")) = \(getpath($p))"' "$1" | sort > "$1.txt"; }
 probe() { live "$1" probe "$2" 2> "$2.err" && flat "$2" || bad "$1: the probe ended with an error: $(tail -2 "$2.err")"; }
 part() { grep "^$1\." "$2.txt"; }
-# What a probe says it knows, one line each: where, the value. New ones without a library are a wrong answer.
-known() { jq -r 'def claims($p): if type == "object" then (if .state? == "known" then "\($p) = \(.value | tojson)" else empty end), (to_entries[] | .key as $k | .value | claims($p + "." + $k))
+# What a probe says it knows or has read, one line each: where, what, and the source it names.
+known() { jq -r 'def claims($p): if type == "object" then (if (.state? | type) == "string" and .state != "unknown" then "\($p) = \(.state) \(.value | tojson)\t\(.provenance.source | tojson)" else empty end), (to_entries[] | .key as $k | .value | claims($p + "." + $k))
     elif type == "array" then .[] | (if type == "object" then (.id? // .server? // .access_path? // .layer? // .method? // "" | tostring) else "" end) as $k | claims($p + "[" + $k + "]") else empty end;
   del(.. | .taken_at_ms?, .read_at_ms?, .generation?) | claims("")' "$1" | sort -u; }
 timeouts() { jq '[.. | objects | select(.reason? == "timeout")] | length' "$1"; }
@@ -49,7 +49,7 @@ if [ $mode = archive ]; then
 fi
 probe linked /tmp/linked
 diff /tmp/linked.txt /tmp/all.txt > /tmp/diff && echo "  $(wc -l < /tmp/all.txt) values, the same as the linked build's" || { bad "other answers than the linked build's"; head -20 /tmp/diff; }
-for k in $(seq 20); do live normal threads ice-null || { bad "first use from eight threads (run $k)"; break; }; done; echo "  first use from eight threads: 20 processes"
+for k in $(seq 20); do live normal threads ice-null || { bad "first probe from eight threads (run $k)"; break; }; done; echo "  first probe from eight threads: 20 processes"
 CHANGE='pactl load-module module-null-sink sink_name=ice-later > /dev/null' live normal watch ice-later && echo "  watching saw the new output" || bad "watching"
 pactl unload-module "$(pactl list short modules | awk '/ice-later/ {print $1}')"; sleep 1
 LD_LIBRARY_PATH=/w/normal /w/app && echo "  an app with its own four libraries keeps them" || bad "the app's own libraries"
@@ -64,11 +64,13 @@ slow trace && bad "slow libraries: opening them inside the limits wasn't noticed
 ms() { local a b; a=$(date +%s%N); for _ in $(seq 50); do live "$1" load; done; b=$(date +%s%N); echo $(((b - a) / 50000000)); }
 echo "  loading: $(ms normal) ms, linked $(ms linked) ms"
 
-# A probe without a time limit from a library's constructor.
-for v in linked normal; do
-  LD_LIBRARY_PATH="/w/$v" LD_PRELOAD=/w/early.so timeout -s KILL 20 /w/live load > /tmp/early 2>&1; echo "  constructor at the start, $v: $(tr '\n' ' ' < /tmp/early) ($?)"
-  LD_LIBRARY_PATH="/w/$v" timeout -s KILL 20 /w/live plugin /w/early.so > /tmp/early 2>&1; echo "  constructor in a plugin, $v: $(tr '\n' ' ' < /tmp/early)"
-done
+# A probe from a library's constructor: without a time limit while the process starts, and with the default limits in
+# a library opened later. (Without a limit the latter never returns, with or without these four: the new threads
+# wait for the loader's lock, which that constructor holds. docs/consumers.md says so.)
+none='{"audio":{"deadline_ms":0},"display":{"deadline_ms":0},"input":{"deadline_ms":0}}'
+[ "$(EARLY="$none" LD_LIBRARY_PATH=/w/normal LD_PRELOAD=/w/early.so timeout -s KILL 60 /w/live load 2>&1)" = "came back" ] \
+  && [ "$(LD_LIBRARY_PATH=/w/normal timeout -s KILL 60 /w/live plugin /w/early.so 2>&1)" = "came back" ] \
+  && echo "  a probe from a constructor comes back" || bad "a probe from a constructor"
 
 grind() { # label, arguments of live
   local l="$1"; shift
@@ -98,13 +100,22 @@ without() { # libraries...
     esac
     grep -E -m1 "$want" /tmp/miss.txt | sed "s|^|  $f: |"; grep -qE "$want" /tmp/miss.txt || { bad "$f: its part isn't unknown with a reason"; diff /tmp/all.txt /tmp/miss.txt | grep -E 'state|reason|detail' | head; }
   done
-  known /tmp/all > /tmp/k.all; known /tmp/miss > /tmp/k.miss
-  comm -13 /tmp/k.all /tmp/k.miss > /tmp/k.new; echo "  newly known: $(wc -l < /tmp/k.new)"; cut -c1-400 /tmp/k.new
+  # Less may be known now, but nothing else: no wrong "no", and nothing read from a missing library. Only the other
+  # sound server may speak for itself where the missing one's answer came first, and without X11 the session's
+  # kind stands alone.
+  known /tmp/all | cut -f1 | sort -u > /tmp/k.all; known /tmp/miss > /tmp/k.miss
+  may='^$'; case "$*" in
+    libpipewire*) [ $# = 1 ] && may='"server":"pulseaudio"' ;;
+    libpulse*) may='"server":"pipewire"' ;;
+  esac
+  awk -F '\t' 'NR == FNR {old[$1]; next} !($1 in old)' /tmp/k.all /tmp/k.miss | grep -vE "$may" > /tmp/k.new
+  case " $* " in *libxcb*) sed -i '/^\.display\.environment\.session = known {"kind":"x11"}\t/d' /tmp/k.new ;; esac
+  [ -s /tmp/k.new ] && { bad "known only without it:"; cut -c1-300 /tmp/k.new | head -20; }
   [ -n "$(called /tmp/trace)" ] || bad "the tracing build named no call, so this shows nothing"
   echo "  called of it: $(called /tmp/trace | tr '\n' ' ')"
   called /tmp/trace | grep -xFf <(sed -nE 's/^[A-Z]+\((\w+), no_object\)/\1/p' /w/functions.h) && bad "a function that can't report an error was called"
   for p in audio display input; do echo "  $p: $(part $p /tmp/all | wc -l) values -> $(part $p /tmp/miss | wc -l)"; done
-  live normal threads '' || bad "first use from eight threads"
+  live normal threads '' || bad "first probe from eight threads"
   live normal watch '' > /dev/null || bad "watching"
 }
 back() { mv /gone/* "$L/"; }

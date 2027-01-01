@@ -39,8 +39,8 @@ icecaps_context_free(ctx);
 
 ## Needed at run time
 
-For full answers: `libpipewire-0.3.so.0`, `libpulse.so.0`, `libasound.so.2` and `libxcb.so.1`. IceCaps opens them when it
-needs them and also loads without them; then the part that needs the missing one is `unknown`. Packages must name them
+For full answers: `libpipewire-0.3.so.0`, `libpulse.so.0`, `libasound.so.2` and `libxcb.so.1`. IceCaps opens them if they
+are there and also loads without them; then the part that needs the missing one is `unknown`. Packages must name them
 as dependencies themselves, because the binary no longer does
 ([docs/consumers.md](docs/consumers.md#libraries-icecaps-needs-at-run-time)).
 
