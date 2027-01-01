@@ -43,6 +43,12 @@ receives with the working tree.
   `icesuite lab run 'bash scripts/import-scenarios.sh'` make `tests/fixtures/scenarios/`.
 
 ## Fuzzing
-`scripts/fuzz.sh short 60` runs each target for a minute; CI does that on every pull request. The long
-run is the lab's, before a release: `seed`, then `start 3600` (or more) on the main guest, then `summary`.
-It needs `cargo install --locked cargo-fuzz`. What it finds becomes a test in `crates/icecaps-rules`.
+`scripts/fuzz.sh short 60` runs each target for a minute; CI does that on every pull request. The long run
+is the lab's, before a release, in one command on the host:
+
+    bash scripts/fuzz-long.sh          # an hour; or a number of seconds
+
+It starts only with at most three other IceSuite guests and 32 GB available, runs all targets side by
+side in `lab-icecaps-main`, copies logs, crashing inputs and the corpus to `build/fuzz-long/<time>/` on the
+host, and switches the guest off, also after an error. It uses all of the guest's cores, so start it only
+when the lab is free for that long. What it finds becomes a test in `crates/icecaps-rules`.
