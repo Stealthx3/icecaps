@@ -2,20 +2,22 @@
 /* x11.c — what container.sh needs to check IceCaps' X11 connections, which share libXau and SIGPIPE with the app.
  * Built twice:
  * - a program:
- *     x11 hang-up SOCKET   an X server that closes each connection at once, like one that is just stopping
+ *     x11 hang-up SOCKET   an X server that closes each connection after 20 ms, like one that is just stopping
  *     x11 own N            N X11 connections at once without IceCaps: the control, which has to fail
  * - with -DPRELOAD, a library for LD_PRELOAD that makes both faults show on every run:
  *   - It takes the place of libXau's XauGetBestAuthByAddr(), which libxcb calls for each connection. The real one keeps
  *     the path of .Xauthority in one buffer and replaces that without a lock, so two calls at once damage the app's
  *     memory. This one takes 50 ms and ends the process (66) when a second thread calls it meanwhile. (Not
  *     XauFileName itself: libXau's calls to its own functions can't be replaced in Ubuntu's build.)
- *   - After connect() to an X server it waits 50 ms, so that a server that hangs up has done so before the first write. */
+ *   - It waits 50 ms before each write to an X server. libxcb looks for a hang-up just before it writes, so only one
+ *     between the two gives SIGPIPE; a server that closes after 20 ms does it then. */
 #ifdef PRELOAD
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <stdatomic.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/uio.h>
 #include <sys/un.h>
 #include <unistd.h>
 void *XauGetBestAuthByAddr(void);
@@ -30,12 +32,22 @@ void *XauGetBestAuthByAddr(void) {
     atomic_fetch_sub(&inside, 1);
     return NULL; /* no login data */
 }
-int connect(int s, const struct sockaddr *a, socklen_t n) {
-    int (*next)(int, const struct sockaddr *, socklen_t);
-    *(void **)&next = dlsym(RTLD_NEXT, "connect");
-    int r = next(s, a, n);
-    if (!r && a->sa_family == AF_UNIX && strstr(((const struct sockaddr_un *)a)->sun_path, ".X11-unix")) usleep(50000);
-    return r;
+static void wait_if_x(int s) {
+    struct sockaddr_un a = {0};
+    socklen_t n = sizeof a;
+    if (!getpeername(s, (struct sockaddr *)&a, &n) && a.sun_family == AF_UNIX && strstr(a.sun_path, ".X11-unix")) usleep(50000);
+}
+ssize_t sendmsg(int s, const struct msghdr *m, int flags) {
+    ssize_t (*next)(int, const struct msghdr *, int);
+    *(void **)&next = dlsym(RTLD_NEXT, "sendmsg");
+    wait_if_x(s);
+    return next(s, m, flags);
+}
+ssize_t writev(int s, const struct iovec *v, int n) {
+    ssize_t (*next)(int, const struct iovec *, int);
+    *(void **)&next = dlsym(RTLD_NEXT, "writev");
+    wait_if_x(s);
+    return next(s, v, n);
 }
 #else
 #include <pthread.h>
@@ -57,7 +69,11 @@ int main(int argc, char **argv) {
         int s = socket(AF_UNIX, SOCK_STREAM, 0);
         strncpy(a.sun_path, argv[2], sizeof a.sun_path - 1);
         if (bind(s, (struct sockaddr *)&a, sizeof a) || listen(s, 64)) return 3;
-        for (;;) close(accept(s, NULL, NULL));
+        for (;;) {
+            int c = accept(s, NULL, NULL);
+            usleep(20000);
+            close(c);
+        }
     }
     int n = argc == 3 && !strcmp(argv[1], "own") ? atoi(argv[2]) : 0;
     if (n > 0 && n <= 8) {
