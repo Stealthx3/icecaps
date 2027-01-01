@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # link-gcc.sh — the linker for this workspace (.cargo/config.toml). It runs cc unchanged, except that
-# - anything that would link libpipewire, libpulse, libasound or libxcb gets stand-ins that open them at the
-#   first call (crates/icecaps-ffi/syslibs/syslibs.c), so IceCaps also loads on a system without them;
+# - anything that would link libpipewire, libpulse, libasound or libxcb gets stand-ins that open them, if they
+#   are there, when IceCaps is loaded (crates/icecaps-ffi/syslibs/syslibs.c), so IceCaps also loads on a system without them;
 # - IceCaps' own cdylib gets the headers' export list instead of rustc's (below). The libraries'
 # sonames stay off that link because Cargo.toml turns their `soname` features off.
 # The name ends in -gcc so rustc treats it as a gcc-style driver (it guesses from the name).

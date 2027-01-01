@@ -40,7 +40,7 @@ podman run --rm --network=host --userns=keep-id -u 0 \
     cp "$CARGO_TARGET_DIR/release/libicecaps.so" "$out/libicecaps.so.1"
     cp include/icecaps.h include/audiocaps.h include/displaycaps.h include/inputcaps.h "$out/"
     readelf -d "$out/libicecaps.so.1" | sed -n "s/.*SONAME.*\[\(.*\)\]/\1/p" > "$out/soname.txt"
-    # IceCaps opens four libraries at the first call instead of linking them, so ldd has to be asked about them too.
+    # IceCaps opens four libraries itself instead of linking them, so ldd has to be asked about them too.
     opened="$(sed -n "s/^ *\[LIB_.*\] = \"\(.*\)\",$/\/usr\/lib\/x86_64-linux-gnu\/\1/p" crates/icecaps-ffi/syslibs/syslibs.c)"
     [ "$(echo "$opened" | wc -l)" = 4 ]
     { echo "$opened" | sed "s/^/opened => /"; ldd "$out/icecaps" "$out/libicecaps.so.1" $opened; } | awk "/=> \\//{print \$3}" | sed "s/^\/lib\//\/usr\/lib\//" | sort -u > "$out/needed-libs.txt"
