@@ -17,14 +17,17 @@ eval "$(dbus-launch --sh-syntax)"
 Xvfb :7 -screen 0 1280x720x24 >/dev/null 2>&1 & export DISPLAY=:7 XDG_SESSION_TYPE=x11
 pipewire >/dev/null 2>&1 & sleep 1; wireplumber >/dev/null 2>&1 & pipewire-pulse >/dev/null 2>&1 & sleep 3
 pactl load-module module-null-sink sink_name=ice-null; sleep 2; pactl info | grep 'Server Name'
-norm='del(.. | .probed_at?, .captured_at?, .generation?, .timestamp?, .duration_ms?, .elapsed_ms?, .monotonic_ns?)'
+norm='del(.. | .probed_at?, .captured_at?, .generation?, .timestamp?, .duration_ms?, .elapsed_ms?, .monotonic_ns?, .read_at_ms?)'
 paths='[paths(scalars) as $p | {k: ($p|map(tostring)|join(".")), v: getpath($p)}] | .[] | "\(.k) = \(.v)"'
 run() { timeout 60 /t/load "$1" "$2" >/dev/null; local rc=$?; [ $rc = 0 ] && jq -S "$norm" "$2" | jq -r "$paths" > "$2.txt"; return $rc; }
+apt-get install -y -qq --no-install-recommends gdb >/dev/null 2>&1
+gdb -batch -ex run -ex bt -ex 'info registers' -ex 'x/6i $pc' --args /t/lazy/icecaps probe 2>&1 | grep -v '^\[New\|^\[Thread\|^{' | cut -c1-220 | head -60
 echo "== all four present, PipeWire, its PulseAudio side and an X server running"; loads
 run "${lib[icecaps-now]}" /tmp/now1; run "${lib[icecaps-now]}" /tmp/now2; run "${lib[icecaps-lazy]}" /tmp/all; echo "  lazy exit $?"
 echo "  $(wc -l < /tmp/all.txt) values; ice-null in now: $(grep -c ice-null /tmp/now1.txt), lazy: $(grep -c ice-null /tmp/all.txt)"
 echo "  differences between two probes of today's library (this is noise):"; diff /tmp/now1.txt /tmp/now2.txt | head -12
 echo "  differences between today's library and the lazy one:"; diff /tmp/now1.txt /tmp/all.txt | head -20
+[ -s /tmp/all.txt ] || exit 1
 for m in libpipewire-0.3.so.0 libpulse.so.0 libasound.so.2 libxcb.so.1 "libpipewire-0.3.so.0 libpulse.so.0 libasound.so.2 libxcb.so.1"; do
   echo "== without $m"
   mkdir -p /gone; for f in $m; do mv "$L/$f"* /gone/; done

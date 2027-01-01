@@ -50,7 +50,7 @@ __attribute__((visibility("hidden"), used)) void *icecaps_lazy_load(unsigned i) 
 }
 
 /* Keeps every argument register (and al, for the variadic ones) across the first call. */
-__asm__(".text\n.type icecaps_lazy_resolve,@function\nicecaps_lazy_resolve:\n"
+__asm__(".pushsection .text\n.type icecaps_lazy_resolve,@function\nicecaps_lazy_resolve:\n"
         "push %rdi\npush %rsi\npush %rdx\npush %rcx\npush %r8\npush %r9\npush %rax\npush %r10\n"
         "sub $136,%rsp\n"
         "movups %xmm0,(%rsp)\nmovups %xmm1,16(%rsp)\nmovups %xmm2,32(%rsp)\nmovups %xmm3,48(%rsp)\n"
@@ -60,6 +60,6 @@ __asm__(".text\n.type icecaps_lazy_resolve,@function\nicecaps_lazy_resolve:\n"
         "movups 64(%rsp),%xmm4\nmovups 80(%rsp),%xmm5\nmovups 96(%rsp),%xmm6\nmovups 112(%rsp),%xmm7\n"
         "add $136,%rsp\n"
         "pop %r10\npop %rax\npop %r9\npop %r8\npop %rcx\npop %rdx\npop %rsi\npop %rdi\njmp *%r11\n"
-        ".size icecaps_lazy_resolve,.-icecaps_lazy_resolve\n");
+        ".size icecaps_lazy_resolve,.-icecaps_lazy_resolve\n.popsection\n");
 
 #include "stand-ins.h"
