@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Never merged: tries the new parts of the lab visit's script on a runner.
+name: Visit script
+on:
+  push:
+    branches: ["try/visit-script"]
+permissions:
+  contents: read
+jobs:
+  parts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends build-essential pkg-config podman \
+            libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev libxcb1-dev
+          sudo loginctl enable-linger "$(id -un)"; sleep 2; ls -d /run/user/*
+      # Only the programs: the container's checks are ci.yml's.
+      - run: |
+          sed -i 's|^podman run --rm "${dev.*|exit 0|' scripts/check-syslibs.sh
+          bash scripts/check-syslibs.sh | tail -3; ls target/syslibs; cp -r target/syslibs ~/syslibs
+      - if: always()
+        run: bash try-visit/lab-cores.sh && { sh -c 'kill -SEGV $$' || true; } && sleep 1 && ls -l /var/tmp/cores
+      - if: always()
+        run: bash try-visit/lab-threads.sh 50
+      - if: always()
+        run: SYSLIBS="$HOME/syslibs" bash try-visit/lab-ssh-x.sh 50
+      - if: failure()
+        run: head -c 3000 ~/ssh-x/sshd.log ~/ssh-x/ssh-*.log ~/ssh-x/xvfb.log ~/ssh-x/*.err ~/threads/apt.log || true
