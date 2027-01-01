@@ -58,15 +58,16 @@ at_once() { # build, N
   echo "  first probes from eight threads, $1 build: $bad of $2 processes failed"; sort /tmp/why | uniq -c; [ $bad = 0 ]; }
 at_once linked 300 || bad "first probes from eight threads, also in the linked build"
 at_once normal 300 || bad "first probes from eight threads"
-# The same without luck: libXau's shared buffer may not be used by two threads at once (x11.c). The control must fail.
-LD_PRELOAD=/w/xau.so /w/x11 own 2> /dev/null; [ $? = 66 ] || bad "libXau: two connections at once weren't noticed, so this shows nothing"
-LD_LIBRARY_PATH=/w/normal timeout 120 env LD_PRELOAD=/w/xau.so /w/live threads '' 2> /tmp/o; rc=$?
-[ $rc = 0 ] && echo "  libXau: never used by two threads at once" || bad "libXau: $(tail -1 /tmp/o) (exit $rc)"
+# The same without luck: libXau may not be used by two threads at once (x11.c). The control must fail.
+slow_x() { LD_LIBRARY_PATH=/w/normal timeout 120 env LD_PRELOAD=/w/x11.so "$@" > /tmp/o 2>&1; }
+slow_x /w/x11 own 4; [ $? = 66 ] || bad "libXau: two connections at once weren't noticed, so this shows nothing"
+slow_x /w/live threads ''; rc=$?
+[ $rc = 0 ] && echo "  libXau: never used by two threads at once" || bad "libXau: $(grep Xau /tmp/o | head -1) (exit $rc)"
 # An X server that hangs up must not end the app with SIGPIPE (141). The control must show it.
 /w/x11 hang-up /tmp/.X11-unix/X9 & hang=$!; sleep 1
-pipes() { local n=0; for _ in $(seq 100); do DISPLAY=:9 "$@" > /dev/null 2>&1; [ $? != 141 ] || n=$((n + 1)); done; echo "$n"; }
-n="$(pipes /w/x11 own)"; [ "$n" != 0 ] || bad "SIGPIPE: the X server's hanging up had no effect, so this shows nothing"
-n="$(pipes live normal threads '')"; [ "$n" = 0 ] && echo "  an X server that hangs up doesn't end the app" || bad "SIGPIPE ended $n of 100 processes when the X server hung up"
+DISPLAY=:9 slow_x /w/x11 own 1; [ $? = 141 ] || bad "SIGPIPE: the X server's hanging up had no effect, so this shows nothing"
+DISPLAY=:9 slow_x /w/live probe /tmp/hung; rc=$?
+[ $rc = 0 ] && echo "  an X server that hangs up doesn't end the app" || bad "an X server that hangs up ends the app (exit $rc)"
 kill $hang
 CHANGE='pactl load-module module-null-sink sink_name=ice-later > /dev/null' live normal watch ice-later && echo "  watching saw the new output" || bad "watching"
 pactl unload-module "$(pactl list short modules | awk '/ice-later/ {print $1}')"; sleep 1

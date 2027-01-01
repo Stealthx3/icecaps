@@ -99,7 +99,7 @@ cc -O1 -g -Wall -Wextra -Iinclude "$T/live.c" "$W/normal/libicecaps.so.1" -pthre
 cc -shared -fPIC -O1 -Wall -Wextra "$T/slow.c" -o "$W/slow.so"
 cc -O1 -g -Wall -Wextra "$T/open.c" -ldl -o "$W/open"
 cc -O1 -g -Wall -Wextra "$T/x11.c" -lxcb -pthread -o "$W/x11"
-cc -shared -fPIC -O1 -Wall -Wextra -DPRELOAD "$T/x11.c" -o "$W/xau.so"
+cc -shared -fPIC -O1 -Wall -Wextra -DPRELOAD "$T/x11.c" -ldl -o "$W/x11.so"
 cc -shared -fPIC -O1 -Wall -Wextra -Iinclude "$T/early.c" "$W/normal/libicecaps.so.1" -o "$W/early.so"
 # shellcheck disable=SC2046
 cc -O1 -Wall -Iinclude -I"$S" $(pkg-config --cflags libpipewire-0.3) "$T/app.c" "$W/normal/libicecaps.so.1" -Wl,--no-as-needed \
