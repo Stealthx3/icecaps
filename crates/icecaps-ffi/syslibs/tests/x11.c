@@ -7,7 +7,7 @@
  * - with -DPRELOAD, a library for LD_PRELOAD that makes a fault show on every run, $SLOW says which:
  *   - SLOW=auth: it takes the place of libXau's XauGetBestAuthByAddr(), which libxcb calls for each connection. The real one keeps
  *     the path of .Xauthority in one buffer and replaces that without a lock, so two calls at once damage the app's
- *     memory. This one takes 50 ms and ends the process (66) when a second thread calls it meanwhile. (Not
+ *     memory. This one takes 50 ms, says that it was asked, and ends the process (66) when a second thread calls it meanwhile. (Not
  *     XauFileName itself: libXau's calls to its own functions can't be replaced in Ubuntu's build.)
  *   - SLOW=write: it waits 50 ms before each write to an X server. libxcb looks for a hang-up just before it writes, so only one
  *     between the two gives SIGPIPE; a server that closes after 20 ms does it then. */
@@ -34,6 +34,8 @@ void *XauGetBestAuthByAddr(void) {
         (void)!write(2, why, sizeof why - 1);
         _exit(66);
     }
+    static const char asked[] = "libXau was asked\n";
+    (void)!write(2, asked, sizeof asked - 1);
     usleep(50000);
     atomic_fetch_sub(&inside, 1);
     return NULL; /* no login data */
