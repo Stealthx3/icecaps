@@ -4,25 +4,31 @@
  * - a program:
  *     x11 hang-up SOCKET   an X server that closes each connection after 20 ms, like one that is just stopping
  *     x11 own N            N X11 connections at once without IceCaps: the control, which has to fail
- * - with -DPRELOAD, a library for LD_PRELOAD that makes both faults show on every run:
- *   - It takes the place of libXau's XauGetBestAuthByAddr(), which libxcb calls for each connection. The real one keeps
+ * - with -DPRELOAD, a library for LD_PRELOAD that makes a fault show on every run, $SLOW says which:
+ *   - SLOW=auth: it takes the place of libXau's XauGetBestAuthByAddr(), which libxcb calls for each connection. The real one keeps
  *     the path of .Xauthority in one buffer and replaces that without a lock, so two calls at once damage the app's
  *     memory. This one takes 50 ms and ends the process (66) when a second thread calls it meanwhile. (Not
  *     XauFileName itself: libXau's calls to its own functions can't be replaced in Ubuntu's build.)
- *   - It waits 50 ms before each write to an X server. libxcb looks for a hang-up just before it writes, so only one
+ *   - SLOW=write: it waits 50 ms before each write to an X server. libxcb looks for a hang-up just before it writes, so only one
  *     between the two gives SIGPIPE; a server that closes after 20 ms does it then. */
 #ifdef PRELOAD
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <stdatomic.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/uio.h>
 #include <sys/un.h>
 #include <unistd.h>
+static int slow(const char *what) {
+    const char *s = getenv("SLOW");
+    return s && !strcmp(s, what);
+}
 void *XauGetBestAuthByAddr(void);
 void *XauGetBestAuthByAddr(void) {
     static atomic_int inside;
+    if (!slow("auth")) return NULL;
     if (atomic_fetch_add(&inside, 1)) {
         static const char why[] = "XauGetBestAuthByAddr: called by two threads at once\n";
         (void)!write(2, why, sizeof why - 1);
@@ -35,7 +41,7 @@ void *XauGetBestAuthByAddr(void) {
 static void wait_if_x(int s) {
     struct sockaddr_un a = {0};
     socklen_t n = sizeof a;
-    if (!getpeername(s, (struct sockaddr *)&a, &n) && a.sun_family == AF_UNIX && strstr(a.sun_path, ".X11-unix")) usleep(50000);
+    if (slow("write") && !getpeername(s, (struct sockaddr *)&a, &n) && a.sun_family == AF_UNIX && strstr(a.sun_path, ".X11-unix")) usleep(50000);
 }
 ssize_t sendmsg(int s, const struct msghdr *m, int flags) {
     ssize_t (*next)(int, const struct msghdr *, int);
