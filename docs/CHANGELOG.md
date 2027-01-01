@@ -6,6 +6,10 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Fixed
 
+- **Every probe on Linux with PipeWire running wrote to memory that was already freed** (AudioCaps 1.1.6). It happened
+  when AudioCaps closed its PipeWire connection. In an app with several threads that could damage other data and
+  crash the app, and each probe lost a little memory. Every preview build of IceCaps up to now has this fault, and
+  so has every AudioCaps from 1.0.0 to 1.1.5. What a probe reports doesn't change.
 - Replayed captures no longer join unrelated Bluetooth devices. Every library's `capture` numbers hardware
   addresses from the same placeholder, so the first device of each part matched, whatever it was. A
   numbered address now joins nothing, and the answer is `unknown` with the reason. Live snapshots were not
@@ -35,6 +39,8 @@ All notable changes to IceCaps. The format follows Keep a Changelog; versions fo
 
 ### Changed
 
+- zbus is 6.12.0, past RUSTSEC-2026-0752: a D-Bus service could deadlock. The libraries are only clients, so earlier
+  builds aren't affected.
 - AudioCaps 1.1.4 and InputCaps 1.1.1. **Three answers change for an app that uses IceCaps:**
   - **The sink key, with two connected displays of one model** (AudioCaps): both audio outputs now
     report the model's key (`HEC-a030`) instead of the first display's (`HEC-a030-<serial hash>`), and no
