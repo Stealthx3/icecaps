@@ -7,19 +7,11 @@ on:
 permissions:
   contents: read
 jobs:
-  no-card:
+  race:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends podman > /dev/null
-          mkdir -p w/lib/{linked,normal} w/include; cp alsa-race.c alsa-race.sh w/; cp include/*.h w/include/
-          for v in linked normal; do [ $v = linked ] && export ICECAPS_SYSLIBS=linked || unset ICECAPS_SYSLIBS; bash scripts/build-portable.sh | tail -1 | cut -c1-40; cp target/portable/libicecaps.so.1 w/lib/$v/; done
-          gh release download v1.1.6 -R Stealthx3/audiocaps -p '*linux-x86_64.tar.gz' -D a && mkdir w/lib/audiocaps && tar -C a -xzf a/*.tar.gz && cp "$(find a -name 'libaudiocaps.so.1' | head -1)" w/lib/audiocaps/
-          sha256sum w/lib/*/*
-          for i in ubuntu:24.04 debian:13; do podman run --rm --cap-add SYS_PTRACE --security-opt seccomp=unconfined -v "$PWD/w:/w:ro" docker.io/library/$i bash /w/alsa-race.sh; done
+      - run: bash race.sh
