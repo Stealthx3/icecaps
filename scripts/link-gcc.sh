@@ -36,4 +36,13 @@ if [[ "$(basename "$out")" == libicecaps*.so ]]; then
   done
   args=("${keep[@]}")
 fi
+# Experiment: the four libraries are opened at the first call instead (try/lazy.c).
+lazy=(); keep=()
+for a in "${args[@]}"; do
+  case "$a" in -lpipewire-0.3|-lpulse|-lasound|-lxcb|-lxcb-randr) lazy=("$out.lazy.o") ;; *) keep+=("$a") ;; esac
+done
+if [ ${#lazy[@]} -gt 0 ]; then
+  cc -c -O2 -fPIC -Wall -Werror "$(dirname "$0")/../try/lazy.c" -o "$out.lazy.o"
+  args=("${lazy[@]}" "${keep[@]}")
+fi
 exec "${ICECAPS_CC:-cc}" "${args[@]}"
