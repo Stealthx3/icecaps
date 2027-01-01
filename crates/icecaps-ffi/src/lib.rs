@@ -643,7 +643,8 @@ fn no_display_answer(missing: String) -> Value {
 /// `audio_id`, `audio_path`, `audio_format_json`) and DisplayCaps (`dc_snapshot_can_show` on
 /// `display_id`, `display_path`, `content_json`; NULL `display_id`: the display `same_device`
 /// links to `audio_id`) and joins them: no if either says no, yes if both say yes, else unknown.
-/// Without a linked display the picture's answer is unknown; only a wrong call is an error.
+/// Without a linked display, or for a display without a usable presentation path (an unplugged
+/// one), the picture's answer is unknown; only a wrong call is an error.
 /// When `reasons_json` isn't NULL it receives an owned `{"audio": {"answer", "reason"},
 /// "display": <DisplayCaps' answer>, "display_id": …}`, `display_id` null when none is linked.
 /// Needs `effective` in both libraries' scope (the default). Returns [`ICECAPS_YES`],
@@ -764,8 +765,13 @@ pub unsafe extern "C" fn icecaps_can_play(
                 None => {
                     // SAFETY: the library's error string.
                     let why = unsafe { text(displaycaps::dc_last_error()) };
-                    set_error(format!("displaycaps: {why}"));
-                    return ICECAPS_ERROR;
+                    // No path of its own to choose, as for an unplugged display: no wrong call.
+                    if display_path.is_null() && show(d.as_ptr(), any_path).is_some() {
+                        no_display_answer(why)
+                    } else {
+                        set_error(format!("displaycaps: {why}"));
+                        return ICECAPS_ERROR;
+                    }
                 }
             }
         }

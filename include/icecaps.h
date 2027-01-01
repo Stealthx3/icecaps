@@ -104,7 +104,8 @@ char *icecaps_snapshot_json(const icecaps_snapshot *snap);
  *
  * With display_id NULL and no display linked to audio_id (an analog output, or two connected
  * displays of one model), the picture's answer is unknown: the result is ICECAPS_NO if the sound
- * can't play, else ICECAPS_UNKNOWN. Let the user choose a display and pass its id.
+ * can't play, else ICECAPS_UNKNOWN. Let the user choose a display and pass its id. The picture is
+ * unknown too for a display with no usable presentation path, such as an unplugged one.
  *
  * ICECAPS_ERROR is a wrong call: no snapshot, an id that isn't in it, a string that is missing, not
  * UTF-8 or not understood, or a part that was left out of the probe. A part missing because its

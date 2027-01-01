@@ -418,6 +418,32 @@ fn can_play_without_a_linked_display_is_unknown_not_an_error() {
     let _ = std::fs::remove_dir_all(d);
 }
 
+/// A named display that is unplugged: DisplayCaps has no path to answer about. Still no wrong call.
+#[test]
+fn can_play_on_an_unplugged_display_is_unknown() {
+    let d = combined(
+        "film-unplugged",
+        &json!({ "audio": "audiocaps-ffi:htpc", "display": "displaycaps-ffi:workstation" }),
+    );
+    let (_, snap, ctx) = probe(&d);
+    let (audio, display) = ("alsa:card1/pcm9p", Some("card1-DP-1"));
+    unsafe {
+        let (r, j) = film(snap, audio, display, STEREO, None, FULL_HD);
+        assert_eq!(r, ic::ICECAPS_UNKNOWN, "{j}");
+        assert_eq!(j["display_id"], "card1-DP-1", "{j}");
+        assert_eq!(j["display"]["answer"], "unknown", "{j}");
+        assert!(j["display"]["missing"].is_string(), "{j}");
+        let (r, j) = film(snap, audio, display, TOO_MANY, None, FULL_HD);
+        assert_eq!(r, ic::ICECAPS_NO, "{j}");
+        assert_eq!(j["audio"]["answer"], "no", "{j}");
+        let (r, _) = film(snap, audio, display, STEREO, None, "{\"width\":");
+        assert_eq!(r, ic::ICECAPS_ERROR);
+        ic::icecaps_snapshot_free(snap);
+        ic::icecaps_context_free(ctx);
+    }
+    let _ = std::fs::remove_dir_all(d);
+}
+
 /// What `icecaps.h` promises about threads: a context made on one thread works on another and is
 /// freed on a third, several contexts probe at once, and several threads read one snapshot, its
 /// parts included, and all see the same.

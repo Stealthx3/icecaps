@@ -166,12 +166,27 @@ read it in another library.
 the data to tell is missing), `members` (`{part, id}`), `evidence` (one sentence per fact) and, for
 the questions, `result`.
 
+**Until 2.0 things are only added,** so write your app for it:
+
+- **Build on** `kind`, `confidence`, `result`, each member's `part` and `id`, and in `icecaps_can_play`'s reasons `answer` and
+  `display_id`.
+- **Skip what you don't know:** fields at any level, kinds of link and parts. Take a `state` or a setup `name` you don't know as
+  unknown. The published schema lets all of these in.
+- **Don't build on** the order of links and members, or on the wording of `evidence`, reasons and error texts. Those are
+  for people.
+
 | Kind | Answers | `result` |
 | --- | --- | --- |
 | `same_device` | Which display, HDMI audio endpoint and CEC device are one box; which Bluetooth audio endpoints and input devices are one headset | — |
 | `av_sync` | The audio delay to start from so sound meets the picture | `{state: known\|estimated\|unknown, audio_delay_ms}` |
 | `audio_follows_picture` | Whether sound goes to the screen showing the picture | `{state: to_display\|other_device\|elsewhere\|unknown}` |
 | `setup` | Which setup this is | `{name: deck_handheld\|deck_docked\|desk\|living_room\|null}` |
+
+- **`av_sync`:** `audio_delay_ms` is in whole milliseconds, or null. Above zero, delay the sound by it. Below zero, the sound already
+  comes later than the picture, and delaying it makes it worse.
+  The link's `confidence` says how sure it is which sound output and display belong together; `state` says it about the delay.
+- **`same_device`:** an `input` member whose id starts with `cec:` is a CEC adapter (`cec:cec0`) or a CEC device
+  (`cec:1.0.0.0`) from InputCaps' `remotes`. It isn't an input device, so `inc_snapshot_device_json` doesn't find it.
 
 Treat each answer as a default the user can change. An `unknown` always says what was missing; a
 `likely` setup says which piece of evidence it didn't see. IceCaps reports; applying a delay or

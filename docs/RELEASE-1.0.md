@@ -13,7 +13,7 @@ icesuite-release, the GitHub repository and publishing are the owner's. Nothing 
 | P3 Cross-checks | Against the lab's living room, Deck and desk each check gives the expected answer, unknown where a profile lacks the data | Passed, rerun 31 Dec (6 fixtures, 40 rule cases); the tick is the owner's | `docs/gates/P3.md` |
 | P4 1.0 | IceFin Player 2.0's branch links IceCaps in place of AudioCaps and its tests still pass | **IceFin Player's session**, after its 1.0.5. **Open.** Its comparison with preview.26 (`2dba959`) was clean, 857 answers; it repeats it with the next preview | `packaging/README.md`, `docs/consumers.md` |
 
-`cargo test` runs the parity runner, the rules, the bundle and the scenario tests (55);
+`cargo test` runs the parity runner, the rules, the bundle and the scenario tests (58);
 `scripts/gate-examples.sh` the P2 gate; `python3 tools/parity/build.py --check` and
 `tools/parity/oracle-check.sh` the vector set; `scripts/gate-sandbox.sh` the sandboxes. The gates run in
 the lab guest (VM Lab Standard); CI runs formatting, lint, tests, the vectors, cargo-deny and the PII

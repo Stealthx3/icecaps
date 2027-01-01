@@ -144,7 +144,7 @@ int icecaps_can_play(const icecaps_snapshot *snap,
 
 It calls `ac_can_play` and `dc_snapshot_can_show` on the parts and combines: `no` if either says
 no, `yes` if both say yes, else `unknown`; `error` on bad arguments (a part left out, an unknown id).
-No linked display for NULL makes the picture's answer `unknown` (1 Jan 2027, before
+No linked display for NULL, or a display without a usable path, makes the picture's answer `unknown` (1 Jan 2027, before
 1.0.0: it was an error, which an app couldn't tell from a wrong call). `reasons_json` carries each library's own answer and reason. Thin: the
 two libraries decide, IceCaps only joins them.
 

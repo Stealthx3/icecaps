@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "icecaps-snapshot-v1",
   "title": "IceCaps combined snapshot, version 1",
-  "description": "What icecaps_snapshot_json returns: the three libraries' snapshots as they are, plus the links between them. Each part is the library's own JSON, byte for byte, and follows that library's own schema (audiocaps-snapshot, displaycaps-snapshot, inputcaps-snapshot-v1).",
+  "description": "What icecaps_snapshot_json returns: the three libraries' snapshots as they are, plus the links between them. Each part is the library's own JSON, byte for byte, and follows that library's own schema (audiocaps-snapshot, displaycaps-snapshot, inputcaps-snapshot-v1). Later 1.x versions may add fields and kinds of link; skip what you don't know.",
   "type": "object",
   "required": [
     "schema",
@@ -15,7 +15,6 @@
     "input",
     "links"
   ],
-  "additionalProperties": false,
   "properties": {
     "schema": {
       "const": "icecaps-snapshot-v1"
@@ -37,7 +36,6 @@
         "displaycaps",
         "inputcaps"
       ],
-      "additionalProperties": false,
       "properties": {
         "audiocaps": {
           "$ref": "#/$defs/library"
@@ -57,25 +55,18 @@
         "library",
         "turned_off"
       ],
-      "additionalProperties": false,
       "properties": {
         "library": {
-          "enum": [
-            "audio",
-            "display",
-            "input",
-            null
+          "type": [
+            "string",
+            "null"
           ],
-          "description": "the part whose library ran CEC, or null when no options section asked for it"
+          "description": "the part whose library ran CEC (audio, display or input), or null when no options section asked for it"
         },
         "turned_off": {
           "type": "array",
           "items": {
-            "enum": [
-              "audio",
-              "display",
-              "input"
-            ]
+            "type": "string"
           },
           "uniqueItems": true,
           "description": "parts whose `cec: true` IceCaps set to false for this probe"
@@ -87,21 +78,21 @@
         "object",
         "null"
       ],
-      "description": "AudioCaps' snapshot (its schema), or null when AudioCaps was left out"
+      "description": "AudioCaps' snapshot (its schema), or null when that part isn't there: AudioCaps was left out, or, in a later version, failed"
     },
     "display": {
       "type": [
         "object",
         "null"
       ],
-      "description": "DisplayCaps' snapshot (its schema), or null when DisplayCaps was left out"
+      "description": "DisplayCaps' snapshot (its schema), or null when that part isn't there (see audio)"
     },
     "input": {
       "type": [
         "object",
         "null"
       ],
-      "description": "InputCaps' snapshot (its schema), or null when InputCaps was left out"
+      "description": "InputCaps' snapshot (its schema), or null when that part isn't there (see audio)"
     },
     "links": {
       "type": "array",
@@ -114,12 +105,8 @@
         ],
         "properties": {
           "kind": {
-            "enum": [
-              "same_device",
-              "av_sync",
-              "audio_follows_picture",
-              "setup"
-            ]
+            "type": "string",
+            "description": "same_device, av_sync, audio_follows_picture or setup; later versions may add kinds"
           },
           "confidence": {
             "enum": [
@@ -139,11 +126,8 @@
               ],
               "properties": {
                 "part": {
-                  "enum": [
-                    "audio",
-                    "display",
-                    "input"
-                  ]
+                  "type": "string",
+                  "description": "audio, display or input"
                 },
                 "id": {
                   "type": "string"
@@ -160,7 +144,26 @@
           },
           "result": {
             "type": "object",
-            "description": "av_sync: {state: known|estimated|unknown, audio_delay_ms}; audio_follows_picture: {state: to_display|other_device|elsewhere|unknown}; setup: {name: deck_handheld|deck_docked|living_room|desk|null}"
+            "description": "av_sync: {state, audio_delay_ms}; audio_follows_picture: {state}; setup: {name}. Take a state or name you don't know as unknown",
+            "properties": {
+              "state": {
+                "type": "string",
+                "description": "av_sync: known, estimated or unknown; audio_follows_picture: to_display, other_device, elsewhere or unknown"
+              },
+              "audio_delay_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "deck_handheld, deck_docked, living_room, desk, or null"
+              }
+            }
           }
         }
       }
@@ -174,7 +177,6 @@
         "abi",
         "schema"
       ],
-      "additionalProperties": false,
       "properties": {
         "version": {
           "type": "string"
