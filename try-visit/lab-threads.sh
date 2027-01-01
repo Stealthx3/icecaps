@@ -18,7 +18,7 @@ systemctl --user start pipewire.socket pipewire-pulse.socket pipewire.service wi
 for _ in $(seq 50); do pactl info > /dev/null 2>&1 && break; sleep 0.2; done
 m="$(pactl load-module module-null-sink sink_name=ice-null)" || bad "no test sink"
 [ -d /tmp/.X11-unix ] || sudo mkdir -m 1777 /tmp/.X11-unix # only root's X server makes it
-Xvfb :7 -screen 0 1280x720x24 > /dev/null 2>&1 & xv=$!; sleep 2
+Xvfb :7 -screen 0 1280x720x24 -noreset > /dev/null 2>&1 & xv=$!; sleep 2
 live() { LD_LIBRARY_PATH="$S/normal" timeout 120 "$S/live" "$@"; }
 live probe "$W/all" && grep -q ice-null "$W/all" && grep -q 'RANDR 1\.' "$W/all" || bad "a plain probe doesn't reach PipeWire and the X server"
 at_once() { # label
@@ -27,7 +27,7 @@ at_once() { # label
   echo "  first probes from eight threads, $1: $b of $n processes failed"; sort "$W/why" | uniq -c; [ $b = 0 ]; }
 at_once "an ordinary session" || bad "eight threads"
 SSH_CONNECTION=x at_once "over SSH" || bad "eight threads over SSH"
-slow_x() { local what="$1"; shift; LD_LIBRARY_PATH="$S/normal" timeout 120 env SLOW="$what" LD_PRELOAD="$S/x11.so" "$@" > "$W/o" 2>&1; }
+slow_x() { local what="$1"; shift; LD_LIBRARY_PATH="$S/normal" timeout 120 env --default-signal=PIPE SLOW="$what" LD_PRELOAD="$S/x11.so" "$@" > "$W/o" 2>&1; }
 slow_x auth "$S/x11" own 4; [ $? = 66 ] || bad "libXau: two connections at once weren't noticed, so this shows nothing"
 slow_x auth "$S/live" threads 'RANDR 1.'; rc=$?
 [ $rc = 0 ] && ! grep -q 'libXau was asked' "$W/o" && echo "  libXau: not asked" || bad "libXau: $(grep Xau "$W/o" | tail -1) (exit $rc)"

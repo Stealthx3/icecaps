@@ -40,7 +40,7 @@ X11Forwarding yes
 C
 /usr/sbin/sshd -D -e -f "$K/sshd" 2> "$W/sshd.log" & d=$!
 xauth -q -f "$K/server" add :7 . "$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')" 2>/dev/null
-Xvfb :7 -screen 0 1280x720x24 -auth "$K/server" > "$W/xvfb.log" 2>&1 & xv=$!; sleep 2
+Xvfb :7 -screen 0 1280x720x24 -noreset -auth "$K/server" > "$W/xvfb.log" 2>&1 & xv=$!; sleep 2
 cat > "$W/inside.sh" <<'I'
 # Runs in the SSH session. inside.sh S W RUNS LABEL
 S=$1; W=$2; n=$3; l=$4; fail=0
