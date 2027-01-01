@@ -17,7 +17,9 @@ a required permission is missing (InputCaps since 1.1.0; it had `SANDBOX_NO_INPU
   libraries' templates, and a test app,
   [`flatpak/io.github.stealthx3.IceCapsProbe.yml`](flatpak/io.github.stealthx3.IceCapsProbe.yml)
   (lab only, not published).
-- **Snap:** [`snap/snapcraft.yaml`](snap/snapcraft.yaml), the union of the three libraries' plugs.
+- **Snap:** [`snap/snapcraft.yaml`](snap/snapcraft.yaml), the union of the three libraries' plugs. Copy its
+  `environment` and `stage-packages` too: a core24 snap has to bring PipeWire's client modules, plugins and
+  `client.conf`, and ALSA's configuration (`target/portable/snap-data/`), and the variables that point to them.
 
 What each permission unlocks is each library's to say: see AudioCaps', DisplayCaps' and InputCaps'
 `packaging/README.md` at the pinned tags; the templates keep their comments. In short:
@@ -27,6 +29,17 @@ What each permission unlocks is each library's to say: see AudioCaps', DisplayCa
 | DisplayCaps | `--socket=wayland`, `--device=dri` | `--socket=fallback-x11`, `--talk-name=org.gnome.Mutter.DisplayConfig` | `wayland`, `opengl`, `x11` (auto); `kernel-module-observe` |
 | AudioCaps | `--socket=pulseaudio` | `--filesystem=xdg-run/pipewire-0:ro`, `--system-talk-name=org.bluez` | `audio-playback`, `pipewire` (auto); `alsa`, `hardware-observe`, `kernel-module-observe`, `bluez` |
 | InputCaps | `--device=input` | — | `joystick`, `raw-input`, `hardware-observe`, `system-observe` |
+
+What an app in a strict snap gets of the sound system, tested with PipeWire running (`docs/gates/1.0.md`):
+
+| Connected | It can read | It can't read |
+| --- | --- | --- |
+| Nothing | displays and input devices by their own plugs | any sound server or output |
+| `audio-playback` (auto) | the outputs, through PipeWire's PulseAudio side | PipeWire itself and WirePlumber |
+| `pipewire` too | the outputs, PipeWire and WirePlumber | ALSA's devices and the driver |
+| `alsa`, `hardware-observe`, `kernel-module-observe` too | ALSA's devices and the driver's parameters (the guest had no sound card, so only the sequencer's ports showed) | CEC: no snap interface grants it |
+
+If PipeWire stays `unknown` with "Creation failed" although the plug is connected, the snap lacks the files above.
 
 `--device=all` only for the opt-ins (DDC/CI, CEC, raw HID). Never require it for IceCaps' sake.
 

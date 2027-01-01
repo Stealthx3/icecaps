@@ -37,6 +37,9 @@ First release, Linux only. The C ABI (`libicecaps.so.1`, ABI 1) and the combined
   when AudioCaps closed its PipeWire connection. In an app with several threads that could damage other data and
   crash the app, and each probe lost a little memory. Every preview build made with an older AudioCaps has this
   fault, and so has AudioCaps itself from 1.0.0 to 1.1.5. What a probe reports doesn't change.
+- **The snap template** now brings the files PipeWire and ALSA need inside a strict snap. An app that copied the
+  earlier one saw the sound system only through PipeWire's PulseAudio side. If you copied it, take the new
+  `environment` and `stage-packages`.
 - zbus is 6.12.0, past RUSTSEC-2026-0752: a D-Bus service could deadlock. The libraries are only clients, so the
   previews aren't affected.
 

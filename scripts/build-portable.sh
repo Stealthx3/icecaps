@@ -4,7 +4,8 @@
 # libraries' system dependencies.
 # Release build for packaging: the `icecaps` CLI and libicecaps.so.1 built in an Ubuntu 24.04
 # container (glibc 2.39), so they run in the freedesktop 24.08 Flatpak runtime and in core24 snaps.
-# Also collects the Ubuntu libraries a core24 snap must stage. Output: target/portable/.
+# Also collects the Ubuntu libraries a core24 snap must stage, and the files they read at run time
+# (snap-data/, as in AudioCaps' build-portable.sh). Output: target/portable/.
 # ICECAPS_VERSION, when set, names the build (a preview: .github/workflows/preview.yml). Paths inside
 # the container are /src and /cargo, so no host or runner path reaches the binaries.
 # Lab guest (or the preview workflow's runner):
@@ -26,7 +27,8 @@ podman run --rm --network=host --userns=keep-id -u 0 \
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends ca-certificates curl git build-essential pkg-config \
       clang libclang-dev libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev \
-      libjack-jackd2-dev libdbus-1-dev libdrm-dev libwayland-dev libxcb1-dev libxcb-randr0-dev libudev-dev >/dev/null
+      libjack-jackd2-dev libdbus-1-dev libdrm-dev libwayland-dev libxcb1-dev libxcb-randr0-dev libudev-dev \
+      libpipewire-0.3-modules libspa-0.2-modules libasound2-data >/dev/null
     if [ ! -x /cargo/bin/cargo ]; then
       curl -sSf https://sh.rustup.rs | sh -s -- -y -q --no-modify-path --profile minimal --default-toolchain "$TOOLCHAIN"
     fi
@@ -42,6 +44,16 @@ podman run --rm --network=host --userns=keep-id -u 0 \
     objdump -T "$out/icecaps" "$out/libicecaps.so.1" | grep -o "GLIBC_[0-9.]*" | sort -uV | tail -1 > "$out/glibc.txt"
     rm -rf "$out/ubuntu-libs"; mkdir -p "$out/ubuntu-libs"
     xargs -a "$out/needed-libs.txt" cp -L -t "$out/ubuntu-libs/"
+    # Without these PipeWire cannot even start its loop inside a core24 snap, and ALSA has no configuration.
+    # (The freedesktop Flatpak runtime ships them all.)
+    rm -rf "$out/snap-data"; d="$out/snap-data"
+    mkdir -p "$d/usr/lib/x86_64-linux-gnu/spa-0.2" "$d/usr/share/pipewire"
+    cp -a /usr/lib/x86_64-linux-gnu/pipewire-0.3 "$d/usr/lib/x86_64-linux-gnu/"
+    cp -a /usr/lib/x86_64-linux-gnu/spa-0.2/support "$d/usr/lib/x86_64-linux-gnu/spa-0.2/"
+    # client.conf ships in pipewire-bin (with the tools); take only the file.
+    (cd /tmp && apt-get download -qq pipewire-bin && dpkg-deb -x pipewire-bin_*.deb pw)
+    cp -a /tmp/pw/usr/share/pipewire/client.conf "$d/usr/share/pipewire/"
+    cp -a /usr/share/alsa "$d/usr/share/"
     chown -R "$HOST_UID:$HOST_GID" "$out"
   '
 echo "portable: $(ls target/portable | tr '\n' ' '); soname $(cat target/portable/soname.txt); needs $(cat target/portable/glibc.txt)"

@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 free_gb() { df -BG --output=avail . | tail -1 | tr -dc 0-9; }
 if [ "$(free_gb)" -lt 12 ] && systemd-detect-virt -q --vm; then
   before="$(free_gb)"
-  rm -rf target fuzz/target ~/icecaps-sandbox-gate ~/live-compare.* ~/live-memory.* ~/portable.tar ~/fp-results.tar
+  rm -rf target fuzz/target ~/icecaps-sandbox-gate ~/live-compare.* ~/live-memory.* ~/live-sound.* ~/portable.tar ~/fp-results.tar
   echo "provision: removed old build output, $before -> $(free_gb) GB free"
   [ "$(free_gb)" -ge 12 ] || { echo "provision: only $(free_gb) GB free, a release visit needs 12" >&2; exit 1; }
 fi
