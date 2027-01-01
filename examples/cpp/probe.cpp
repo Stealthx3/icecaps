@@ -22,11 +22,15 @@ template <typename F> std::string own(char *s, F free_fn) {
 }
 
 // Can this film play on an audio output and a display? nullptr for the display means the one the
-// bundle links to that output. ICECAPS_ERROR says there is none to use (analog output, or two
+// bundle links to that output. `linked` turns false when there is none (analog output, or two
 // connected displays of one model): list the displays, let the user choose, and pass that id.
-int film(const icecaps_snapshot *snap, const char *audio_id, const char *display_id) {
-    return icecaps_can_play(snap, audio_id, display_id, "pipe_wire", "{\"codec\":\"ac3\"}", nullptr,
-                            "{\"width\":3840,\"height\":2160,\"frame_rate_millihz\":23976}", nullptr);
+int film(const icecaps_snapshot *snap, const char *audio_id, const char *display_id, bool &linked) {
+    char *why = nullptr;
+    int a = icecaps_can_play(snap, audio_id, display_id, "pipe_wire", "{\"codec\":\"ac3\"}", nullptr,
+                             "{\"width\":3840,\"height\":2160,\"frame_rate_millihz\":23976}", &why);
+    // Your app reads this with its JSON parser.
+    linked = own(why, icecaps_string_free).find("\"display_id\":null") == std::string::npos;
+    return a;
 }
 
 void films(const icecaps_snapshot *snap) {
@@ -34,10 +38,11 @@ void films(const icecaps_snapshot *snap) {
     const dc_snapshot *display = icecaps_display(snap);
     if (!audio || !display) return;
     size_t outputs = ac_snapshot_endpoint_count(audio), linked = 0;
+    bool has_display;
     for (size_t k = 0; k < outputs; k++) {
         const char *id = ac_snapshot_endpoint_id(audio, k);
-        int a = film(snap, id, nullptr);
-        if (a == ICECAPS_ERROR) continue;
+        int a = film(snap, id, nullptr, has_display);
+        if (!has_display) continue;
         linked++;
         std::printf("film on %s and its linked display: %s\n", id, ANSWER[a + 2]);
     }
@@ -45,7 +50,7 @@ void films(const icecaps_snapshot *snap) {
     const char *id = ac_snapshot_endpoint_id(audio, 0);
     for (size_t k = 0; k < dc_snapshot_endpoint_count(display); k++) {
         const char *chosen = dc_snapshot_endpoint_id(display, k);
-        std::printf("film on %s and %s: %s\n", id, chosen, ANSWER[film(snap, id, chosen) + 2]);
+        std::printf("film on %s and %s: %s\n", id, chosen, ANSWER[film(snap, id, chosen, has_display) + 2]);
     }
 }
 

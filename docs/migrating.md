@@ -27,7 +27,7 @@ table, its own context and its own lock (`probeLock()`), exactly as now.
 | Today | With IceCaps |
 | --- | --- |
 | `libaudiocaps.so.1`, `libdisplaycaps.so.1`, `libinputcaps.so.1` | `libicecaps.so.1` (needs glibc 2.34; runs in the freedesktop 24.08 runtime and core24) |
-| `fetch-audiocaps.sh` (1.1.3), `fetch-displaycaps.sh` (1.0.0), `fetch-inputcaps.sh` (builds commit `a4c3cbb`) | one archive: IceCaps' preview build (below), then its release, checked against its SHA-256, the same layout as DisplayCaps' archive (`lib/`, `include/`, `bin/`) |
+| `fetch-audiocaps.sh` (1.1.6), `fetch-displaycaps.sh` (1.1.1), `fetch-inputcaps.sh` (1.1.2) | one archive: IceCaps' preview build (below), then its release, checked against its SHA-256, the same layout as DisplayCaps' archive (`lib/`, `include/`, `bin/`) |
 | Three Flatpak modules and three permission sets | one module; the permissions are the union, in [`packaging/flatpak/finish-args.yml`](../packaging/flatpak/finish-args.yml) |
 
 **System libraries:** IceCaps opens `libpipewire`, `libpulse`, `libasound` and `libxcb` itself and also loads without them.
@@ -63,8 +63,8 @@ summary shows the SHA-256.
   unpacks it. Once IceCaps 1.0 is released, the same script switches to the release URL.
 
 **The versions move too.** IceCaps holds AudioCaps **1.1.7**, DisplayCaps **1.1.2** and InputCaps
-**1.1.2**. IceFin pins AudioCaps 1.1.3, DisplayCaps 1.0.0 and the InputCaps commit just before
-1.1.0, so moving to IceCaps also moves all three. Section 5 keeps those changes apart from the bundle.
+**1.1.2**. IceFin's 2.0 branch pins AudioCaps 1.1.6, DisplayCaps 1.1.1 and InputCaps 1.1.2, so moving to
+IceCaps also moves the first two. Section 5 keeps those changes apart from the bundle.
 
 ## 2. The functions IceFin calls: all there
 
@@ -112,8 +112,11 @@ char *links = icecaps_links_json(snap);        /* which display, sink and remote
 - **`icecaps_can_play(snap, audio_id, display_id, …)`** asks `ac_can_play` and
   `dc_snapshot_can_show` and joins their answers, with `display_id` NULL meaning the display
   `same_device` links to the audio endpoint. When none is linked, for example with two connected
-  displays of one model, NULL returns `ICECAPS_ERROR`, so pass the display the film plays on. It is the
-  one call that replaces two of IceFin's.
+  displays of one model, NULL answers `ICECAPS_UNKNOWN` (or `ICECAPS_NO`, if the sound alone can't play) and
+  `display_id` is null in the reasons: pass the display the film plays on. It is the one call that replaces
+  two of IceFin's.
+- **Check each part for NULL,** and keep a context to one thread at a time; the rules are in `consumers.md`, under
+  Threads. IceFin's own lock is more than enough.
 - **One context per probe kind.** As with the libraries, don't share an IceCaps context with a
   single-library context for the same thing.
 
@@ -153,9 +156,10 @@ at once.
      and the web parity check (`tests/icefin/web/parity.py`). That means the same carrier mode
      (section 2) and the Virtual AV decisions unchanged (161 of
      161, D57).
-2. **The library releases.** Against IceFin's current pins (AudioCaps 1.1.3, DisplayCaps 1.0.0,
-   InputCaps `a4c3cbb`), the remaining differences should be exactly these. Take the rows up to the
-   versions your IceCaps holds (`icecaps --version`):
+2. **The library releases.** Against IceFin's current pins (AudioCaps 1.1.6, DisplayCaps 1.1.1,
+   InputCaps 1.1.2), the remaining differences should be exactly the last two rows. The rows above them are for an
+   app that comes from older versions; take those between your versions and the ones your IceCaps holds
+   (`icecaps --version`):
 
    | Release | What IceFin can see change |
    | --- | --- |

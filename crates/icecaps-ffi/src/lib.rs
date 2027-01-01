@@ -128,6 +128,20 @@ pub struct IcecapsSnapshot {
     parts: [Option<String>; 3],
 }
 
+// What `icecaps.h` promises about threads, checked when this is compiled: a context may move between
+// threads, and several threads may read one snapshot. The handles hold raw pointers, so the compiler
+// says nothing about them by itself.
+const _: () = {
+    const fn moves<T: Send>() {}
+    const fn read_together<T: Send + Sync>() {}
+    moves::<AcContext>();
+    moves::<DcContext>();
+    moves::<IncContext>();
+    read_together::<AcSnapshot>();
+    read_together::<DcSnapshot>();
+    read_together::<IncSnapshot>();
+};
+
 impl Drop for IcecapsSnapshot {
     fn drop(&mut self) {
         // SAFETY: each pointer is NULL or a snapshot from its library, owned by this handle.
@@ -356,10 +370,10 @@ fn libraries_json() -> String {
 /// Probes every library in the context with its section of `scope_json` and `options_json`
 /// (`{"audio": …, "display": …, "input": …}`; a missing or `null` section means that library's
 /// default, `false` leaves it out; NULL means `{}`). Returns a combined snapshot to free with
-/// [`icecaps_snapshot_free`], or NULL on error.
+/// [`icecaps_snapshot_free`], or NULL on error: in this version also when a single library fails.
 ///
 /// # Safety
-/// `ctx` must be a valid context; the strings NULL or valid NUL-terminated UTF-8.
+/// `ctx` must be a valid context that no other thread uses meanwhile; the strings NULL or valid NUL-terminated UTF-8.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn icecaps_probe(
     ctx: *mut IcecapsContext,
@@ -546,7 +560,7 @@ pub unsafe extern "C" fn icecaps_snapshot_generation(snap: *const IcecapsSnapsho
 }
 
 /// The AudioCaps snapshot, as AudioCaps made it (borrowed; valid until [`icecaps_snapshot_free`]),
-/// or NULL when AudioCaps was left out.
+/// or NULL when that part isn't there: AudioCaps was left out, or, in a later version, failed.
 ///
 /// # Safety
 /// `snap` must be NULL or a valid snapshot.
@@ -556,7 +570,7 @@ pub unsafe extern "C" fn icecaps_audio(snap: *const IcecapsSnapshot) -> *const A
     unsafe { snap.as_ref() }.map_or(std::ptr::null(), |s| s.audio)
 }
 
-/// The DisplayCaps snapshot (borrowed), or NULL when DisplayCaps was left out.
+/// The DisplayCaps snapshot (borrowed), or NULL when that part isn't there (see [`icecaps_audio`]).
 ///
 /// # Safety
 /// `snap` must be NULL or a valid snapshot.
@@ -566,7 +580,7 @@ pub unsafe extern "C" fn icecaps_display(snap: *const IcecapsSnapshot) -> *const
     unsafe { snap.as_ref() }.map_or(std::ptr::null(), |s| s.display)
 }
 
-/// The InputCaps snapshot (borrowed), or NULL when InputCaps was left out.
+/// The InputCaps snapshot (borrowed), or NULL when that part isn't there (see [`icecaps_audio`]).
 ///
 /// # Safety
 /// `snap` must be NULL or a valid snapshot.
@@ -614,19 +628,26 @@ pub unsafe extern "C" fn icecaps_snapshot_json(snap: *const IcecapsSnapshot) -> 
 pub const ICECAPS_YES: i32 = 1;
 /// [`icecaps_can_play`]: no.
 pub const ICECAPS_NO: i32 = 0;
-/// [`icecaps_can_play`]: unknown.
+/// [`icecaps_can_play`]: unknown, also when no display is linked to the audio endpoint.
 pub const ICECAPS_UNKNOWN: i32 = -1;
 /// [`icecaps_can_play`]: a bad argument (see [`icecaps_last_error`]).
 pub const ICECAPS_ERROR: i32 = -2;
+
+/// The display's part of [`icecaps_can_play`]'s reasons when DisplayCaps has no answer, in the
+/// shape of DisplayCaps' own "unknown".
+fn no_display_answer(missing: String) -> Value {
+    serde_json::json!({ "path": null, "answer": "unknown", "missing": missing })
+}
 
 /// Can this film's picture and sound play here together? Asks AudioCaps (`ac_can_play` on
 /// `audio_id`, `audio_path`, `audio_format_json`) and DisplayCaps (`dc_snapshot_can_show` on
 /// `display_id`, `display_path`, `content_json`; NULL `display_id`: the display `same_device`
 /// links to `audio_id`) and joins them: no if either says no, yes if both say yes, else unknown.
+/// Without a linked display the picture's answer is unknown; only a wrong call is an error.
 /// When `reasons_json` isn't NULL it receives an owned `{"audio": {"answer", "reason"},
-/// "display": <DisplayCaps' answer>, "display_id": …}`. Needs `effective` in both libraries'
-/// scope (the default). Returns [`ICECAPS_YES`], [`ICECAPS_NO`], [`ICECAPS_UNKNOWN`] or
-/// [`ICECAPS_ERROR`].
+/// "display": <DisplayCaps' answer>, "display_id": …}`, `display_id` null when none is linked.
+/// Needs `effective` in both libraries' scope (the default). Returns [`ICECAPS_YES`],
+/// [`ICECAPS_NO`], [`ICECAPS_UNKNOWN`] or [`ICECAPS_ERROR`].
 ///
 /// # Safety
 /// `snap` must be a valid snapshot; the strings NULL or valid NUL-terminated UTF-8;
@@ -661,9 +682,25 @@ pub unsafe extern "C" fn icecaps_can_play(
         set_error("audio_id is NULL or not UTF-8");
         return ICECAPS_ERROR;
     };
+    // AudioCaps answers "unknown" for an id it doesn't have; here that is a wrong call.
+    // SAFETY: a valid snapshot; its ids are valid strings while it lives.
+    let known = unsafe {
+        (0..audiocaps::ac_snapshot_endpoint_count(s.audio))
+            .any(|i| cstr(audiocaps::ac_snapshot_endpoint_id(s.audio, i)) == Some(aid))
+    };
+    if !known {
+        set_error(format!("no audio endpoint {aid} in the snapshot"));
+        return ICECAPS_ERROR;
+    }
+    // SAFETY: forwarded caller guarantee.
+    let (path, content) = unsafe { (cstr(display_path), cstr(content_json)) };
+    if content.is_none() || (path.is_none() && !display_path.is_null()) {
+        set_error("content_json is NULL, or it or display_path is not UTF-8");
+        return ICECAPS_ERROR;
+    }
     // SAFETY: as above.
     let did = match unsafe { cstr(display_id) } {
-        Some(d) => d.to_string(),
+        Some(d) => Some(d.to_string()),
         None if !display_id.is_null() => {
             set_error("display_id is not UTF-8");
             return ICECAPS_ERROR;
@@ -679,25 +716,15 @@ pub unsafe extern "C" fn icecaps_can_play(
                 display: parsed[1].as_ref(),
                 input: parsed[2].as_ref(),
             };
-            match icecaps_rules::linked_display(&parts, aid) {
-                Some(d) => d,
-                None => {
-                    set_error(format!("no display is linked to {aid}; name one"));
-                    return ICECAPS_ERROR;
-                }
-            }
+            icecaps_rules::linked_display(&parts, aid)
         }
-    };
-    let (Ok(aid_c), Ok(did_c)) = (CString::new(aid), CString::new(did.clone())) else {
-        set_error("an id holds a NUL byte");
-        return ICECAPS_ERROR;
     };
     let mut reason: *mut c_char = std::ptr::null_mut();
     // SAFETY: valid snapshot and C strings; `reason` is ours to free with AudioCaps' free.
     let a = unsafe {
         audiocaps::ac_can_play(
             s.audio,
-            aid_c.as_ptr(),
+            audio_id,
             audio_path,
             audio_format_json,
             &mut reason,
@@ -713,25 +740,49 @@ pub unsafe extern "C" fn icecaps_can_play(
         return ICECAPS_ERROR;
     }
     // SAFETY: valid snapshot and C strings; DisplayCaps' string, freed by DisplayCaps.
-    let d_json = unsafe {
+    let show = |id: *const c_char, path: *const c_char| unsafe {
         take(
-            displaycaps::dc_snapshot_can_show(
-                s.display,
-                did_c.as_ptr(),
-                display_path,
-                content_json,
-            ),
+            displaycaps::dc_snapshot_can_show(s.display, id, path, content_json),
             displaycaps::dc_string_free,
         )
     };
-    let Some(d_json) = d_json else {
-        // SAFETY: the library's error string.
-        set_error(format!("displaycaps: {}", unsafe {
-            text(displaycaps::dc_last_error())
-        }));
-        return ICECAPS_ERROR;
+    // With a path named, DisplayCaps refuses only a wrong argument, and answers "unknown" for a
+    // display that can't show anything now.
+    let any_path = if display_path.is_null() {
+        c"x11".as_ptr()
+    } else {
+        display_path
     };
-    let d_val: Value = serde_json::from_str(&d_json).unwrap_or(Value::Null);
+    let d_val = match &did {
+        Some(d) => {
+            let Ok(d) = CString::new(d.as_str()) else {
+                set_error("an id holds a NUL byte");
+                return ICECAPS_ERROR;
+            };
+            match show(d.as_ptr(), display_path) {
+                Some(j) => serde_json::from_str(&j).unwrap_or(Value::Null),
+                None => {
+                    // SAFETY: the library's error string.
+                    let why = unsafe { text(displaycaps::dc_last_error()) };
+                    set_error(format!("displaycaps: {why}"));
+                    return ICECAPS_ERROR;
+                }
+            }
+        }
+        None => {
+            // No display to ask about. Any of them still tells whether the arguments are right.
+            // SAFETY: a valid snapshot; NULL past the end.
+            let any = unsafe { displaycaps::dc_snapshot_endpoint_id(s.display, 0) };
+            if !any.is_null() && show(any, any_path).is_none() {
+                // SAFETY: the library's error string.
+                set_error(format!("displaycaps: {}", unsafe {
+                    text(displaycaps::dc_last_error())
+                }));
+                return ICECAPS_ERROR;
+            }
+            no_display_answer(format!("no display is linked to {aid}; name one"))
+        }
+    };
     let d = match d_val.get("answer").and_then(Value::as_str) {
         Some("yes") => ICECAPS_YES,
         Some("no") => ICECAPS_NO,
