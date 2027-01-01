@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-# Never merged: scripts/check-syslibs.sh as the lab's main guest runs it, on Debian 13 (newer headers and glibc than CI).
+# Never merged.
 name: Controls
 on:
   push:
@@ -7,8 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  debian:
-    name: check-syslibs.sh on Debian 13
+  new:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -16,9 +15,18 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          sudo podman run --rm --privileged --network=host -v "$PWD:/repo:ro" docker.io/library/debian:13 bash -c '
-            set -e; export DEBIAN_FRONTEND=noninteractive; apt-get update -qq
-            apt-get install -y -qq build-essential pkg-config git podman uidmap slirp4netns passt fuse-overlayfs \
-              libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev libxcb1-dev >/dev/null 2>&1
-            useradd -m -s /bin/bash lab; cp -r /repo /home/lab/src; chown -R lab: /home/lab
-            su - lab -c "cd src && bash scripts/check-syslibs.sh"'
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends build-essential pkg-config podman \
+            libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev libxcb1-dev
+      - run: bash scripts/check-syslibs.sh
+      - if: always()
+        run: bash scripts/build-portable.sh | tail -1; bash scripts/package-release.sh
+  before:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: bash before.sh

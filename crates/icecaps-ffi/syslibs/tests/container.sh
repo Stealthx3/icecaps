@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LGPL-2.1-or-later
-# container.sh — run by scripts/check-syslibs.sh in a throwaway Ubuntu container, with its files in /w. First with none of
-# the four libraries installed, then with all of them and PipeWire, its PulseAudio side and an X server running,
+# container.sh [archive] — run by scripts/check-syslibs.sh in a throwaway Ubuntu container, with its files in /w, and by
+# scripts/package-release.sh, which has only the packaged build ("archive"). First with none of the four libraries installed, then with all of them and PipeWire, its PulseAudio side and an X server running,
 # then with each library moved away while the servers keep running.
 set -uo pipefail
+mode="${1:-all}"
 L=/usr/lib/x86_64-linux-gnu; all=(libpipewire-0.3.so.0 libpulse.so.0 libasound.so.2 libxcb.so.1); fail=0
 bad() { echo "  FAIL: $*"; fail=1; }
 live() { local v="$1"; shift; LD_LIBRARY_PATH="/w/$v" timeout 120 /w/live "$@"; }
@@ -11,16 +12,22 @@ live() { local v="$1"; shift; LD_LIBRARY_PATH="/w/$v" timeout 120 /w/live "$@"; 
 flat() { jq -r 'del(.. | .taken_at_ms?, .read_at_ms?, .generation?) | paths(scalars) as $p | "\($p | map(tostring) | join(".")) = \(getpath($p))"' "$1" | sort > "$1.txt"; }
 probe() { live "$1" probe "$2" 2> "$2.err" && flat "$2" || bad "$1: the probe ended with an error: $(tail -2 "$2.err")"; }
 part() { grep "^$1\." "$2.txt"; }
+# What a probe says it knows, one line each: where, the value. New ones without a library are a wrong answer.
+known() { jq -r 'def claims($p): if type == "object" then (if .state? == "known" then "\($p) = \(.value | tojson)" else empty end), (to_entries[] | .key as $k | .value | claims($p + "." + $k))
+    elif type == "array" then .[] | (if type == "object" then (.id? // .server? // .access_path? // .layer? // .method? // "" | tostring) else "" end) as $k | claims($p + "[" + $k + "]") else empty end;
+  del(.. | .taken_at_ms?, .read_at_ms?, .generation?) | claims("")' "$1" | sort -u; }
+timeouts() { jq '[.. | objects | select(.reason? == "timeout")] | length' "$1"; }
 called() { sed -n 's/^syslibs: .* is missing: //p' "$1.err" | sort -u; }
 
 echo "== none of the four installed"
-live linked load > /dev/null 2>&1 && bad "the linked build loads, so this container can't show anything"
+[ $mode != archive ] && live linked load > /dev/null 2>&1 && bad "the linked build loads, so this container can't show anything"
 live normal load && echo "  loads" || bad "doesn't load"
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq > /dev/null 2>&1
 apt-get install -y -qq --no-install-recommends jq > /dev/null 2>&1
 ls $L/{libpipewire-0.3,libpulse,libasound,libxcb}.so.* 2>/dev/null && bad "one of the four is here already"
+LD_LIBRARY_PATH=/w/normal /w/normal/icecaps probe > /dev/null || bad "the icecaps command"
 probe normal /tmp/bare; echo "  $(wc -l < /tmp/bare.txt) values"
 apt-get install -y -qq --no-install-recommends libasound2t64 libasound2-data libpipewire-0.3-0t64 libpulse0 libxcb1 pipewire \
   pipewire-bin wireplumber pipewire-pulse pulseaudio-utils xvfb valgrind libc6-dbg > /tmp/apt.log 2>&1 || { tail -3 /tmp/apt.log; bad "packages"; }
@@ -33,13 +40,35 @@ sleep 2
 
 echo "== all four, with their servers"
 echo "  sound cards: $(grep -c '\]:' /proc/asound/cards 2>/dev/null || true)"
-probe linked /tmp/linked; probe normal /tmp/all
+probe normal /tmp/all
 for want in 'audio.*ice-null' 'audio.*PulseAudio \(on PipeWire' 'audio.*pipewire-0' 'display'; do grep -qE "^$want" /tmp/all.txt || bad "not read: $want"; done
+if [ $mode = archive ]; then
+  echo "  $(wc -l < /tmp/all.txt) values"
+  [ $fail = 0 ] && echo "container: PASS" || echo "container: FAIL"
+  exit $fail
+fi
+probe linked /tmp/linked
 diff /tmp/linked.txt /tmp/all.txt > /tmp/diff && echo "  $(wc -l < /tmp/all.txt) values, the same as the linked build's" || { bad "other answers than the linked build's"; head -20 /tmp/diff; }
 for k in $(seq 20); do live normal threads ice-null || { bad "first use from eight threads (run $k)"; break; }; done; echo "  first use from eight threads: 20 processes"
 CHANGE='pactl load-module module-null-sink sink_name=ice-later > /dev/null' live normal watch ice-later && echo "  watching saw the new output" || bad "watching"
 pactl unload-module "$(pactl list short modules | awk '/ice-later/ {print $1}')"; sleep 1
 LD_LIBRARY_PATH=/w/normal /w/app && echo "  an app with its own four libraries keeps them" || bad "the app's own libraries"
+
+# A process' first probe with the default time limits, while each of the four takes 300 ms to open (slow.c). Linked
+# or opened when IceCaps is loaded, that's before the limits start. The tracing build opens them at the first
+# call, inside the limits: it shows that this check can fail. Five tries, for a busy machine.
+slow() { for _ in 1 2 3 4 5; do LD_AUDIT=/w/slow.so live "$1" first /tmp/first || return 2; [ "$(timeouts /tmp/first)" = 0 ] && grep -q ice-null /tmp/first && return 0; done; return 1; }
+slow linked || bad "slow libraries: even the linked build runs out of time, so this shows nothing"
+slow normal && echo "  slow libraries: the first probe has its whole time" || bad "slow libraries: $(timeouts /tmp/first) parts ran out of time"
+slow trace && bad "slow libraries: opening them inside the limits wasn't noticed"
+ms() { local a b; a=$(date +%s%N); for _ in $(seq 50); do live "$1" load; done; b=$(date +%s%N); echo $(((b - a) / 50000000)); }
+echo "  loading: $(ms normal) ms, linked $(ms linked) ms"
+
+# A probe without a time limit from a library's constructor.
+for v in linked normal; do
+  LD_LIBRARY_PATH="/w/$v" LD_PRELOAD=/w/early.so timeout -s KILL 20 /w/live load > /tmp/early 2>&1; echo "  constructor at the start, $v: $(tr '\n' ' ' < /tmp/early) ($?)"
+  LD_LIBRARY_PATH="/w/$v" timeout -s KILL 20 /w/live plugin /w/early.so > /tmp/early 2>&1; echo "  constructor in a plugin, $v: $(tr '\n' ' ' < /tmp/early)"
+done
 
 grind() { # label, arguments of live
   local l="$1"; shift
@@ -69,6 +98,9 @@ without() { # libraries...
     esac
     grep -E -m1 "$want" /tmp/miss.txt | sed "s|^|  $f: |"; grep -qE "$want" /tmp/miss.txt || { bad "$f: its part isn't unknown with a reason"; diff /tmp/all.txt /tmp/miss.txt | grep -E 'state|reason|detail' | head; }
   done
+  known /tmp/all > /tmp/k.all; known /tmp/miss > /tmp/k.miss
+  comm -13 /tmp/k.all /tmp/k.miss > /tmp/k.new; echo "  newly known: $(wc -l < /tmp/k.new)"; cut -c1-400 /tmp/k.new
+  [ -n "$(called /tmp/trace)" ] || bad "the tracing build named no call, so this shows nothing"
   echo "  called of it: $(called /tmp/trace | tr '\n' ' ')"
   called /tmp/trace | grep -xFf <(sed -nE 's/^[A-Z]+\((\w+), no_object\)/\1/p' /w/functions.h) && bad "a function that can't report an error was called"
   for p in audio display input; do echo "  $p: $(part $p /tmp/all | wc -l) values -> $(part $p /tmp/miss | wc -l)"; done

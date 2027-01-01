@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 /* One stand-in for each line of functions.h, in its order (syslibs.c says what they are for). It jumps to the
- * address in icecaps_syslibs_target, and asks icecaps_syslibs_find for it the first time. */
+ * address in icecaps_syslibs_target. IceCaps' constructor fills that; a call before it asks icecaps_syslibs_find. */
 #ifndef __x86_64__
 #error "the stand-ins are written for x86-64, the only architecture IceCaps is released for"
 #endif
@@ -55,8 +55,8 @@ first_call:
         .endm
 
 #define PW(name, answer) stand_in name
-#define ALSA(name, answer) stand_in name
-#define PULSE(name, answer) stand_in name
+#define ALSA(name, answer, version) stand_in name
+#define PULSE(name, answer, version) stand_in name
 #define XCB(name, answer) stand_in name
 #include "functions.h"
 

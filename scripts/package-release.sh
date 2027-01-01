@@ -5,7 +5,8 @@
 # Packages the archive from the portable build (scripts/build-portable.sh), in the layout of
 # DisplayCaps' and InputCaps' releases (bin/, lib/, include/, share/), then checks it from a clean
 # directory: the CLI names the version, the soname, the exports are exactly the headers' functions,
-# and the C example builds against the shipped headers and library and runs on a combined fixture.
+# and the C example builds against the shipped headers and library and runs on a combined fixture. Last, in an
+# empty container: the packaged files load and probe without the sound and X11 libraries, then with them.
 # The version is ICECAPS_VERSION when set (a preview: .github/workflows/preview.yml), else Cargo's.
 # Output: target/dist/icecaps-<version>-linux-x86_64.tar.gz and its .sha256.
 # Lab guest or the preview workflow's runner, after scripts/build-portable.sh with the same ICECAPS_VERSION.
@@ -59,5 +60,8 @@ else
 fi
 LD_LIBRARY_PATH="$R/lib" "$R/bin/icecaps" replay tests/fixtures/scenarios/desk \
   | grep -q "\"icecaps\":\"$version\"" && echo "replay names the version: ok" || { echo "replay version FAIL"; fail=1; }
+S=crates/icecaps-ffi/syslibs; mkdir -p "$T/w/normal"; cp -L "$R/lib/libicecaps.so.1" "$R/bin/icecaps" "$T/w/normal/"
+cc -O1 -Wall -Wextra -I"$R/include" "$S/tests/live.c" "$T/w/normal/libicecaps.so.1" -pthread -ldl -o "$T/w/live"
+podman run --rm --network=host -v "$T/w:/w:ro" -v "$PWD/$S/tests:/tests:ro" docker.io/library/ubuntu:24.04 bash /tests/container.sh archive || fail=1
 echo "files: $(find "$R" -type f | wc -l); size: $(du -h "target/dist/$name.tar.gz" | cut -f1); $(cat "target/dist/$name.tar.gz.sha256")"
 [ "$fail" = 0 ] && echo "package: PASS" || { echo "package: FAIL"; exit 1; }

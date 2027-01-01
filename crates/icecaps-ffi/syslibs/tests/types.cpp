@@ -29,7 +29,7 @@ template <class R> constexpr bool xcb_no_request = std::is_same_v<R, uint64_t>;
 static_assert(PA_CONTEXT_FAILED == 5 && PA_OPERATION_CANCELLED == 2 && PA_ERR_NOTSUPPORTED == 19 && XCB_CONN_ERROR == 1);
 
 #define PW(name, answer) static_assert(answer<decltype(returned(&name))>, #name " doesn't return that");
-#define ALSA PW
-#define PULSE PW
+#define ALSA(name, answer, version) PW(name, answer)
+#define PULSE(name, answer, version) PW(name, answer)
 #define XCB PW
 #include "../functions.h"
