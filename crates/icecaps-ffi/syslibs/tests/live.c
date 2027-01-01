@@ -4,21 +4,40 @@
  * live probe OUT [N]       N probes (1) without deadlines, the last one's JSON into OUT
  * live first OUT           the process' first probe with the default options, its JSON into OUT
  * live plugin FILE         opens FILE with dlopen
- * live threads NEEDLE      the process' first probes, from eight threads at once; each must contain NEEDLE
+ * live threads NEEDLE...   the process' first probes, from eight threads at once; each must contain every NEEDLE
+ * live descriptors NEEDLE...   50 probes after the first two; each must contain every NEEDLE, and no more descriptors may be
+ *                          open afterwards
  * live watch NEEDLE        watches sound and displays; runs the command in $CHANGE after the first update and waits for
  *                          one whose snapshot contains NEEDLE ("" waits for the first update only) */
+#include <dirent.h>
 #include <dlfcn.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "icecaps.h"
 
 static const char *ALL = "{\"audio\":{\"deadline_ms\":0},\"display\":{\"deadline_ms\":0},\"input\":{\"deadline_ms\":0}}";
 static const char *needle;
+static char **needles; /* up to a NULL */
 static pthread_barrier_t start;
 static int updates, found;
+
+static long has_all(const char *j) {
+    for (char **n = needles; *n; n++)
+        if (!j || !strstr(j, *n)) return 0;
+    return j != NULL;
+}
+
+static int descriptors(void) {
+    int n = 0;
+    DIR *d = opendir("/proc/self/fd");
+    while (d && readdir(d)) n++;
+    if (d) closedir(d);
+    return n;
+}
 
 static void *probe(void *arg) {
     (void)arg;
@@ -26,7 +45,7 @@ static void *probe(void *arg) {
     pthread_barrier_wait(&start);
     icecaps_snapshot *s = icecaps_probe(ctx, NULL, ALL);
     char *j = s ? icecaps_snapshot_json(s) : NULL;
-    long ok = j && strstr(j, needle);
+    long ok = has_all(j);
     icecaps_string_free(j);
     icecaps_snapshot_free(s);
     icecaps_context_free(ctx);
@@ -47,6 +66,7 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[1], "load")) return icecaps_abi_version() != 1;
     if (argc < 3) return 2;
     needle = argv[2];
+    needles = argv + 2;
     if (!strcmp(argv[1], "plugin")) return !dlopen(argv[2], RTLD_NOW);
     if (!strcmp(argv[1], "probe") || !strcmp(argv[1], "first")) {
         const char *options = strcmp(argv[1], "first") ? ALL : NULL;
@@ -73,6 +93,23 @@ int main(int argc, char **argv) {
         for (int k = 0; k < 8; k++) pthread_create(&t[k], NULL, probe, NULL);
         for (int k = 0; k < 8; k++) { void *r; pthread_join(t[k], &r); good += (long)r; }
         return good != 8;
+    }
+    if (!strcmp(argv[1], "descriptors")) {
+        icecaps_context *ctx = icecaps_context_new();
+        int before = 0, after = 0;
+        for (int i = 0; i < 52; i++) {
+            if (i == 2) before = descriptors();
+            icecaps_snapshot *s = icecaps_probe(ctx, NULL, ALL);
+            char *j = s ? icecaps_snapshot_json(s) : NULL;
+            if (!has_all(j)) { fprintf(stderr, "probe %d lacks what it must contain\n", i); return 3; }
+            icecaps_string_free(j);
+            icecaps_snapshot_free(s);
+        }
+        icecaps_context_free(ctx);
+        /* A thread of AudioCaps may still be closing its own. */
+        for (int k = 0; k < 20 && (after = descriptors()) > before; k++) usleep(100000);
+        printf("%d open descriptors, after 50 probes %d\n", before, after);
+        return after > before;
     }
     if (!strcmp(argv[1], "watch")) {
         ac_context *a = ac_context_new();

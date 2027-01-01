@@ -31,7 +31,7 @@ ls $L/{libpipewire-0.3,libpulse,libasound,libxcb}.so.* 2>/dev/null && bad "one o
 LD_LIBRARY_PATH=/w/normal /w/normal/icecaps probe > /dev/null || bad "the icecaps command"
 probe normal /tmp/bare; echo "  $(wc -l < /tmp/bare.txt) values"
 apt-get install -y -qq --no-install-recommends libasound2t64 libasound2-data libpipewire-0.3-0t64 libpulse0 libxcb1 pipewire \
-  pipewire-bin wireplumber pipewire-pulse pulseaudio-utils xvfb valgrind libc6-dbg > /tmp/apt.log 2>&1 || { tail -3 /tmp/apt.log; bad "packages"; }
+  pipewire-bin wireplumber pipewire-pulse pulseaudio-utils xvfb xauth valgrind libc6-dbg > /tmp/apt.log 2>&1 || { tail -3 /tmp/apt.log; bad "packages"; }
 export XDG_RUNTIME_DIR=/run/u HOME=/root DISPLAY=:7 XDG_SESSION_TYPE=x11; mkdir -p -m 700 /run/u
 Xvfb :7 -screen 0 1280x720x24 > /dev/null 2>&1 &
 pipewire > /dev/null 2>&1 & sleep 1; wireplumber > /dev/null 2>&1 & pipewire-pulse > /dev/null 2>&1 &
@@ -50,33 +50,50 @@ if [ $mode = archive ]; then
 fi
 probe linked /tmp/linked
 diff /tmp/linked.txt /tmp/all.txt > /tmp/diff && echo "  $(wc -l < /tmp/all.txt) values, the same as the linked build's" || { bad "other answers than the linked build's"; head -20 /tmp/diff; }
+# A display over TCP that wants a login cookie, as SSH's X11 forwarding gives an app one, with the same entry in .Xauthority as
+# sshd writes. DisplayCaps opens that socket itself and hands it to libxcb. RANDR is in an answer only if X was read.
+mkdir -p /tmp/forwarded /tmp/no-cookie; key="$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+xauth -q -f /tmp/server-8 add unix:8 . "$key" 2> /dev/null; xauth -q -f /tmp/forwarded/.Xauthority add unix:8 . "$key" 2> /dev/null
+Xvfb :8 -screen 0 1280x720x24 -auth /tmp/server-8 -listen tcp -nolisten unix -nolisten local > /tmp/x8.log 2>&1 &
+over_ssh() { local -x HOME=/tmp/forwarded DISPLAY=localhost:8 SSH_CONNECTION=x; "$@"; }
+for _ in $(seq 50); do over_ssh live normal probe /tmp/tcp 2> /dev/null && grep -q 'RANDR 1\.' /tmp/tcp && break; sleep 0.2; done
+grep -q 'RANDR 1\.' /tmp/tcp && echo "  a display over TCP with a cookie is read" || { bad "the display over TCP isn't read"; cat /tmp/x8.log; }
+HOME=/tmp/no-cookie DISPLAY=localhost:8 live normal probe /tmp/tcp-no; grep -q 'RANDR 1\.' /tmp/tcp-no && bad "the display over TCP is read without a cookie, so this shows nothing about it"
+descriptors() { # label, build, needles...
+  local l="$1" o; shift; o="$(live "$1" descriptors "${@:2}" 2>&1)" && echo "  $l, $1 build: $o" || bad "$l, $1 build: $o"; }
+for v in linked normal; do
+  descriptors "a local display" $v ice-null 'RANDR 1.'; over_ssh descriptors "a display over TCP" $v ice-null 'RANDR 1.'
+done
 # First probes from eight threads at once, N times. XAUTHORITY isn't set here, and without glibc's per-thread cache
 # damaged memory is noticed more often, so that this finds libraries that share something without a lock.
 at_once() { # build, N
   local bad=0; : > /tmp/why
-  for _ in $(seq "$2"); do GLIBC_TUNABLES=glibc.malloc.tcache_count=0 live "$1" threads ice-null > /tmp/o 2>&1 || { echo "exit $?: $(grep -v '^ALSA lib' /tmp/o | head -1)" >> /tmp/why; bad=$((bad + 1)); }; done
+  for _ in $(seq "$2"); do GLIBC_TUNABLES=glibc.malloc.tcache_count=0 live "$1" threads ice-null 'RANDR 1.' > /tmp/o 2>&1 || { echo "exit $?: $(grep -v '^ALSA lib' /tmp/o | head -1)" >> /tmp/why; bad=$((bad + 1)); }; done
   echo "  first probes from eight threads, $1 build: $bad of $2 processes failed"; sort /tmp/why | uniq -c; [ $bad = 0 ]; }
 at_once linked 300 || bad "first probes from eight threads, also in the linked build"
 at_once normal 300 || bad "first probes from eight threads"
 # Over SSH with X11 forwarding libpulse connects to the X server too.
 echo "  the same over SSH:"
-SSH_CONNECTION=x at_once linked 300 || bad "first probes from eight threads over SSH, also in the linked build"
-SSH_CONNECTION=x at_once normal 300 || bad "first probes from eight threads over SSH"
+over_ssh at_once linked 300 || bad "first probes from eight threads over SSH, also in the linked build"
+over_ssh at_once normal 300 || bad "first probes from eight threads over SSH"
 # The same without luck: libXau may not be used by two threads at once (x11.c). The control must fail.
 slow_x() { local what="$1"; shift; LD_LIBRARY_PATH=/w/normal timeout 120 env SLOW="$what" LD_PRELOAD=/w/x11.so "$@" > /tmp/o 2>&1; }
 slow_x auth /w/x11 own 4; [ $? = 66 ] || bad "libXau: two connections at once weren't noticed, so this shows nothing"
-slow_x auth /w/live threads ''; rc=$?
+slow_x auth /w/live threads 'RANDR 1.'; rc=$?
 [ $rc = 0 ] && ! grep -q "libXau was asked" /tmp/o && echo "  libXau: not asked" || bad "libXau: $(grep Xau /tmp/o | tail -1) (exit $rc)"
-SSH_CONNECTION=x slow_x auth /w/live threads ''; rc=$?
+over_ssh slow_x auth /w/live threads 'RANDR 1.'; rc=$?
 grep -q "libXau was asked" /tmp/o || bad "libXau over SSH: not asked, so this shows nothing"
 [ $rc = 0 ] && echo "  libXau over SSH: asked $(grep -c 'was asked' /tmp/o) times, never by two threads at once" || bad "libXau over SSH: $(grep Xau /tmp/o | tail -1) (exit $rc)"
 # An X server that hangs up must not end the app with SIGPIPE (141). The control must show it.
 /w/x11 hang-up /tmp/.X11-unix/X9 & hang=$!; sleep 1
 DISPLAY=:9 slow_x write /w/x11 own 1; [ $? = 141 ] || bad "SIGPIPE: the X server's hanging up had no effect, so this shows nothing"
-DISPLAY=:9 slow_x write /w/live probe /tmp/hung; rc=$?
-[ $rc = 0 ] && echo "  an X server that hangs up doesn't end the app" || bad "an X server that hangs up ends the app (exit $rc)"
+delayed() { grep -c 'write to the X server was delayed' /tmp/o; }
+DISPLAY=:9 slow_x write /w/live probe /tmp/hung; rc=$?; n=$(delayed)
+[ "$n" -gt 0 ] || bad "SIGPIPE: IceCaps wrote nothing to the X server that hangs up, so this shows nothing"
+[ $rc = 0 ] && echo "  an X server that hangs up doesn't end the app ($n late writes)" || bad "an X server that hangs up ends the app (exit $rc)"
 SSH_CONNECTION=x DISPLAY=:9 slow_x write /w/live probe /tmp/hung; rc=$?
-[ $rc = 0 ] && echo "  nor over SSH" || bad "an X server that hangs up ends the app over SSH (exit $rc)"
+[ "$(delayed)" -gt "$n" ] || bad "SIGPIPE over SSH: libpulse wrote nothing to the X server that hangs up, so this shows nothing"
+[ $rc = 0 ] && echo "  nor over SSH ($(delayed) late writes)" || bad "an X server that hangs up ends the app over SSH (exit $rc)"
 kill $hang
 CHANGE='pactl load-module module-null-sink sink_name=ice-later > /dev/null' live normal watch ice-later && echo "  watching saw the new output" || bad "watching"
 pactl unload-module "$(pactl list short modules | awk '/ice-later/ {print $1}')"; sleep 1
@@ -129,6 +146,10 @@ without() { # libraries...
     esac
     grep -E -m1 "$want" /tmp/miss.txt | sed "s|^|  $f: |"; grep -qE "$want" /tmp/miss.txt || { bad "$f: its part isn't unknown with a reason"; diff /tmp/all.txt /tmp/miss.txt | grep -E 'state|reason|detail' | head; }
   done
+  case " $* " in *libxcb*) # DisplayCaps hands the stand-in a socket it opened
+    over_ssh live trace probe /tmp/tcp-trace 2>&1 | grep -q 'is missing: xcb_connect_to_fd$' || bad "a display over TCP: xcb_connect_to_fd wasn't called, so this shows nothing"
+    over_ssh descriptors "a display over TCP" normal 'X display localhost:8' ;;
+  esac
   # Less may be known now, but nothing else: no wrong "no", nothing read from a missing library, no other findings.
   # Two things may be new, and are printed: without libpipewire, what the PulseAudio side says for itself where
   # PipeWire's own answer came first; without libxcb, the session's kind alone.
