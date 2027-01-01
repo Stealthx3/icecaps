@@ -18,16 +18,16 @@ publish = false
 # Each library's soname is behind a default `soname` feature, off here so it stays off IceCaps' link
 # line (refinement C-01).
 [workspace.dependencies]
-audiocaps-ffi = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.6", default-features = false }
-displaycaps-ffi = { git = "https://github.com/Stealthx3/displaycaps", tag = "v1.1.1", default-features = false }
+audiocaps-ffi = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.7", default-features = false }
+displaycaps-ffi = { git = "https://github.com/Stealthx3/displaycaps", tag = "v1.1.2", default-features = false }
 inputcaps-ffi = { git = "https://github.com/Stealthx3/inputcaps", tag = "v1.1.2", default-features = false }
 icecaps-ffi = { path = "crates/icecaps-ffi" }
 icecaps-rules = { path = "crates/icecaps-rules" }
-audiocaps-parse = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.6" }
-audiocaps-model = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.6" }
-audiocaps-backends = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.6" }
-displaycaps-parse = { git = "https://github.com/Stealthx3/displaycaps", tag = "v1.1.1" }
-displaycaps-model = { git = "https://github.com/Stealthx3/displaycaps", tag = "v1.1.1" }
+audiocaps-parse = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.7" }
+audiocaps-model = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.7" }
+audiocaps-backends = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.7" }
+displaycaps-parse = { git = "https://github.com/Stealthx3/displaycaps", tag = "v1.1.2" }
+displaycaps-model = { git = "https://github.com/Stealthx3/displaycaps", tag = "v1.1.2" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 

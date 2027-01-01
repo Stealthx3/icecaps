@@ -17,8 +17,8 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 icecaps-rules = { path = "../crates/icecaps-rules" }
-audiocaps-parse = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.6" }
-displaycaps-parse = { git = "https://github.com/Stealthx3/displaycaps", tag = "v1.1.1" }
+audiocaps-parse = { git = "https://github.com/Stealthx3/audiocaps", tag = "v1.1.7" }
+displaycaps-parse = { git = "https://github.com/Stealthx3/displaycaps", tag = "v1.1.2" }
 serde_json = { version = "1", features = ["preserve_order"] }
 
 [workspace]
