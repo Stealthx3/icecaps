@@ -166,7 +166,7 @@ at once.
    | AudioCaps 1.1.4 → 1.1.5, InputCaps 1.1.1 → 1.1.2 | Only the version strings. The change is in their `capture` programs. |
    | AudioCaps 1.1.5 → 1.1.6 | Only the version strings. 1.1.6 stops a probe with PipeWire running from writing to freed memory, which could crash the app. |
    | DisplayCaps 1.1.0 → 1.1.1 | The version strings; and a replayed capture made with 1.1.1 shows its serials as `redacted-serial-1` instead of a hash. Live snapshots are the same. |
-   | AudioCaps 1.1.6 → 1.1.7 | PulseAudio: **passthrough is `unknown`, with a reason, for an output whose formats the server doesn't list.** Before, it was known to have none. Over SSH with X11 forwarding, an X server that doesn't answer makes PulseAudio `unknown` (`timeout`) instead of holding up the probe. It then stays so until the app restarts, and with `deadline_ms` 0 the probe still never comes back. Crash fixes for apps with several threads. |
+   | AudioCaps 1.1.6 → 1.1.7 | PulseAudio: **passthrough is `unknown`, with a reason, for an output whose formats the server doesn't list.** Before, it was known to have none. Over SSH with X11 forwarding, an X server that accepts the connection but never answers keeps PulseAudio `unknown` (`timeout`) in that app while the connection stays open, and a probe with `deadline_ms` 0 waits just as long. Before, it held up the whole probe. Crash fixes for apps with several threads. |
    | DisplayCaps 1.1.1 → 1.1.2 | In an X11 session whose server accepts only `XDM-AUTHORIZATION-1` (some XDMCP logins), the X11 facts are `unknown`, with a reason. Otherwise only the version strings. Crash fixes for X11 sessions. |
 
    Anything else is a regression to report.
