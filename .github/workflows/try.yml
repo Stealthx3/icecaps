@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-# Never merged.
+# Controls, never merged: each puts one fault into the stand-ins, and scripts/check-syslibs.sh must fail on it.
 name: Controls
 on:
   push:
@@ -7,12 +7,43 @@ on:
 permissions:
   contents: read
 jobs:
-  before:
+  control:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fault: numbers shifted by one
+            change: sed -i 's/\.set    number, 0/.set    number, 1/' stand-ins.S
+          - fault: a missing ALSA answers 0
+            change: sed -i 's/alsa_error(void) { return -ENOSYS; }/alsa_error(void) { return 0; }/' syslibs.c
+          - fault: an old library is used in part
+            change: sed -i 's/ && !function(h, i)) h = NULL;/ \&\& !h) h = NULL;/' syslibs.c
+          - fault: a function missing from the list
+            change: sed -i '/snd_pcm_wait/d' functions.h
+          - fault: an argument register not kept
+            change: sed -i 's/reg, rdi, rsi, rdx, rcx, r8, r9, rax, r10$/reg, rdi, rsi, rdx, rcx, r8, rax, rax, r10/; s/reg, r10, rax, r9, r8, rcx/reg, r10, rax, rax, r8, rcx/' stand-ins.S
+          - fault: no constructor
+            change: sed -i 's/__attribute__((constructor)) static void open_all/__attribute__((unused)) static void open_all/' syslibs.c
+          - fault: no versions
+            change: sed -i 's/FUNCTIONS\[i\].version ? dlvsym(h, FUNCTIONS\[i\].name, FUNCTIONS\[i\].version) ':' NULL/NULL/' syslibs.c
+          - fault: one more export
+            change: echo 'void surprise(void) {}' >> syslibs.c; sed -i 's/echo "local. \*; };"/echo "surprise; local':' *; };"/' ../../../scripts/link-gcc.sh
+          - fault: a tracing build that names nothing
+            change: sed -i 's/#define TRACE(i) fprintf.*/#define TRACE(i) (void)0/' syslibs.c
+    name: ${{ matrix.fault }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
-      - run: bash before.sh
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends build-essential pkg-config podman \
+            libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev libxcb1-dev
+      - env:
+          CHANGE: ${{ matrix.change }}
+        run: |
+          (cd crates/icecaps-ffi/syslibs && eval "$CHANGE")
+          git diff --exit-code && { echo "the fault wasn't put in"; exit 1; }
+          if bash scripts/check-syslibs.sh > log 2>&1; then echo "NOT CAUGHT"; exit 1; fi
+          echo "caught:"; grep -vE 'rerun-if|FLAGS|^cp: warn' log | tail -400 | grep -E 'FAIL|wrong answer|isn.t what|names other|other exports|error' | head -5 | cut -c1-250; tail -2 log | cut -c1-200
