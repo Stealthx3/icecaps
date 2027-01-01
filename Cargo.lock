@@ -72,8 +72,8 @@ dependencies = [
 
 [[package]]
 name = "audiocaps-backends"
-version = "1.1.4"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.4#bd7270c220be5003b64f2a4c1c9b3bbca6484f15"
+version = "1.1.5"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.5#fd33276660ecaadf752b0482c173618000bbded0"
 dependencies = [
  "alsa",
  "audiocaps-model",
@@ -93,8 +93,8 @@ dependencies = [
 
 [[package]]
 name = "audiocaps-ffi"
-version = "1.1.4"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.4#bd7270c220be5003b64f2a4c1c9b3bbca6484f15"
+version = "1.1.5"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.5#fd33276660ecaadf752b0482c173618000bbded0"
 dependencies = [
  "audiocaps-backends",
  "audiocaps-model",
@@ -106,8 +106,8 @@ dependencies = [
 
 [[package]]
 name = "audiocaps-model"
-version = "1.1.4"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.4#bd7270c220be5003b64f2a4c1c9b3bbca6484f15"
+version = "1.1.5"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.5#fd33276660ecaadf752b0482c173618000bbded0"
 dependencies = [
  "schemars",
  "serde",
@@ -117,16 +117,16 @@ dependencies = [
 
 [[package]]
 name = "audiocaps-parse"
-version = "1.1.4"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.4#bd7270c220be5003b64f2a4c1c9b3bbca6484f15"
+version = "1.1.5"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.5#fd33276660ecaadf752b0482c173618000bbded0"
 dependencies = [
  "audiocaps-model",
 ]
 
 [[package]]
 name = "audiocaps-rules"
-version = "1.1.4"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.4#bd7270c220be5003b64f2a4c1c9b3bbca6484f15"
+version = "1.1.5"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.5#fd33276660ecaadf752b0482c173618000bbded0"
 dependencies = [
  "audiocaps-model",
  "serde",
@@ -311,8 +311,8 @@ dependencies = [
 
 [[package]]
 name = "displaycaps-backends"
-version = "1.1.0"
-source = "git+https://github.com/Stealthx3/displaycaps?tag=v1.1.0#b69e0c23ddc9f65ca66fb1e43fb437f20193386e"
+version = "1.1.1"
+source = "git+https://github.com/Stealthx3/displaycaps?tag=v1.1.1#b51667c1bbe6525808ceb85e9d058d9c889567ba"
 dependencies = [
  "ash",
  "cec_linux",
@@ -336,8 +336,8 @@ dependencies = [
 
 [[package]]
 name = "displaycaps-ffi"
-version = "1.1.0"
-source = "git+https://github.com/Stealthx3/displaycaps?tag=v1.1.0#b69e0c23ddc9f65ca66fb1e43fb437f20193386e"
+version = "1.1.1"
+source = "git+https://github.com/Stealthx3/displaycaps?tag=v1.1.1#b51667c1bbe6525808ceb85e9d058d9c889567ba"
 dependencies = [
  "displaycaps-backends",
  "displaycaps-model",
@@ -349,16 +349,16 @@ dependencies = [
 
 [[package]]
 name = "displaycaps-link"
-version = "1.1.0"
-source = "git+https://github.com/Stealthx3/displaycaps?tag=v1.1.0#b69e0c23ddc9f65ca66fb1e43fb437f20193386e"
+version = "1.1.1"
+source = "git+https://github.com/Stealthx3/displaycaps?tag=v1.1.1#b51667c1bbe6525808ceb85e9d058d9c889567ba"
 dependencies = [
  "displaycaps-model",
 ]
 
 [[package]]
 name = "displaycaps-model"
-version = "1.1.0"
-source = "git+https://github.com/Stealthx3/displaycaps?tag=v1.1.0#b69e0c23ddc9f65ca66fb1e43fb437f20193386e"
+version = "1.1.1"
+source = "git+https://github.com/Stealthx3/displaycaps?tag=v1.1.1#b51667c1bbe6525808ceb85e9d058d9c889567ba"
 dependencies = [
  "schemars",
  "serde",
@@ -368,13 +368,13 @@ dependencies = [
 
 [[package]]
 name = "displaycaps-parse"
-version = "1.1.0"
-source = "git+https://github.com/Stealthx3/displaycaps?tag=v1.1.0#b69e0c23ddc9f65ca66fb1e43fb437f20193386e"
+version = "1.1.1"
+source = "git+https://github.com/Stealthx3/displaycaps?tag=v1.1.1#b51667c1bbe6525808ceb85e9d058d9c889567ba"
 
 [[package]]
 name = "displaycaps-rules"
-version = "1.1.0"
-source = "git+https://github.com/Stealthx3/displaycaps?tag=v1.1.0#b69e0c23ddc9f65ca66fb1e43fb437f20193386e"
+version = "1.1.1"
+source = "git+https://github.com/Stealthx3/displaycaps?tag=v1.1.1#b51667c1bbe6525808ceb85e9d058d9c889567ba"
 dependencies = [
  "displaycaps-link",
  "displaycaps-model",
@@ -607,8 +607,8 @@ dependencies = [
 
 [[package]]
 name = "inputcaps-backends"
-version = "1.1.1"
-source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.1#3834794478cf8437f2a103da0ee11fcedfed7ad3"
+version = "1.1.2"
+source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.2#46a07460421c2643779cc85cdf6154aa1c040c23"
 dependencies = [
  "cec_linux",
  "inputcaps-model",
@@ -621,8 +621,8 @@ dependencies = [
 
 [[package]]
 name = "inputcaps-ffi"
-version = "1.1.1"
-source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.1#3834794478cf8437f2a103da0ee11fcedfed7ad3"
+version = "1.1.2"
+source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.2#46a07460421c2643779cc85cdf6154aa1c040c23"
 dependencies = [
  "inputcaps-backends",
  "inputcaps-model",
@@ -633,8 +633,8 @@ dependencies = [
 
 [[package]]
 name = "inputcaps-model"
-version = "1.1.1"
-source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.1#3834794478cf8437f2a103da0ee11fcedfed7ad3"
+version = "1.1.2"
+source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.2#46a07460421c2643779cc85cdf6154aa1c040c23"
 dependencies = [
  "schemars",
  "serde",
@@ -644,16 +644,16 @@ dependencies = [
 
 [[package]]
 name = "inputcaps-parse"
-version = "1.1.1"
-source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.1#3834794478cf8437f2a103da0ee11fcedfed7ad3"
+version = "1.1.2"
+source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.2#46a07460421c2643779cc85cdf6154aa1c040c23"
 dependencies = [
  "inputcaps-model",
 ]
 
 [[package]]
 name = "inputcaps-rules"
-version = "1.1.1"
-source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.1#3834794478cf8437f2a103da0ee11fcedfed7ad3"
+version = "1.1.2"
+source = "git+https://github.com/Stealthx3/inputcaps?tag=v1.1.2#46a07460421c2643779cc85cdf6154aa1c040c23"
 dependencies = [
  "inputcaps-model",
  "serde",

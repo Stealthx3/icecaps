@@ -26,7 +26,7 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 
 ## What 1.0 holds
 
-- `libicecaps.so.1` (ABI 1): AudioCaps 1.1.4's, DisplayCaps 1.1.0's and InputCaps 1.1.1's C APIs
+- `libicecaps.so.1` (ABI 1): AudioCaps 1.1.5's, DisplayCaps 1.1.1's and InputCaps 1.1.2's C APIs
   unchanged (`ac_`, `dc_`, `inc_`), and 17 `icecaps_*` calls: contexts (live and fixture), one probe
   over all three, the parts as the libraries' own handles, the combined snapshot
   (`icecaps-snapshot-v1`), the links and `icecaps_can_play`.

@@ -43,9 +43,9 @@ pub const SCHEMA: &str = "icecaps-snapshot-v1";
 /// (checked by a test). An IceCaps release names exactly these. The combined snapshot reports each
 /// version from the library's own `ac_version()`, `dc_version()` and `inc_version()`.
 pub const LIBRARIES: [(&str, &str); 3] = [
-    ("audiocaps", "1.1.4"),
-    ("displaycaps", "1.1.0"),
-    ("inputcaps", "1.1.1"),
+    ("audiocaps", "1.1.5"),
+    ("displaycaps", "1.1.1"),
+    ("inputcaps", "1.1.2"),
 ];
 
 thread_local! {

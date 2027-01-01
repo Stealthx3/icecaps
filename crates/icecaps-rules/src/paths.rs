@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //! Every field the rules read, in one place: the libraries' snapshot JSON as their C ABI returns
-//! it (AudioCaps 1.1.4, DisplayCaps 1.1.0, InputCaps 1.1.1). When a refinement pass
+//! it (AudioCaps 1.1.5, DisplayCaps 1.1.1, InputCaps 1.1.2). When a refinement pass
 //! renames a field, this table is the one edit. A value wrapped as `{"state": "known", "value": …}`
 //! is read through [`known`]; any other state counts as missing.
 
@@ -106,7 +106,7 @@ pub enum BluetoothAddress<'a> {
 /// Whether an exported address is a capture's placeholder. The libraries' `capture` commands replace
 /// each hardware address by `00:00:5E:00:53:NN` (RFC 7042's documentation range), numbered from 00
 /// in every capture of every library, so the first device of one capture has the same address as
-/// the first of any other. A replay gives it as it is, or as its hash (InputCaps up to 1.1.1,
+/// the first of any other. A replay gives it as it is, or as its hash (InputCaps up to 1.1.2,
 /// AudioCaps). Any separator and either case count. No real device has an address in that range.
 fn capture_placeholder(value: &str) -> bool {
     static HASHES: OnceLock<HashSet<String>> = OnceLock::new();

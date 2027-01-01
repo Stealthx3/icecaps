@@ -58,8 +58,8 @@ summary shows the SHA-256.
   place of `curl`, checks it against the pinned SHA-256 exactly as `fetch-displaycaps.sh` does, and
   unpacks it. Once IceCaps 1.0 is released, the same script switches to the release URL.
 
-**The versions move too.** IceCaps holds AudioCaps **1.1.4**, DisplayCaps **1.1.0** and InputCaps
-**1.1.1**. IceFin pins AudioCaps 1.1.3, DisplayCaps 1.0.0 and the InputCaps commit just before
+**The versions move too.** IceCaps holds AudioCaps **1.1.5**, DisplayCaps **1.1.1** and InputCaps
+**1.1.2**. IceFin pins AudioCaps 1.1.3, DisplayCaps 1.0.0 and the InputCaps commit just before
 1.1.0, so moving to IceCaps also moves all three. Section 5 keeps those changes apart from the bundle.
 
 ## 2. The functions IceFin calls: all there
@@ -137,7 +137,7 @@ Compare in two steps, so a difference is either the bundle's or a library releas
 at once.
 
 1. **The bundle against the same library versions.** Build IceFin twice, with the three single
-   libraries at IceCaps' versions (AudioCaps 1.1.4, DisplayCaps 1.1.0, InputCaps 1.1.1) and with
+   libraries at IceCaps' versions (AudioCaps 1.1.5, DisplayCaps 1.1.1, InputCaps 1.1.2) and with
    `ICEFIN_ICECAPS_SONAME`, and compare:
    - **Symbols.** Each `Api` resolves every function it wants: the same "missing functions" log
      line, and the same status. `nm -D --defined-only libicecaps.so.1` lists the 86.

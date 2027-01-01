@@ -3,7 +3,8 @@
 # set-pin.sh LIBRARY VERSION — moves one library's pin (audiocaps, displaycaps or inputcaps) to its tag
 # vVERSION everywhere it is written: Cargo.toml, fuzz/Cargo.toml, LIBRARIES, scripts/vendor-deps.sh (with
 # the tag's commit, read from GitHub), the consumer guide and the release notes of the version in
-# Cargo.toml. Then vendors the header from the local checkout, which must have the tag.
+# Cargo.toml. Then vendors the header from the local checkout, which must have the tag (or
+# from ICECAPS_DEPS, see vendor-deps.sh).
 # Left to do afterwards: Cargo.lock in the lab (`cargo update -w`), the gates, and reading the library's
 # own changelog for answers that change.
 set -euo pipefail
