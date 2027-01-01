@@ -2,9 +2,12 @@
 /* Uses IceCaps alone, and links nothing else.
  * live load                the library loads
  * live probe OUT [N]       N probes (1) without deadlines, the last one's JSON into OUT
+ * live first OUT           the process' first probe with the default options, its JSON into OUT
+ * live plugin FILE         opens FILE with dlopen
  * live threads NEEDLE      the process' first probes, from eight threads at once; each must contain NEEDLE
  * live watch NEEDLE        watches sound and displays; runs the command in $CHANGE after the first update and waits for
  *                          one whose snapshot contains NEEDLE ("" waits for the first update only) */
+#include <dlfcn.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -44,11 +47,13 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[1], "load")) return icecaps_abi_version() != 1;
     if (argc < 3) return 2;
     needle = argv[2];
-    if (!strcmp(argv[1], "probe")) {
+    if (!strcmp(argv[1], "plugin")) return !dlopen(argv[2], RTLD_NOW);
+    if (!strcmp(argv[1], "probe") || !strcmp(argv[1], "first")) {
+        const char *options = strcmp(argv[1], "first") ? ALL : NULL;
         int n = argc > 3 ? atoi(argv[3]) : 1;
         icecaps_context *ctx = icecaps_context_new();
         for (int i = 0; i < n; i++) {
-            icecaps_snapshot *s = icecaps_probe(ctx, NULL, ALL);
+            icecaps_snapshot *s = icecaps_probe(ctx, NULL, options);
             if (!s) { fprintf(stderr, "probe: %s\n", icecaps_last_error()); return 3; }
             if (i == n - 1) {
                 char *j = icecaps_snapshot_json(s);

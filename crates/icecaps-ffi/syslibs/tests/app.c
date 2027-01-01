@@ -14,8 +14,8 @@
 
 static const struct { const char *name; void *f; const char *file; } F[] = {
 #define PW(name, answer) {#name, (void *)name, "libpipewire-0.3.so"},
-#define ALSA(name, answer) {#name, (void *)name, "libasound.so"},
-#define PULSE(name, answer) {#name, (void *)name, "libpulse.so"},
+#define ALSA(name, answer, version) {#name, (void *)name, "libasound.so"},
+#define PULSE(name, answer, version) {#name, (void *)name, "libpulse.so"},
 #define XCB(name, answer) {#name, (void *)name, "libxcb.so"},
 #include "functions.h"
 };
