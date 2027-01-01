@@ -53,8 +53,9 @@ thread at a time. IceCaps can't see your app's own connections. So if your app c
 `XAUTHORITY` set before the app starts, for example by its launcher or a wrapper script. Don't set it from inside: `setenv` isn't
 safe either once other threads run. Otherwise, over SSH, don't connect during IceCaps' first probe.
 
-**Over SSH, an X server that never answers** holds up libpulse. PulseAudio is then `unknown` (`timeout`) for as long as your
-process runs, also in later probes, and with `"deadline_ms": 0` a probe never comes back. So keep a deadline there.
+**Over SSH with X11 forwarding, an X server that accepts the connection but never answers** keeps PulseAudio `unknown`
+(`timeout`) in your app while that connection stays open, and a probe with `"deadline_ms": 0` waits just as long. So keep a
+deadline there. Once the connection closes, the next probe tries again. This comes from reading the code; we haven't reproduced it.
 
 An X server that accepts only `XDM-AUTHORIZATION-1`, as some logins over XDMCP do, can't be read; what it would say is
 `unknown`, with a reason.
