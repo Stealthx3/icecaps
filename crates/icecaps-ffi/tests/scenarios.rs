@@ -299,7 +299,10 @@ fn can_play_without_a_linked_display_is_unknown_not_an_error() {
         assert_eq!(j["audio"]["answer"], "yes", "{j}");
         assert_eq!(j["display"]["answer"], "unknown", "{j}");
         let why = j["display"]["missing"].as_str().unwrap();
-        assert!(why.contains("no display is linked to alsa:card0/pcm3p"), "{why}");
+        assert!(
+            why.contains("no display is linked to alsa:card0/pcm3p"),
+            "{why}"
+        );
         assert_eq!(j.get("display_id"), Some(&Value::Null), "{j}");
 
         let (r, j) = film(snap, audio, None, TOO_MANY, None, FULL_HD);
@@ -326,14 +329,72 @@ fn can_play_without_a_linked_display_is_unknown_not_an_error() {
 
         // Wrong calls stay errors, with and without a display, and give no reasons.
         for (audio, display, format, path, content, says) in [
-            ("alsa:card9/pcm9p", None, STEREO, None, FULL_HD, "no audio endpoint"),
-            ("alsa:card9/pcm9p", named, STEREO, None, FULL_HD, "no audio endpoint"),
-            (audio, Some("card9-DP-9"), STEREO, None, FULL_HD, "card9-DP-9"),
+            (
+                "alsa:card9/pcm9p",
+                None,
+                STEREO,
+                None,
+                FULL_HD,
+                "no audio endpoint",
+            ),
+            (
+                "alsa:card9/pcm9p",
+                named,
+                STEREO,
+                None,
+                FULL_HD,
+                "no audio endpoint",
+            ),
+            (
+                audio,
+                Some("card9-DP-9"),
+                STEREO,
+                None,
+                FULL_HD,
+                "card9-DP-9",
+            ),
+            (
+                audio,
+                Some("card9-DP-9"),
+                STEREO,
+                Some("x11"),
+                FULL_HD,
+                "card9-DP-9",
+            ),
+            (
+                audio,
+                Some("card9-DP-9"),
+                TOO_MANY,
+                None,
+                FULL_HD,
+                "card9-DP-9",
+            ),
             (audio, None, "{\"codec\":", None, FULL_HD, "audiocaps: "),
-            (audio, None, STEREO, None, "{\"width\":", "displaycaps: content"),
-            (audio, named, STEREO, None, "{\"width\":", "displaycaps: content"),
+            (
+                audio,
+                None,
+                STEREO,
+                None,
+                "{\"width\":",
+                "displaycaps: content",
+            ),
+            (
+                audio,
+                named,
+                STEREO,
+                None,
+                "{\"width\":",
+                "displaycaps: content",
+            ),
             (audio, None, STEREO, Some("telepathy"), FULL_HD, "telepathy"),
-            (audio, named, STEREO, Some("telepathy"), FULL_HD, "telepathy"),
+            (
+                audio,
+                named,
+                STEREO,
+                Some("telepathy"),
+                FULL_HD,
+                "telepathy",
+            ),
         ] {
             let (r, j) = film(snap, audio, display, format, path, content);
             let e = CStr::from_ptr(ic::icecaps_last_error()).to_string_lossy();
@@ -374,6 +435,7 @@ fn can_play_on_an_unplugged_display_is_unknown() {
         assert!(j["display"]["missing"].is_string(), "{j}");
         let (r, j) = film(snap, audio, display, TOO_MANY, None, FULL_HD);
         assert_eq!(r, ic::ICECAPS_NO, "{j}");
+        assert_eq!(j["audio"]["answer"], "no", "{j}");
         let (r, _) = film(snap, audio, display, STEREO, None, "{\"width\":");
         assert_eq!(r, ic::ICECAPS_ERROR);
         ic::icecaps_snapshot_free(snap);

@@ -120,18 +120,11 @@ for spec in "living:htpc:workstation:lab-sim:3" "desk:synthetic-hdmi-desktop:lab
   want="$(sed -n 's/^combined_bytes //p' "$out/$name.c.txt")"
   have="$(( $(wc -c < "$out/$name.cli.json") - 1 ))"
   [ "$want" = "$have" ] || { bad "icecaps replay $name" "$have bytes, example saw $want"; ok=0; }
-  python3 - "$out/$name.cli.json" schema/icecaps-snapshot-v1.schema.json <<'PY' || { bad "icecaps replay $name: schema"; ok=0; }
-import json, sys
-doc, schema = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
-try:
-    import jsonschema
-    jsonschema.validate(doc, schema)
-except ImportError:
-    assert set(doc) == set(schema["required"]), sorted(doc)
-    assert doc["schema"] == "icecaps-snapshot-v1" and isinstance(doc["links"], list)
-PY
-  [ $ok = 1 ] && say "icecaps example on $name ($parts parts)" "identical: $langs; parts = direct; CLI and schema ok"
+  [ $ok = 1 ] && say "icecaps example on $name ($parts parts)" "identical: $langs; parts = direct; CLI ok"
 done
+# The published schema and our strict form of it (scripts/check-schema.py).
+python3 scripts/check-schema.py "$out"/*.cli.json > "$out/schema.txt" 2>&1 && say "the snapshots, against the schema" "ok" \
+  || bad "the snapshots, against the schema" "$(head -5 "$out/schema.txt")"
 # Choosing a display: one TV is linked, so no id is needed; of two alike, the app names one.
 grep -q '^film on .* and its linked display: ' "$out/one-tv.c.txt" \
   && ! grep -q 'its linked display' "$out/two-same-model.c.txt" \

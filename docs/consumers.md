@@ -168,10 +168,12 @@ the questions, `result`.
 
 **Until 2.0 things are only added,** so write your app for it:
 
-- Skip fields and kinds of link you don't know, and take a `state` or a setup `name` you don't know as unknown. The same goes
-  for the combined snapshot itself.
-- Find links by `kind` and members by `part`. Their order isn't a promise.
-- `evidence`, reasons and error texts are for people. Their wording changes.
+- **Build on** `kind`, `confidence`, `result`, each member's `part` and `id`, and in `icecaps_can_play`'s reasons `answer` and
+  `display_id`.
+- **Skip what you don't know:** fields at any level, kinds of link and parts. Take a `state` or a setup `name` you don't know as
+  unknown. The published schema lets all of these in.
+- **Don't build on** the order of links and members, or on the wording of `evidence`, reasons and error texts. Those are
+  for people.
 
 | Kind | Answers | `result` |
 | --- | --- | --- |

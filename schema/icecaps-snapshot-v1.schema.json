@@ -57,22 +57,16 @@
       ],
       "properties": {
         "library": {
-          "enum": [
-            "audio",
-            "display",
-            "input",
-            null
+          "type": [
+            "string",
+            "null"
           ],
-          "description": "the part whose library ran CEC, or null when no options section asked for it"
+          "description": "the part whose library ran CEC (audio, display or input), or null when no options section asked for it"
         },
         "turned_off": {
           "type": "array",
           "items": {
-            "enum": [
-              "audio",
-              "display",
-              "input"
-            ]
+            "type": "string"
           },
           "uniqueItems": true,
           "description": "parts whose `cec: true` IceCaps set to false for this probe"
@@ -132,11 +126,8 @@
               ],
               "properties": {
                 "part": {
-                  "enum": [
-                    "audio",
-                    "display",
-                    "input"
-                  ]
+                  "type": "string",
+                  "description": "audio, display or input"
                 },
                 "id": {
                   "type": "string"
@@ -153,7 +144,26 @@
           },
           "result": {
             "type": "object",
-            "description": "av_sync: {state: known|estimated|unknown, audio_delay_ms}; audio_follows_picture: {state: to_display|other_device|elsewhere|unknown}; setup: {name: deck_handheld|deck_docked|living_room|desk|null}"
+            "description": "av_sync: {state, audio_delay_ms}; audio_follows_picture: {state}; setup: {name}. Take a state or name you don't know as unknown",
+            "properties": {
+              "state": {
+                "type": "string",
+                "description": "av_sync: known, estimated or unknown; audio_follows_picture: to_display, other_device, elsewhere or unknown"
+              },
+              "audio_delay_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "deck_handheld, deck_docked, living_room, desk, or null"
+              }
+            }
           }
         }
       }
