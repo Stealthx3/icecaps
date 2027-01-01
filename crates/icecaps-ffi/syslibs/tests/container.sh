@@ -34,7 +34,7 @@ sleep 2
 echo "== all four, with their servers"
 echo "  sound cards: $(grep -c '\]:' /proc/asound/cards 2>/dev/null || true)"
 probe linked /tmp/linked; probe normal /tmp/all
-for want in 'audio.*ice-null' 'audio.*PulseAudio \(on PipeWire' 'audio.*WirePlumber' 'display'; do grep -qE "^$want" /tmp/all.txt || bad "not read: $want"; done
+for want in 'audio.*ice-null' 'audio.*PulseAudio \(on PipeWire' 'audio.*pipewire-0' 'display'; do grep -qE "^$want" /tmp/all.txt || bad "not read: $want"; done
 diff /tmp/linked.txt /tmp/all.txt > /tmp/diff && echo "  $(wc -l < /tmp/all.txt) values, the same as the linked build's" || { bad "other answers than the linked build's"; head -20 /tmp/diff; }
 for k in $(seq 20); do live normal threads ice-null || { bad "first use from eight threads (run $k)"; break; }; done; echo "  first use from eight threads: 20 processes"
 CHANGE='pactl load-module module-null-sink sink_name=ice-later > /dev/null' live normal watch ice-later && echo "  watching saw the new output" || bad "watching"

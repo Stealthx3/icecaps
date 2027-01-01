@@ -43,7 +43,7 @@ podman run --rm --network=host --userns=keep-id -u 0 \
     # IceCaps opens four libraries at the first call instead of linking them, so ldd has to be asked about them too.
     opened="$(sed -n "s/^ *\[LIB_.*\] = \"\(.*\)\",$/\/usr\/lib\/x86_64-linux-gnu\/\1/p" crates/icecaps-ffi/syslibs/syslibs.c)"
     [ "$(echo "$opened" | wc -l)" = 4 ]
-    { echo "$opened" | sed "s/^/opened => /"; ldd "$out/icecaps" "$out/libicecaps.so.1" $opened; } | awk "/=> \\//{print \$3}" | sort -u > "$out/needed-libs.txt"
+    { echo "$opened" | sed "s/^/opened => /"; ldd "$out/icecaps" "$out/libicecaps.so.1" $opened; } | awk "/=> \\//{print \$3}" | sed "s/^\/lib\//\/usr\/lib\//" | sort -u > "$out/needed-libs.txt"
     objdump -T "$out/icecaps" "$out/libicecaps.so.1" | grep -o "GLIBC_[0-9.]*" | sort -uV | tail -1 > "$out/glibc.txt"
     rm -rf "$out/ubuntu-libs"; mkdir -p "$out/ubuntu-libs"
     xargs -a "$out/needed-libs.txt" cp -L -t "$out/ubuntu-libs/"

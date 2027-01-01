@@ -49,7 +49,8 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 
 **IceCaps' session**
 
-1. The sandbox gate once more, now that the snap stages PipeWire's and ALSA's files (`docs/gates/1.0.md`).
+1. One lab visit: the examples, sandbox and memory checks once more, now that IceCaps opens the sound and X11 libraries
+   itself and the snap brings PipeWire's and ALSA's files, and `scripts/check-syslibs.sh` with a pretend sound card.
 2. The changelog's date, on the day of the gate.
 
 The release checks, the hour of fuzzing included, are in `docs/gates/1.0.md`. They ran with AudioCaps

@@ -71,7 +71,8 @@ for f in libicecaps.so.1 icecaps; do
   nm -D "$W/normal/$f" | grep -E ' (pw|snd|pa|xcb|icecaps_syslibs)_' && { echo "$f shows its stand-ins"; exit 1; }
 done
 cmp <(nm -D --defined-only "$W/linked/libicecaps.so.1" | awk '{print $3}') <(nm -D --defined-only "$W/normal/libicecaps.so.1" | awk '{print $3}') && echo "  nothing linked, nothing shown, the same exports"
-diff "$W/linked/needed-libs.txt" "$W/normal/needed-libs.txt" && echo "  the same libraries for a snap to bring"
+diff "$W/linked/needed-libs.txt" "$W/normal/needed-libs.txt" || { echo "a snap would bring other libraries (>) than with a linked build (<)"; exit 1; }
+echo "  the same libraries for a snap to bring"
 
 say "with the real libraries, in a container"
 cc -O1 -g -Wall -Wextra -Iinclude "$T/live.c" "$W/normal/libicecaps.so.1" -pthread -o "$W/live"

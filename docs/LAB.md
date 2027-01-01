@@ -54,6 +54,9 @@ when AudioCaps or its PipeWire crates move. The old archive must hold a known fa
 `scripts/live-sound.sh flatpak` on the main guest, then `snap` on the snap guest: 20 probes in one process inside the
 sandbox with PipeWire running, when AudioCaps, the packaging templates or the staged libraries change.
 
+`scripts/check-syslibs.sh` on the main guest, after `sudo modprobe snd-dummy`: IceCaps with and without the four
+libraries it opens itself. CI runs it on every pull request, but has no sound card, so there ALSA's device calls aren't reached.
+
 ## Fuzzing
 `scripts/fuzz.sh short 60` runs each target for a minute; CI does that on every pull request. The long run
 is the lab's, before a release, in one command on the host:

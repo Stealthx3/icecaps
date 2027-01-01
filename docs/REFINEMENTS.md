@@ -18,6 +18,8 @@ uses them. The table keeps the wishes as asked.
 | 6 | DisplayCaps | The EDID's physical size (or a handheld hint) | Through a VM every connector is `virtual`, so a handheld's panel can only be told by its 1280x800 mode; the Deck setup is `likely` there | The setup table counts eDP/LVDS/DSI or class `internal` as extra evidence |
 | 7 | all three | One finding code for a missing sandbox permission (AudioCaps and DisplayCaps: `SANDBOX_PERMISSION_MISSING`; InputCaps: `SANDBOX_NO_INPUT_DEVICES`, `SANDBOX_NO_GAMEPADS`) | An app reading the bundle checks one code | IceCaps' sandbox gate accepted any `SANDBOX_*` code. **R1 (C-03):** one code in all three; the gate now requires it from each |
 | 8 | AudioCaps | In a snap, tell a plug that isn't connected from one with nothing to reach (no sound card, no server) | With every plug connected, a headless guest still lists `audio-playback` and `alsa` as missing | Documented in `packaging/README.md` |
+| 9 | AudioCaps, DisplayCaps | The reason `library_missing` for PipeWire, PulseAudio, ALSA and X11 when the library can't be opened, as AudioCaps has for JACK | IceCaps opens them at run time, and a missing one now reads "Creation failed", "pa_mainloop_new failed", "Function not implemented" or `service_not_running` | Described in `docs/consumers.md`. Not before AudioCaps 1.2.0 is out (coordinator, 1 Jan) |
+| 10 | AudioCaps | In a snap, don't blame the confinement when PipeWire's own files are missing | "Creation failed" then asks for the `pipewire` plug although it is connected | `packaging/README.md` says what it means. Not before AudioCaps 1.2.0 is out (coordinator, 1 Jan) |
 
 ## For icesuite-lab (labkit)
 

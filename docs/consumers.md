@@ -15,6 +15,30 @@ the same calls through IceCaps.
 Inside: AudioCaps 1.1.6, DisplayCaps 1.1.1, InputCaps 1.1.2 (`icecaps --version`; the combined
 snapshot's `libraries`). Licence: LGPL-2.1-or-later, like all three libraries (NOTICE).
 
+## Libraries IceCaps needs at run time
+
+For full answers the system, or your package, needs these four. IceCaps isn't linked with them: it opens each at its
+first use, by exactly this name.
+
+| Library | Without it, this is `unknown` | Debian and Ubuntu package |
+| --- | --- | --- |
+| `libpipewire-0.3.so.0` | what PipeWire itself reports, WirePlumber | `libpipewire-0.3-0` (Ubuntu 24.04: `libpipewire-0.3-0t64`) |
+| `libpulse.so.0` | what a PulseAudio server reports, PipeWire's PulseAudio side included | `libpulse0` |
+| `libasound.so.2` | ALSA's devices, controls and default outputs | `libasound2` (`libasound2t64`) |
+| `libxcb.so.1` | the displays as an X server reports them | `libxcb1` |
+
+- **Without one, IceCaps still loads** and everything else is answered. The part that needs it is `unknown`, with a reason.
+  The single libraries AudioCaps and DisplayCaps are linked with theirs and don't load without them.
+- **Packagers: name them yourself.** Tools that read dependencies from the binary (`dpkg-shlibdeps`, `ldd`, RPM's generator)
+  no longer find them. The freedesktop Flatpak runtime has all four; a core24 snap has to bring them
+  ([`packaging/README.md`](../packaging/README.md)).
+- On Debian and Ubuntu `libpulse` needs `libxcb` itself, so without `libxcb` PulseAudio's part is missing too.
+- A library too old to have every function IceCaps uses counts as missing.
+- IceCaps decides once per process. If a library is installed later, restart the app. An opened library stays open.
+- Your app can link the same libraries for its own use; IceCaps never gets in between.
+- The reasons are general for now ("Creation failed" for PipeWire, `service_not_running` for X11), so don't show them
+  as "the sound server isn't running".
+
 ## Moving from a single library
 
 A step-by-step guide for an app that loads the libraries at run time, written for IceFin Player 2.0, is

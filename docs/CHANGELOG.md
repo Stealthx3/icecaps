@@ -23,6 +23,9 @@ First release, Linux only. The C ABI (`libicecaps.so.1`, ABI 1) and the combined
 - **What can't be told apart is not joined:** a sink key identifies a display only when exactly one connected
   display has it, a number that a capture gave a device identifies nothing outside that capture, and a
   delay HDMI can't state counts as not given.
+- **Loads without the sound and X11 libraries:** `libpipewire`, `libpulse`, `libasound` and `libxcb` are opened at their
+  first use. Without one, only its part is `unknown`; the previews didn't load at all then. Packages must name
+  the four as dependencies themselves (`docs/consumers.md`).
 - **The `icecaps` command:** `probe`, `replay DIR`, `--version`.
 - **Examples** in C, C++, Python and .NET, Flatpak and snap permission templates, the consumer guide
   (`docs/consumers.md`) and the guide for moving from the single libraries (`docs/migrating.md`).

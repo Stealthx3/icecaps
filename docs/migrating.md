@@ -30,6 +30,10 @@ table, its own context and its own lock (`probeLock()`), exactly as now.
 | `fetch-audiocaps.sh` (1.1.3), `fetch-displaycaps.sh` (1.0.0), `fetch-inputcaps.sh` (builds commit `a4c3cbb`) | one archive: IceCaps' preview build (below), then its release, checked against its SHA-256, the same layout as DisplayCaps' archive (`lib/`, `include/`, `bin/`) |
 | Three Flatpak modules and three permission sets | one module; the permissions are the union, in [`packaging/flatpak/finish-args.yml`](../packaging/flatpak/finish-args.yml) |
 
+**System libraries:** IceCaps opens `libpipewire`, `libpulse`, `libasound` and `libxcb` itself and also loads without them.
+If your package got them as dependencies of the single libraries, name them now
+([consumers.md](consumers.md#libraries-icecaps-needs-at-run-time)).
+
 ### The preview build, until IceCaps 1.0 is released
 
 A preview is the release archive built from a named commit by the manual workflow

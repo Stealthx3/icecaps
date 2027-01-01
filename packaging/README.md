@@ -12,7 +12,9 @@ a required permission is missing (InputCaps since 1.1.0; it had `SANDBOX_NO_INPU
 - **Build** `libicecaps.so.1` and the `icecaps` command with `scripts/build-portable.sh`: an Ubuntu
   24.04 container, so they need glibc 2.34 or newer and run on the freedesktop 24.08 runtime and on
   core24. `target/portable/ubuntu-libs/` holds what a core24 snap must stage (the ALSA, PipeWire,
-  PulseAudio and XCB client libraries the snap base lacks).
+  PulseAudio and XCB client libraries the snap base lacks). IceCaps opens those at run time and isn't linked with
+  them, so packaging tools don't find them: list them yourself
+  ([`docs/consumers.md`](../docs/consumers.md#libraries-icecaps-needs-at-run-time)).
 - **Flatpak:** [`flatpak/finish-args.yml`](flatpak/finish-args.yml), the union of the three
   libraries' templates, and a test app,
   [`flatpak/io.github.stealthx3.IceCapsProbe.yml`](flatpak/io.github.stealthx3.IceCapsProbe.yml)
