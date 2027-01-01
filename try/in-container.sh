@@ -17,7 +17,7 @@ eval "$(dbus-launch --sh-syntax)"
 Xvfb :7 -screen 0 1280x720x24 >/dev/null 2>&1 & export DISPLAY=:7 XDG_SESSION_TYPE=x11
 pipewire >/dev/null 2>&1 & sleep 1; wireplumber >/dev/null 2>&1 & pipewire-pulse >/dev/null 2>&1 & sleep 3
 pactl load-module module-null-sink sink_name=ice-null; sleep 2; pactl info | grep 'Server Name'
-norm='del(.. | .probed_at?, .captured_at?, .generation?, .timestamp?, .duration_ms?, .elapsed_ms?, .monotonic_ns?, .read_at_ms?)'
+norm='del(.. | .probed_at?, .captured_at?, .generation?, .timestamp?, .duration_ms?, .elapsed_ms?, .monotonic_ns?, .read_at_ms?, .taken_at_ms?)'
 paths='[paths(scalars) as $p | {k: ($p|map(tostring)|join(".")), v: getpath($p)}] | .[] | "\(.k) = \(.v)"'
 run() { timeout 60 /t/load "$1" "$2" >/dev/null; local rc=$?; [ $rc = 0 ] && jq -S "$norm" "$2" | jq -r "$paths" > "$2.txt"; return $rc; }
 apt-get install -y -qq --no-install-recommends gdb >/dev/null 2>&1
@@ -34,7 +34,7 @@ for m in libpipewire-0.3.so.0 libpulse.so.0 libasound.so.2 libxcb.so.1 "libpipew
   loads
   run "${lib[icecaps-lazy]}" /tmp/miss; echo "  icecaps-lazy probe exit $?"
   /t/lazy/icecaps probe > /dev/null; echo "  icecaps-lazy command exit $?"
-  diff /tmp/all.txt /tmp/miss.txt | grep '^>' | grep -E 'reason|detail|status|avail' | cut -c1-230 | head -14
+  diff /tmp/all.txt /tmp/miss.txt | grep '^>' | grep -E 'layers|servers|reason|detail' | grep -v provenance | cut -c1-230 | head -16
   for p in audio display input; do echo "  $p values: $(grep -c "^$p\." /tmp/all.txt) -> $(grep -c "^$p\." /tmp/miss.txt)"; done
   mv /gone/* "$L/"
 done
