@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Never merged: the whole check four times side by side, for 1,200 ordinary and 1,200 SSH runs of each build.
+name: Released pins
+on:
+  push:
+    branches: ["try/released-pins"]
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    name: part ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends build-essential pkg-config podman \
+            libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev libxcb1-dev
+      - run: grep -A1 -E 'name = "(audio|display)caps-ffi"' Cargo.lock; grep -hoE '(audio|display)caps\?tag=.*' Cargo.lock | sort -u
+      - run: bash scripts/check-syslibs.sh && ./target/portable/icecaps --version && git diff --exit-code Cargo.lock
