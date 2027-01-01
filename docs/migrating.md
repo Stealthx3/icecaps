@@ -58,7 +58,7 @@ summary shows the SHA-256.
   place of `curl`, checks it against the pinned SHA-256 exactly as `fetch-displaycaps.sh` does, and
   unpacks it. Once IceCaps 1.0 is released, the same script switches to the release URL.
 
-**The versions move too.** IceCaps holds AudioCaps **1.1.5**, DisplayCaps **1.1.1** and InputCaps
+**The versions move too.** IceCaps holds AudioCaps **1.1.6**, DisplayCaps **1.1.1** and InputCaps
 **1.1.2**. IceFin pins AudioCaps 1.1.3, DisplayCaps 1.0.0 and the InputCaps commit just before
 1.1.0, so moving to IceCaps also moves all three. Section 5 keeps those changes apart from the bundle.
 
@@ -137,7 +137,7 @@ Compare in two steps, so a difference is either the bundle's or a library releas
 at once.
 
 1. **The bundle against the same library versions.** Build IceFin twice, with the three single
-   libraries at IceCaps' versions (AudioCaps 1.1.5, DisplayCaps 1.1.1, InputCaps 1.1.2) and with
+   libraries at IceCaps' versions (AudioCaps 1.1.6, DisplayCaps 1.1.1, InputCaps 1.1.2) and with
    `ICEFIN_ICECAPS_SONAME`, and compare:
    - **Symbols.** Each `Api` resolves every function it wants: the same "missing functions" log
      line, and the same status. `nm -D --defined-only libicecaps.so.1` lists the 86.
@@ -160,6 +160,7 @@ at once.
    | InputCaps 1.1.0 → 1.1.1 | **Bluetooth controllers** that BlueZ carries over uhid (Bluetooth LE always; classic by default from BlueZ 5.74) go from virtual to physical. IceFin's `isVirtual`, and the origin its Controllers page and report show, change for them. Their `id` becomes stable across reconnects, so an id saved from an earlier version changes once. A remapper's pad that claims Bluetooth stays virtual. In a strict snap with only the `joystick` plug they still come out as virtual; `raw-input`, `hardware-observe` and `system-observe` fix that. Schema unchanged. InputCaps checked this with simulated pads; a real Bluetooth pad is still to be checked. |
    | AudioCaps 1.1.3 → 1.1.4 | `ac_version` exists, so `carrierFor()` goes by the version. With **two connected displays of one model**, both outputs report the model's sink key and no serial or connector (IceFin doesn't read `sink_key`). `SANDBOX_PERMISSION_MISSING` only for a required permission, and not in a snap with nothing to reach. Reserved HDMI latency values read as "not given". |
    | AudioCaps 1.1.4 → 1.1.5, InputCaps 1.1.1 → 1.1.2 | Only the version strings. The change is in their `capture` programs. |
+   | AudioCaps 1.1.5 → 1.1.6 | Only the version strings. 1.1.6 stops a probe with PipeWire running from writing to freed memory, which could crash the app. |
    | DisplayCaps 1.1.0 → 1.1.1 | The version strings; and a replayed capture made with 1.1.1 shows its serials as `redacted-serial-1` instead of a hash. Live snapshots are the same. |
 
    Anything else is a regression to report.

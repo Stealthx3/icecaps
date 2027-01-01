@@ -31,6 +31,15 @@ First release, Linux only. The C ABI (`libicecaps.so.1`, ABI 1) and the combined
 - **Tests:** scenarios captured from icesuite-lab, every single change to a machine that has everything, fuzz
   targets (also both EDID parsers against each other), and the gates for examples and sandboxes.
 
+### Fixed since the previews
+
+- **Every probe on Linux with PipeWire running wrote to memory that was already freed** (AudioCaps 1.1.6). It happened
+  when AudioCaps closed its PipeWire connection. In an app with several threads that could damage other data and
+  crash the app, and each probe lost a little memory. Every preview build made with an older AudioCaps has this
+  fault, and so has AudioCaps itself from 1.0.0 to 1.1.5. What a probe reports doesn't change.
+- zbus is 6.12.0, past RUSTSEC-2026-0752: a D-Bus service could deadlock. The libraries are only clients, so the
+  previews aren't affected.
+
 ### Answers that changed during the previews
 
 For an app that used a preview, or one of the libraries before its refinement release:

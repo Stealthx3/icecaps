@@ -72,8 +72,8 @@ dependencies = [
 
 [[package]]
 name = "audiocaps-backends"
-version = "1.1.5"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.5#fd33276660ecaadf752b0482c173618000bbded0"
+version = "1.1.6"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.6#81881ff08d715cb4a347b7ba1f3f05c424b88e30"
 dependencies = [
  "alsa",
  "audiocaps-model",
@@ -93,8 +93,8 @@ dependencies = [
 
 [[package]]
 name = "audiocaps-ffi"
-version = "1.1.5"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.5#fd33276660ecaadf752b0482c173618000bbded0"
+version = "1.1.6"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.6#81881ff08d715cb4a347b7ba1f3f05c424b88e30"
 dependencies = [
  "audiocaps-backends",
  "audiocaps-model",
@@ -106,8 +106,8 @@ dependencies = [
 
 [[package]]
 name = "audiocaps-model"
-version = "1.1.5"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.5#fd33276660ecaadf752b0482c173618000bbded0"
+version = "1.1.6"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.6#81881ff08d715cb4a347b7ba1f3f05c424b88e30"
 dependencies = [
  "schemars",
  "serde",
@@ -117,16 +117,16 @@ dependencies = [
 
 [[package]]
 name = "audiocaps-parse"
-version = "1.1.5"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.5#fd33276660ecaadf752b0482c173618000bbded0"
+version = "1.1.6"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.6#81881ff08d715cb4a347b7ba1f3f05c424b88e30"
 dependencies = [
  "audiocaps-model",
 ]
 
 [[package]]
 name = "audiocaps-rules"
-version = "1.1.5"
-source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.5#fd33276660ecaadf752b0482c173618000bbded0"
+version = "1.1.6"
+source = "git+https://github.com/Stealthx3/audiocaps?tag=v1.1.6#81881ff08d715cb4a347b7ba1f3f05c424b88e30"
 dependencies = [
  "audiocaps-model",
  "serde",

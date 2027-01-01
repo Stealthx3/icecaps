@@ -1,6 +1,6 @@
 # IceCaps 1.0 — readiness
 
-Prepared 25 Dec 2026 for the owner's 1.0 gate, updated 31 Dec. The version bump, the tag, the release through
+Prepared 25 Dec 2026 for the owner's 1.0 gate, updated 1 Jan 2027. The version bump, the tag, the release through
 icesuite-release, the GitHub repository and publishing are the owner's. Nothing here is released.
 
 ## Gates
@@ -11,7 +11,7 @@ icesuite-release, the GitHub repository and publishing are the owner's. Nothing 
 | P1 Back-port | AudioCaps 1.3 passes its gates and every vector, ABI still 1 | **Not started**; it follows AudioCaps 1.2, which is held for a Windows hardware test. **The owner decides whether 1.0 waits for it** | — |
 | P2 The bundle | The four examples print the same output through IceCaps as through the single libraries | Passed, rerun 31 Dec; the tick is the owner's | `docs/gates/P2.md` |
 | P3 Cross-checks | Against the lab's living room, Deck and desk each check gives the expected answer, unknown where a profile lacks the data | Passed, rerun 31 Dec (6 fixtures, 40 rule cases); the tick is the owner's | `docs/gates/P3.md` |
-| P4 1.0 | IceFin Player 2.0's branch links IceCaps in place of AudioCaps and its tests still pass | **IceFin Player's session**, after its 1.0.5. It has a preview build of `76026d2` and `docs/migrating.md` | `packaging/README.md`, `docs/consumers.md` |
+| P4 1.0 | IceFin Player 2.0's branch links IceCaps in place of AudioCaps and its tests still pass | **IceFin Player's session**, after its 1.0.5. Its preview build (`b2c16c7`) has AudioCaps 1.1.5's memory fault, so it needs a new one; it also has `docs/migrating.md` | `packaging/README.md`, `docs/consumers.md` |
 
 `cargo test` runs the parity runner, the rules, the bundle and the scenario tests (55);
 `scripts/gate-examples.sh` the P2 gate; `python3 tools/parity/build.py --check` and
@@ -26,7 +26,7 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 
 ## What 1.0 holds
 
-- `libicecaps.so.1` (ABI 1): AudioCaps 1.1.5's, DisplayCaps 1.1.1's and InputCaps 1.1.2's C APIs
+- `libicecaps.so.1` (ABI 1): AudioCaps 1.1.6's, DisplayCaps 1.1.1's and InputCaps 1.1.2's C APIs
   unchanged (`ac_`, `dc_`, `inc_`), and 17 `icecaps_*` calls: contexts (live and fixture), one probe
   over all three, the parts as the libraries' own handles, the combined snapshot
   (`icecaps-snapshot-v1`), the links and `icecaps_can_play`.
@@ -49,10 +49,11 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 
 **IceCaps' session**
 
-1. IceFin's preview build with the final pins.
+1. IceFin's preview build with AudioCaps 1.1.6.
 2. The changelog's date, on the day of the gate.
 
-The release checks with the final pins, the hour of fuzzing included, are in `docs/gates/1.0.md`. The
+The release checks, the hour of fuzzing included, are in `docs/gates/1.0.md`. They ran with AudioCaps
+1.1.5; the move to 1.1.6 is checked by CI only, as that page says. The
 draft step of the release workflow has never run; the first tag runs it.
 
 ## Known limits in 1.0

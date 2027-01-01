@@ -41,7 +41,8 @@
     "t@args.SLAVE",
     "t@args.SOCKET",
     "t@args.SUBDEV",
-    "0003:054C:0CE6"
+    "0003:054C:0CE6",
+    "/root/sys"
   ],
   "skip": []
 }
