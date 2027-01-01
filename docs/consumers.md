@@ -34,7 +34,7 @@ as if they were linked.
   no longer find them. The freedesktop Flatpak runtime has all four; a core24 snap has to bring them
   ([`packaging/README.md`](../packaging/README.md)).
 - On Debian and Ubuntu `libpulse` needs `libxcb` itself, so without `libxcb` PulseAudio's part is missing too.
-- A library too old to have every function IceCaps uses counts as missing.
+- A library that doesn't have every function IceCaps uses, in the version it was built for, counts as missing.
 - IceCaps decides once per process, when it is loaded. If a library is installed later, restart the app. An opened library
   stays open.
 - Your app can link the same libraries for its own use; IceCaps never gets in between.
@@ -46,11 +46,14 @@ as if they were linked.
 
 ## Don't probe while a library is being opened
 
-Don't probe or start a watch in the constructor or destructor of a library that is opened with `dlopen` or closed with
-`dlclose`, such as a plugin. IceCaps works on threads of its own. They can't start before the constructor ends, because
-it holds the loader's lock. With the default limits the call comes back after a second or two with little or nothing read;
-with `"deadline_ms": 0` it never comes back. Probe after the library is open. This isn't new in 1.0.0, and the single
+Don't probe or start a watch in the constructor of a library that is opened with `dlopen`, such as a plugin. IceCaps
+works on threads of its own. They can't start before the constructor ends, because it holds the loader's lock. With the
+default limits the call comes back after a second or two with little or nothing read; with `"deadline_ms": 0` it never comes back. Probe after the library is open. This isn't new in 1.0.0, and the single
 libraries work the same way. A constructor that runs while the process starts may probe.
+
+The same should hold for a destructor that runs in `dlclose`; that follows from how the loader works, and we haven't tried it.
+So free your watches and contexts before you `dlclose` the library that uses them, not in its destructor: freeing a watch
+waits for its thread, and that thread may be waiting for the loader's lock.
 
 ## Moving from a single library
 

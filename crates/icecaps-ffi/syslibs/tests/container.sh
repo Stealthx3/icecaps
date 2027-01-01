@@ -12,9 +12,10 @@ live() { local v="$1"; shift; LD_LIBRARY_PATH="/w/$v" timeout 120 /w/live "$@"; 
 flat() { jq -r 'del(.. | .taken_at_ms?, .read_at_ms?, .generation?) | paths(scalars) as $p | "\($p | map(tostring) | join(".")) = \(getpath($p))"' "$1" | sort > "$1.txt"; }
 probe() { live "$1" probe "$2" 2> "$2.err" && flat "$2" || bad "$1: the probe ended with an error: $(tail -2 "$2.err")"; }
 part() { grep "^$1\." "$2.txt"; }
-# What a probe says it knows or has read, one line each: where, what, and the source it names.
-known() { jq -r 'def claims($p): if type == "object" then (if (.state? | type) == "string" and .state != "unknown" then "\($p) = \(.state) \(.value | tojson)\t\(.provenance.source | tojson)" else empty end), (to_entries[] | .key as $k | .value | claims($p + "." + $k))
-    elif type == "array" then .[] | (if type == "object" then (.id? // .server? // .access_path? // .layer? // .method? // "" | tostring) else "" end) as $k | claims($p + "[" + $k + "]") else empty end;
+# What a probe says it knows or has read, and its findings. One line each: where, what, and the source it names.
+known() { jq -r 'def claims($p): if type == "object" then (if (.state? | type) == "string" and .state != "unknown" then "\($p)\t\(.state) \(.value | tojson)\t\(.provenance.source | tojson)" else empty end),
+      (if .code? and .severity? then "\($p)\t\(.severity) \([.endpoint?, .access_path?, .display?, .device?] | tojson) \([.evidence[]? | [.label, .value]] | tojson)\tfinding" else empty end), (to_entries[] | .key as $k | .value | claims($p + "." + $k))
+    elif type == "array" then .[] | (if type == "object" then (.code? // .id? // .server? // .access_path? // .layer? // .method? // "" | tostring) else "" end) as $k | claims($p + "[" + $k + "]") else empty end;
   del(.. | .taken_at_ms?, .read_at_ms?, .generation?) | claims("")' "$1" | sort -u; }
 timeouts() { jq '[.. | objects | select(.reason? == "timeout")] | length' "$1"; }
 called() { sed -n 's/^syslibs: .* is missing: //p' "$1.err" | sort -u; }
@@ -60,7 +61,7 @@ LD_LIBRARY_PATH=/w/normal /w/app && echo "  an app with its own four libraries k
 slow() { for _ in 1 2 3 4 5; do LD_AUDIT=/w/slow.so live "$1" first /tmp/first || return 2; [ "$(timeouts /tmp/first)" = 0 ] && grep -q ice-null /tmp/first && return 0; done; return 1; }
 slow linked || bad "slow libraries: even the linked build runs out of time, so this shows nothing"
 slow normal && echo "  slow libraries: the first probe has its whole time" || bad "slow libraries: $(timeouts /tmp/first) parts ran out of time"
-slow trace && bad "slow libraries: opening them inside the limits wasn't noticed"
+slow trace; [ $? = 1 ] || bad "slow libraries: opening them inside the limits wasn't noticed, or the probe failed"
 ms() { local a b; a=$(date +%s%N); for _ in $(seq 50); do live "$1" load; done; b=$(date +%s%N); echo $(((b - a) / 50000000)); }
 echo "  loading: $(ms normal) ms, linked $(ms linked) ms"
 
@@ -86,6 +87,7 @@ without() { # libraries...
   echo "== without $*"; mkdir -p /gone; for f in "$@"; do mv "$L/$f"* /gone/; done
   live linked load > /dev/null 2>&1 && bad "the linked build still loads"
   live normal load || bad "doesn't load"
+  /w/open /w/normal/libicecaps.so.1 || bad "opening it leaves an error behind"
   LD_LIBRARY_PATH=/w/normal /w/normal/icecaps probe > /dev/null || bad "the icecaps command"
   probe normal /tmp/miss; probe trace /tmp/trace
   diff <(part input /tmp/all) <(part input /tmp/miss) > /dev/null || bad "the input part changed"
@@ -100,17 +102,17 @@ without() { # libraries...
     esac
     grep -E -m1 "$want" /tmp/miss.txt | sed "s|^|  $f: |"; grep -qE "$want" /tmp/miss.txt || { bad "$f: its part isn't unknown with a reason"; diff /tmp/all.txt /tmp/miss.txt | grep -E 'state|reason|detail' | head; }
   done
-  # Less may be known now, but nothing else: no wrong "no", and nothing read from a missing library. Only the other
-  # sound server may speak for itself where the missing one's answer came first, and without X11 the session's
-  # kind stands alone.
-  known /tmp/all | cut -f1 | sort -u > /tmp/k.all; known /tmp/miss > /tmp/k.miss
-  may='^$'; case "$*" in
-    libpipewire*) [ $# = 1 ] && may='"server":"pulseaudio"|\.effective\[pulse_audio\]\.caps\.' ;;
-    libpulse*) may='"server":"pipewire"|\.effective\[pipe_wire\]\.caps\.' ;;
-  esac
-  awk -F '\t' 'NR == FNR {old[$1]; next} !($1 in old)' /tmp/k.all /tmp/k.miss | grep -vE "$may" > /tmp/k.new
-  case " $* " in *libxcb*) sed -i '/^\.display\.environment\.session = known {"kind":"x11"}\t/d' /tmp/k.new ;; esac
-  [ -s /tmp/k.new ] && { bad "known only without it:"; cut -c1-300 /tmp/k.new | head -20; }
+  # Less may be known now, but nothing else: no wrong "no", nothing read from a missing library, no other findings.
+  # Two things may be new, and are printed: without libpipewire, what the PulseAudio side says for itself where
+  # PipeWire's own answer came first; without libxcb, the session's kind alone.
+  known /tmp/all | cut -f1,2 | sort -u > /tmp/k.all; known /tmp/miss > /tmp/k.miss
+  awk -F '\t' -v gone="$*" '
+    NR == FNR {old[$1 FS $2]; next}
+    ($1 FS $2) in old {next}
+    gone ~ /^libpipewire[^ ]*$/ && $1 ~ /^\.audio\./ && ($3 ~ /"server":"pulseaudio"/ || $1 ~ /\.effective\[pulse_audio\]\.caps\.[a-z_]+$/) {print "  may be new: " $0; next}
+    gone ~ /libxcb/ && $1 == ".display.environment.session" && $2 == "known {\"kind\":\"x11\"}" {print "  may be new: " $0; next}
+    {print > "/tmp/k.new"}' /tmp/k.all /tmp/k.miss | cut -c1-300
+  [ -s /tmp/k.new ] && { bad "known only without it:"; cut -c1-400 /tmp/k.new; }; rm -f /tmp/k.new
   [ -n "$(called /tmp/trace)" ] || bad "the tracing build named no call, so this shows nothing"
   echo "  called of it: $(called /tmp/trace | tr '\n' ' ')"
   called /tmp/trace | grep -xFf <(sed -nE 's/^[A-Z]+\((\w+), no_object\)/\1/p' /w/functions.h) && bad "a function that can't report an error was called"
