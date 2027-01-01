@@ -7,25 +7,15 @@ on:
 permissions:
   contents: read
 jobs:
-  halve:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {name: single, builds: "normal", cases: "normal a plain 300\nnormal d plain 300\nnormal i plain 300"}
-          - {name: pairs, builds: "normal", cases: "normal ad plain 300\nnormal ai plain 300\nnormal di plain 300"}
-          - {name: sound, builds: "normal", cases: "normal a no-pipewire 300\nnormal a no-pulse 300\nnormal a no-cards 300"}
-          - {name: glibc, builds: "normal linked", cases: "normal all check 300\nlinked all check 300\nnormal all perturb 300\nlinked all perturb 300"}
-          - {name: preload, builds: "normal linked", cases: "normal all asan 200\nlinked all asan 200\nnormal a asan 200"}
-          - {name: asan, builds: "asan", cases: "asan all asan 200\nasan a asan 200"}
-    name: ${{ matrix.name }}
+  xau:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - env:
-          BUILDS: ${{ matrix.builds }}
-          CASES: ${{ matrix.cases }}
-        run: bash race.sh
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends podman > /dev/null
+          bash build-symbols.sh | tail -1 | cut -c1-40
+          mkdir -p w/lib/normal w/include; cp parts.c own-x.c prime.c hangup.py xau.sh w/; cp include/*.h w/include/; cp target/portable/libicecaps.so.1 w/lib/normal/
+          podman run --rm --cap-add SYS_PTRACE --security-opt seccomp=unconfined -v "$PWD/w:/w:ro" docker.io/library/ubuntu:24.04 bash /w/xau.sh

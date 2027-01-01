@@ -36,7 +36,7 @@ podman run --rm --network=host --userns=keep-id -u 0 \
     cd /src
     cat > /tmp/asan-cc <<X
 #!/bin/bash
-case "\$*" in *libicecaps*.so*) exec cc -fsanitize=address "\$@" ;; *) exec cc "\$@" ;; esac
+case "\$*" in *syslibs*.c*|*stand-ins.S*) exec cc "\$@" ;; *libicecaps*.so*) exec cc -fsanitize=address "\$@" ;; *) exec cc "\$@" ;; esac
 X
     chmod +x /tmp/asan-cc
     export ICECAPS_CC=/tmp/asan-cc RUSTC_BOOTSTRAP=1 RUSTFLAGS=-Zsanitizer=address CARGO_TARGET_DIR=/src/target/portable/build-asan
