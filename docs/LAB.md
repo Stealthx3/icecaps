@@ -42,6 +42,11 @@ receives with the working tree.
 - Then `icesuite lab put build/captures /home/lab/src/build` and
   `icesuite lab run 'bash scripts/import-scenarios.sh'` make `tests/fixtures/scenarios/`.
 
+## A dependency moves in the lock
+`scripts/live-compare.sh OLD_LOCK` on the main guest: the bundle with the old and the new lock must
+read a mock BlueZ and a real headless Mutter the same. The other gates replay captures, which never
+touch D-Bus.
+
 ## Fuzzing
 `scripts/fuzz.sh short 60` runs each target for a minute; CI does that on every pull request. The long run
 is the lab's, before a release, in one command on the host:
