@@ -56,6 +56,8 @@ sandbox with PipeWire running, when AudioCaps, the packaging templates or the st
 
 `scripts/check-syslibs.sh` on the main guest, after `sudo modprobe snd-dummy`: IceCaps with and without the four
 libraries it opens itself. CI runs it on every pull request, but has no sound card, so there ALSA's device calls aren't reached.
+Debian's cloud kernel, which the guest starts by default, has no sound modules. `linux-image-amd64` is installed for this check
+and started once with `grub-reboot`; the default entry stays the cloud kernel.
 
 ## Fuzzing
 `scripts/fuzz.sh short 60` runs each target for a minute; CI does that on every pull request. The long run

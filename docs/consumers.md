@@ -44,6 +44,17 @@ as if they were linked.
 - The reasons are general for now ("Creation failed" for PipeWire, `service_not_running` for X11), so don't show them
   as "the sound server isn't running".
 
+## X11 connections of your own
+
+libXau, the system library that finds the login cookie for an X server, isn't safe when two threads use it at once, and
+libxcb and libX11 ask it on every connection unless `XAUTHORITY` is set. Two connections at the same moment can damage
+your app's memory. IceCaps doesn't use libXau in an ordinary session. Over SSH with X11 forwarding libpulse does, from one
+thread at a time. IceCaps can't see your app's own connections. So if your app connects to an X server itself, set `XAUTHORITY` before
+the first connection, or, over SSH, don't connect during IceCaps' first probe.
+
+An X server that accepts only `XDM-AUTHORIZATION-1`, as some logins over XDMCP do, can't be read; what it would say is
+`unknown`, with a reason.
+
 ## Don't probe while a library is being opened
 
 Don't probe or start a watch in the constructor of a library that is opened with `dlopen`, such as a plugin. IceCaps

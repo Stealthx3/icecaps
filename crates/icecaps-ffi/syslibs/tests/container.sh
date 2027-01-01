@@ -124,7 +124,7 @@ without() { # libraries...
     case $f in
       libpipewire*) want='^audio\.servers\.[0-9]*\.availability\.detail = Creation failed' ;;
       libpulse*) want='^audio\.servers\.[0-9]*\.availability\.detail = pa_mainloop_new failed' ;;
-      libasound*) want="^audio\.routing\.default_playback\.detail = ALSA function 'snd_config_update(_r)?' failed" ;;
+      libasound*) want="^audio\.routing\.default_playback\.detail = ALSA function 'snd_config_update_r' failed" ;;
       libxcb*) want='^display\.layers\.[0-9]*\.availability\.detail = X display' ;;
     esac
     grep -E -m1 "$want" /tmp/miss.txt | sed "s|^|  $f: |"; grep -qE "$want" /tmp/miss.txt || { bad "$f: its part isn't unknown with a reason"; diff /tmp/all.txt /tmp/miss.txt | grep -E 'state|reason|detail' | head; }

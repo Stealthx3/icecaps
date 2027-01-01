@@ -43,6 +43,12 @@ First release, Linux only. The C ABI (`libicecaps.so.1`, ABI 1) and the combined
 - **The snap template** now brings the files PipeWire and ALSA need inside a strict snap. An app that copied the
   earlier one saw the sound system only through PipeWire's PulseAudio side. If you copied it, take the new
   `environment` and `stage-packages`.
+- **The first probes of several threads at once could crash the app** in an X11 session (DisplayCaps 1.1.2), and over SSH
+  with X11 forwarding (AudioCaps 1.1.7). libXau, which finds the login cookie for the X server, isn't safe with
+  several threads. DisplayCaps no longer uses it, and AudioCaps makes one such connection at a time. Every preview has this
+  fault, and so have the two single libraries before these versions.
+- **An X server that hung up during a probe could end the app** with `SIGPIPE`, or crash it (the same two releases).
+- **Reading ALSA's configuration could crash the app** when another thread opened a sound card at that moment (AudioCaps 1.1.7).
 - zbus is 6.12.0, past RUSTSEC-2026-0752: a D-Bus service could deadlock. The libraries are only clients, so the
   previews aren't affected.
 
@@ -56,5 +62,8 @@ For an app that used a preview, or one of the libraries before its refinement re
   `icecaps_can_play` with a NULL `display_id` then returns `ICECAPS_ERROR` and asks for a display. An app
   that always passes NULL sees this only in that setup, and for outputs that aren't a display's.
 - **`SANDBOX_PERMISSION_MISSING`** means the same in all three parts: a *required* permission is missing.
+- **Passthrough on a PulseAudio server** is `unknown`, with a reason, for an output whose formats the server doesn't list.
+  It was reported as known to have none.
+- **An X server that accepts only `XDM-AUTHORIZATION-1`** (some XDMCP logins) can't be read any more; its facts are `unknown`.
 - **Bluetooth input devices that BlueZ carries over uhid** are physical instead of virtual, with a stable id.
   An id saved earlier for one changes once.

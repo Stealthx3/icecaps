@@ -26,7 +26,7 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 
 ## What 1.0 holds
 
-- `libicecaps.so.1` (ABI 1): AudioCaps 1.1.6's, DisplayCaps 1.1.1's and InputCaps 1.1.2's C APIs
+- `libicecaps.so.1` (ABI 1): AudioCaps 1.1.7's, DisplayCaps 1.1.2's and InputCaps 1.1.2's C APIs
   unchanged (`ac_`, `dc_`, `inc_`), and 17 `icecaps_*` calls: contexts (live and fixture), one probe
   over all three, the parts as the libraries' own handles, the combined snapshot
   (`icecaps-snapshot-v1`), the links and `icecaps_can_play`.
@@ -49,12 +49,13 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 
 **IceCaps' session**
 
-1. One lab visit: the examples, sandbox and memory checks once more, now that IceCaps opens the sound and X11 libraries
-   itself and the snap brings PipeWire's and ALSA's files, and `scripts/check-syslibs.sh` with a pretend sound card.
-2. The changelog's date, on the day of the gate.
+1. The lab visit again, with AudioCaps 1.1.7 and DisplayCaps 1.1.2. The one on `98c34f2` found a crash when several threads
+   probe first at once; both releases fix it. What the visit repeats is in `docs/gates/1.0.md`.
+2. After it, a new preview from exactly that commit, for IceFin's comparison. preview.15 has neither fix.
+3. The changelog's date, on the day of the gate.
 
 The release checks, the hour of fuzzing included, are in `docs/gates/1.0.md`. They ran with AudioCaps
-1.1.5; with 1.1.6 the examples, sandbox and new memory checks were run again, as that page says. The
+1.1.5; with 1.1.6 the examples, sandbox and new memory checks were run again, as that page says; with 1.1.7 they still have to be. The
 release workflow is rehearsed on the version pull request, up to creating the draft; `docs/RELEASE.md` says what only the
 first tag can show.
 
