@@ -58,16 +58,25 @@ at_once() { # build, N
   echo "  first probes from eight threads, $1 build: $bad of $2 processes failed"; sort /tmp/why | uniq -c; [ $bad = 0 ]; }
 at_once linked 300 || bad "first probes from eight threads, also in the linked build"
 at_once normal 300 || bad "first probes from eight threads"
+# Over SSH with X11 forwarding libpulse connects to the X server too.
+echo "  the same over SSH:"
+SSH_CONNECTION=x at_once linked 300 || bad "first probes from eight threads over SSH, also in the linked build"
+SSH_CONNECTION=x at_once normal 300 || bad "first probes from eight threads over SSH"
 # The same without luck: libXau may not be used by two threads at once (x11.c). The control must fail.
 slow_x() { local what="$1"; shift; LD_LIBRARY_PATH=/w/normal timeout 120 env SLOW="$what" LD_PRELOAD=/w/x11.so "$@" > /tmp/o 2>&1; }
 slow_x auth /w/x11 own 4; [ $? = 66 ] || bad "libXau: two connections at once weren't noticed, so this shows nothing"
 slow_x auth /w/live threads ''; rc=$?
-[ $rc = 0 ] && echo "  libXau: never used by two threads at once" || bad "libXau: $(grep Xau /tmp/o | head -1) (exit $rc)"
+[ $rc = 0 ] && ! grep -q "libXau was asked" /tmp/o && echo "  libXau: not asked" || bad "libXau: $(grep Xau /tmp/o | tail -1) (exit $rc)"
+SSH_CONNECTION=x slow_x auth /w/live threads ''; rc=$?
+grep -q "libXau was asked" /tmp/o || bad "libXau over SSH: not asked, so this shows nothing"
+[ $rc = 0 ] && echo "  libXau over SSH: asked $(grep -c 'was asked' /tmp/o) times, never by two threads at once" || bad "libXau over SSH: $(grep Xau /tmp/o | tail -1) (exit $rc)"
 # An X server that hangs up must not end the app with SIGPIPE (141). The control must show it.
 /w/x11 hang-up /tmp/.X11-unix/X9 & hang=$!; sleep 1
 DISPLAY=:9 slow_x write /w/x11 own 1; [ $? = 141 ] || bad "SIGPIPE: the X server's hanging up had no effect, so this shows nothing"
 DISPLAY=:9 slow_x write /w/live probe /tmp/hung; rc=$?
 [ $rc = 0 ] && echo "  an X server that hangs up doesn't end the app" || bad "an X server that hangs up ends the app (exit $rc)"
+SSH_CONNECTION=x DISPLAY=:9 slow_x write /w/live probe /tmp/hung; rc=$?
+[ $rc = 0 ] && echo "  nor over SSH" || bad "an X server that hangs up ends the app over SSH (exit $rc)"
 kill $hang
 CHANGE='pactl load-module module-null-sink sink_name=ice-later > /dev/null' live normal watch ice-later && echo "  watching saw the new output" || bad "watching"
 pactl unload-module "$(pactl list short modules | awk '/ice-later/ {print $1}')"; sleep 1
@@ -115,7 +124,7 @@ without() { # libraries...
     case $f in
       libpipewire*) want='^audio\.servers\.[0-9]*\.availability\.detail = Creation failed' ;;
       libpulse*) want='^audio\.servers\.[0-9]*\.availability\.detail = pa_mainloop_new failed' ;;
-      libasound*) want="^audio\.routing\.default_playback\.detail = ALSA function 'snd_config_update' failed" ;;
+      libasound*) want="^audio\.routing\.default_playback\.detail = ALSA function 'snd_config_update(_r)?' failed" ;;
       libxcb*) want='^display\.layers\.[0-9]*\.availability\.detail = X display' ;;
     esac
     grep -E -m1 "$want" /tmp/miss.txt | sed "s|^|  $f: |"; grep -qE "$want" /tmp/miss.txt || { bad "$f: its part isn't unknown with a reason"; diff /tmp/all.txt /tmp/miss.txt | grep -E 'state|reason|detail' | head; }
