@@ -92,3 +92,8 @@ required is missing:
 The portable build of `42e7a77` on both guests, one after the other. `check` over both: **PASS**, with the
 same results as the rerun above, strict confinement included. In the snap no library raised
 `SANDBOX_PERMISSION_MISSING`, with the auto-connected plugs or with every plug connected.
+
+### Rerun, 1 Jan 2027: AudioCaps 1.1.6, DisplayCaps 1.1.1, InputCaps 1.1.2
+
+The portable build of `68f3bab` on both guests, one after the other. `check` over both: **PASS**, with the same results as
+the rerun above.

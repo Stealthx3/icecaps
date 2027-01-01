@@ -9,9 +9,9 @@ icesuite-release, the GitHub repository and publishing are the owner's. Nothing 
 | --- | --- | --- | --- |
 | P0 Parity vectors | Both libraries pass every vector, or each difference is a filed bug | Passed (23 vectors × 2 libraries, 0 differences; set 1.2); the tick is the owner's | `docs/gates/P0.md`, `docs/gates/1.0.md` |
 | P1 Back-port | AudioCaps 1.3 passes its gates and every vector, ABI still 1 | **Not started**; it follows AudioCaps 1.2, which is held for a Windows hardware test. **The owner decides whether 1.0 waits for it** | — |
-| P2 The bundle | The four examples print the same output through IceCaps as through the single libraries | Passed, rerun 31 Dec; the tick is the owner's | `docs/gates/P2.md` |
+| P2 The bundle | The four examples print the same output through IceCaps as through the single libraries | Passed, rerun 1 Jan; the tick is the owner's | `docs/gates/P2.md`, `docs/gates/1.0.md` |
 | P3 Cross-checks | Against the lab's living room, Deck and desk each check gives the expected answer, unknown where a profile lacks the data | Passed, rerun 31 Dec (6 fixtures, 40 rule cases); the tick is the owner's | `docs/gates/P3.md` |
-| P4 1.0 | IceFin Player 2.0's branch links IceCaps in place of AudioCaps and its tests still pass | **IceFin Player's session**, after its 1.0.5. Its preview build (`b2c16c7`) has AudioCaps 1.1.5's memory fault, so it needs a new one; it also has `docs/migrating.md` | `packaging/README.md`, `docs/consumers.md` |
+| P4 1.0 | IceFin Player 2.0's branch links IceCaps in place of AudioCaps and its tests still pass | **IceFin Player's session**, after its 1.0.5. It has preview.15 (`1a5c64c`, with AudioCaps 1.1.6) and `docs/migrating.md` | `packaging/README.md`, `docs/consumers.md` |
 
 `cargo test` runs the parity runner, the rules, the bundle and the scenario tests (55);
 `scripts/gate-examples.sh` the P2 gate; `python3 tools/parity/build.py --check` and
@@ -49,11 +49,10 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 
 **IceCaps' session**
 
-1. IceFin's preview build with AudioCaps 1.1.6.
-2. The changelog's date, on the day of the gate.
+1. The changelog's date, on the day of the gate.
 
 The release checks, the hour of fuzzing included, are in `docs/gates/1.0.md`. They ran with AudioCaps
-1.1.5; the move to 1.1.6 is checked by CI only, as that page says. The
+1.1.5; with 1.1.6 the examples, sandbox and new memory checks were run again, as that page says. The
 draft step of the release workflow has never run; the first tag runs it.
 
 ## Known limits in 1.0

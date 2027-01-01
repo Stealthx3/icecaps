@@ -48,6 +48,9 @@ receives with the working tree.
 read a mock BlueZ and a real headless Mutter the same. The other gates replay captures, which never
 touch D-Bus.
 
+`scripts/live-memory.sh OLD_ARCHIVE NEW_ARCHIVE` on the main guest: probes under valgrind with PipeWire running,
+when AudioCaps or its PipeWire crates move. The old archive must hold a known fault (preview.13 does).
+
 ## Fuzzing
 `scripts/fuzz.sh short 60` runs each target for a minute; CI does that on every pull request. The long run
 is the lab's, before a release, in one command on the host:
