@@ -46,6 +46,11 @@ done | sort -u > "$T/declared.txt"
 nm -D --defined-only "$R/lib/libicecaps.so.1" | awk '$2 ~ /^[TDBRVW]$/ {print $3}' | sort > "$T/exports.txt"
 cmp -s "$T/declared.txt" "$T/exports.txt" && echo "exports: exactly the headers' $(wc -l < "$T/exports.txt") functions" \
   || { echo "exports FAIL:"; diff "$T/declared.txt" "$T/exports.txt" | head; fail=1; }
+# It must load on a system without these: it opens them itself (crates/icecaps-ffi/syslibs).
+for f in lib/libicecaps.so.1 bin/icecaps; do
+  n="$(readelf -d "$R/$f" | grep NEEDED | grep -cE 'libpipewire|libpulse|libasound|libxcb' || true)"
+  [ "$n" = 0 ] && echo "$f: needs no sound or X11 library to load" || { echo "$f FAIL: linked with $n sound or X11 libraries"; fail=1; }
+done
 cc -std=c11 -Wall -Werror -I"$R/include" examples/c/probe.c -L"$R/lib" -licecaps -o "$T/probe"
 if LD_LIBRARY_PATH="$R/lib" "$T/probe" tests/fixtures/scenarios/desk > "$T/shipped.txt"; then
   echo "C example on the desk fixture: ok ($(wc -l < "$T/shipped.txt") lines)"

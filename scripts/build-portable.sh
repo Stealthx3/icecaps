@@ -21,7 +21,7 @@ podman run --rm --network=host --userns=keep-id -u 0 \
   -v "$PWD:/src:Z" -v "$cache/cargo:/cargo:Z" -v "$cache/rustup:/rustup:Z" \
   -e CARGO_HOME=/cargo -e RUSTUP_HOME=/rustup -e CARGO_TARGET_DIR=/src/target/portable/build \
   -e TOOLCHAIN="$toolchain" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
-  ${ICECAPS_VERSION:+-e ICECAPS_VERSION="$ICECAPS_VERSION"} \
+  ${ICECAPS_VERSION:+-e ICECAPS_VERSION="$ICECAPS_VERSION"} ${ICECAPS_SYSLIBS:+-e ICECAPS_SYSLIBS="$ICECAPS_SYSLIBS"} \
   "$img" bash -euo pipefail -c '
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq
@@ -40,7 +40,10 @@ podman run --rm --network=host --userns=keep-id -u 0 \
     cp "$CARGO_TARGET_DIR/release/libicecaps.so" "$out/libicecaps.so.1"
     cp include/icecaps.h include/audiocaps.h include/displaycaps.h include/inputcaps.h "$out/"
     readelf -d "$out/libicecaps.so.1" | sed -n "s/.*SONAME.*\[\(.*\)\]/\1/p" > "$out/soname.txt"
-    ldd "$out/icecaps" "$out/libicecaps.so.1" | awk "/=> \\//{print \$3}" | sort -u > "$out/needed-libs.txt"
+    # IceCaps opens four libraries at the first call instead of linking them, so ldd has to be asked about them too.
+    opened="$(sed -n "s/^ *\[LIB_.*\] = \"\(.*\)\",$/\/usr\/lib\/x86_64-linux-gnu\/\1/p" crates/icecaps-ffi/syslibs/syslibs.c)"
+    [ "$(echo "$opened" | wc -l)" = 4 ]
+    { echo "$opened" | sed "s/^/opened => /"; ldd "$out/icecaps" "$out/libicecaps.so.1" $opened; } | awk "/=> \\//{print \$3}" | sort -u > "$out/needed-libs.txt"
     objdump -T "$out/icecaps" "$out/libicecaps.so.1" | grep -o "GLIBC_[0-9.]*" | sort -uV | tail -1 > "$out/glibc.txt"
     rm -rf "$out/ubuntu-libs"; mkdir -p "$out/ubuntu-libs"
     xargs -a "$out/needed-libs.txt" cp -L -t "$out/ubuntu-libs/"
