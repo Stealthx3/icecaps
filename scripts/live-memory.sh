@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # live-memory.sh OLD_ARCHIVE NEW_ARCHIVE — lab main guest: live probes through libicecaps.so.1 under valgrind
-# with a real PipeWire running; every other gate replays captures or has no sound server. Takes two release or
-# preview archives. The old one must hold a known fault (AudioCaps before 1.1.6), or a pass proves nothing;
-# the new one must show no invalid access and no loss that grows with the number of probes.
+# with a real PipeWire running, which no other gate does. Takes two release or preview archives. The old one
+# must hold a known fault (AudioCaps before 1.1.6), or a pass proves nothing; the new one must show no invalid
+# access and no loss that grows with the number of probes.
 #   icesuite lab put <each archive> /home/lab/archives/
 #   icesuite lab exec 'bash scripts/live-memory.sh ~/archives/<old> ~/archives/<new>'
 # PipeWire runs in a private runtime folder. Packages this script added go again afterwards, so the other

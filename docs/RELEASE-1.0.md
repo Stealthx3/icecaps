@@ -49,7 +49,8 @@ the libraries' code through an IceCaps release or its lock, not by resolving the
 
 **IceCaps' session**
 
-1. The changelog's date, on the day of the gate.
+1. One short lab visit: probes inside a Flatpak and a strict snap with PipeWire running (`docs/gates/1.0.md`).
+2. The changelog's date, on the day of the gate.
 
 The release checks, the hour of fuzzing included, are in `docs/gates/1.0.md`. They ran with AudioCaps
 1.1.5; with 1.1.6 the examples, sandbox and new memory checks were run again, as that page says. The
