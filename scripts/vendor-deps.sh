@@ -5,15 +5,16 @@
 # Runs on the host, where the sibling checkouts are.
 #   - include/audiocaps.h, include/displaycaps.h, include/inputcaps.h: the libraries' headers, verbatim
 # (Cargo takes the libraries' code from their tags on GitHub.)
-# Usage: scripts/vendor-deps.sh [--check] [<dir holding the checkouts>]   (default: the parent folder)
+# Usage: scripts/vendor-deps.sh [--check] [<dir holding the checkouts>]   (default: the parent folder,
+# or ICECAPS_DEPS: fresh clones, when a checkout there lacks the tag; those are other sessions' to fetch)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 check=0; [ "${1:-}" = --check ] && { check=1; shift; }
-ROOT="${1:-..}"
+ROOT="${1:-${ICECAPS_DEPS:-..}}"
 # repo tag commit (keep in step with Cargo.toml and docs/DECISIONS.md)
-PINS="audiocaps v1.1.6 81881ff08d715cb4a347b7ba1f3f05c424b88e30
-displaycaps v1.1.0 b69e0c23ddc9f65ca66fb1e43fb437f20193386e
-inputcaps v1.1.1 3834794478cf8437f2a103da0ee11fcedfed7ad3"
+PINS="audiocaps v1.1.7 ca23e8ac4452def8ac53c367a8fb54204f34e634
+displaycaps v1.1.2 38de14ca4219b68d6f0f0a04360adb214f312a75
+inputcaps v1.1.2 46a07460421c2643779cc85cdf6154aa1c040c23"
 bad=0
 while read -r repo tag commit; do
   have="$(git -C "$ROOT/$repo" rev-parse "$tag^{commit}")"

@@ -43,6 +43,22 @@ receives with the working tree.
 - Then `icesuite lab put build/captures /home/lab/src/build` and
   `icesuite lab run 'bash scripts/import-scenarios.sh'` make `tests/fixtures/scenarios/`.
 
+## A dependency moves in the lock
+`scripts/live-compare.sh OLD_LOCK` on the main guest: the bundle with the old and the new lock must
+read a mock BlueZ and a real headless Mutter the same. The other gates replay captures, which never
+touch D-Bus.
+
+`scripts/live-memory.sh OLD_ARCHIVE NEW_ARCHIVE` on the main guest: probes under valgrind with PipeWire running,
+when AudioCaps or its PipeWire crates move. The old archive must hold a known fault (preview.13 does).
+
+`scripts/live-sound.sh flatpak` on the main guest, then `snap` on the snap guest: 20 probes in one process inside the
+sandbox with PipeWire running, when AudioCaps, the packaging templates or the staged libraries change.
+
+`scripts/check-syslibs.sh` on the main guest, after `sudo modprobe snd-dummy`: IceCaps with and without the four
+libraries it opens itself. CI runs it on every pull request, but has no sound card, so there ALSA's device calls aren't reached.
+Debian's cloud kernel, which the guest starts by default, has no sound modules. `linux-image-amd64` is installed for this check
+and started once with `grub-reboot`; the default entry stays the cloud kernel.
+
 ## Fuzzing
 `scripts/fuzz.sh short 60` runs each target for a minute; CI does that on every pull request. The long run
 is the lab's, before a release, in one command on the host:

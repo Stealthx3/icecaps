@@ -89,6 +89,7 @@ cmd_snap() {
   install -m755 "$P/icecaps" "$D/bin/icecaps"
   install -m755 "$P/libicecaps.so.1" "$D/lib/"
   for sc in $SCENARIOS; do cp -r "$SRC/tests/fixtures/scenarios/$sc" "$D/share/icecaps/fixtures/"; done
+  cp -a "$P/snap-data/usr" "$D/"    # what the staged PipeWire and ALSA libraries read at run time
   local core=/snap/core24/current
   for l in "$P"/ubuntu-libs/*; do   # stage only what core24 lacks
     n="$(basename "$l")"
@@ -109,7 +110,7 @@ PY
   done
   snap debug confinement > "$W/snap-confinement.txt"
   record snap-live-auto snap run "$SNAPNAME" probe --options "$OPTS"
-  for plug in alsa hardware-observe kernel-module-observe bluez joystick raw-input system-observe; do
+  for plug in pipewire alsa hardware-observe kernel-module-observe bluez joystick raw-input system-observe; do
     sudo snap connect "$SNAPNAME:$plug" 2>>"$W/snap-connect.err" || echo "connect $plug failed" >> "$W/snap-connect.err"
   done
   snap connections "$SNAPNAME" > "$W/snap-full.connections"

@@ -12,12 +12,16 @@ a required permission is missing (InputCaps since 1.1.0; it had `SANDBOX_NO_INPU
 - **Build** `libicecaps.so.1` and the `icecaps` command with `scripts/build-portable.sh`: an Ubuntu
   24.04 container, so they need glibc 2.34 or newer and run on the freedesktop 24.08 runtime and on
   core24. `target/portable/ubuntu-libs/` holds what a core24 snap must stage (the ALSA, PipeWire,
-  PulseAudio and XCB client libraries the snap base lacks).
+  PulseAudio and XCB client libraries the snap base lacks). IceCaps opens those at run time and isn't linked with
+  them, so packaging tools don't find them: list them yourself
+  ([`docs/consumers.md`](../docs/consumers.md#libraries-icecaps-needs-at-run-time)).
 - **Flatpak:** [`flatpak/finish-args.yml`](flatpak/finish-args.yml), the union of the three
   libraries' templates, and a test app,
   [`flatpak/io.github.stealthx3.IceCapsProbe.yml`](flatpak/io.github.stealthx3.IceCapsProbe.yml)
   (lab only, not published).
-- **Snap:** [`snap/snapcraft.yaml`](snap/snapcraft.yaml), the union of the three libraries' plugs.
+- **Snap:** [`snap/snapcraft.yaml`](snap/snapcraft.yaml), the union of the three libraries' plugs. Copy its
+  `environment` and `stage-packages` too: a core24 snap has to bring PipeWire's client modules, plugins and
+  `client.conf`, and ALSA's configuration (`target/portable/snap-data/`), and the variables that point to them.
 
 What each permission unlocks is each library's to say: see AudioCaps', DisplayCaps' and InputCaps'
 `packaging/README.md` at the pinned tags; the templates keep their comments. In short:
@@ -27,6 +31,17 @@ What each permission unlocks is each library's to say: see AudioCaps', DisplayCa
 | DisplayCaps | `--socket=wayland`, `--device=dri` | `--socket=fallback-x11`, `--talk-name=org.gnome.Mutter.DisplayConfig` | `wayland`, `opengl`, `x11` (auto); `kernel-module-observe` |
 | AudioCaps | `--socket=pulseaudio` | `--filesystem=xdg-run/pipewire-0:ro`, `--system-talk-name=org.bluez` | `audio-playback`, `pipewire` (auto); `alsa`, `hardware-observe`, `kernel-module-observe`, `bluez` |
 | InputCaps | `--device=input` | — | `joystick`, `raw-input`, `hardware-observe`, `system-observe` |
+
+What an app in a strict snap gets of the sound system, tested with PipeWire running (`docs/gates/1.0.md`):
+
+| Connected | It can read | It can't read |
+| --- | --- | --- |
+| Nothing | displays and input devices by their own plugs | any sound server or output |
+| `audio-playback` (auto) | the outputs, through PipeWire's PulseAudio side | PipeWire itself and WirePlumber |
+| `pipewire` too | the outputs, PipeWire and WirePlumber | ALSA's devices and the driver |
+| `alsa`, `hardware-observe`, `kernel-module-observe` too | ALSA's devices and the driver's parameters (the guest had no sound card, so only the sequencer's ports showed) | CEC: no snap interface grants it |
+
+If PipeWire stays `unknown` with "Creation failed" although the plug is connected, the snap lacks the files above.
 
 `--device=all` only for the opt-ins (DDC/CI, CEC, raw HID). Never require it for IceCaps' sake.
 
@@ -86,3 +101,14 @@ required is missing:
 - **Snap** (strict): replays identical. No library raises the code, with the auto-connected plugs or
   with every plug connected.
 - `check` over both: **PASS**.
+
+### Rerun, 31 Dec 2026: AudioCaps 1.1.5, DisplayCaps 1.1.1, InputCaps 1.1.2
+
+The portable build of `42e7a77` on both guests, one after the other. `check` over both: **PASS**, with the
+same results as the rerun above, strict confinement included. In the snap no library raised
+`SANDBOX_PERMISSION_MISSING`, with the auto-connected plugs or with every plug connected.
+
+### Rerun, 1 Jan 2027: AudioCaps 1.1.6, DisplayCaps 1.1.1, InputCaps 1.1.2
+
+The portable build of `68f3bab` on both guests, one after the other. `check` over both: **PASS**, with the same results as
+the rerun above.

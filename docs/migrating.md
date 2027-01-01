@@ -27,8 +27,12 @@ table, its own context and its own lock (`probeLock()`), exactly as now.
 | Today | With IceCaps |
 | --- | --- |
 | `libaudiocaps.so.1`, `libdisplaycaps.so.1`, `libinputcaps.so.1` | `libicecaps.so.1` (needs glibc 2.34; runs in the freedesktop 24.08 runtime and core24) |
-| `fetch-audiocaps.sh` (1.1.3), `fetch-displaycaps.sh` (1.0.0), `fetch-inputcaps.sh` (builds commit `a4c3cbb`) | one archive: IceCaps' preview build (below), then its release, checked against its SHA-256, the same layout as DisplayCaps' archive (`lib/`, `include/`, `bin/`) |
+| `fetch-audiocaps.sh` (1.1.6), `fetch-displaycaps.sh` (1.1.1), `fetch-inputcaps.sh` (1.1.2) | one archive: IceCaps' preview build (below), then its release, checked against its SHA-256, the same layout as DisplayCaps' archive (`lib/`, `include/`, `bin/`) |
 | Three Flatpak modules and three permission sets | one module; the permissions are the union, in [`packaging/flatpak/finish-args.yml`](../packaging/flatpak/finish-args.yml) |
+
+**System libraries:** IceCaps opens `libpipewire`, `libpulse`, `libasound` and `libxcb` itself and also loads without them.
+If your package got them as dependencies of the single libraries, name them now
+([consumers.md](consumers.md#libraries-icecaps-needs-at-run-time)).
 
 ### The preview build, until IceCaps 1.0 is released
 
@@ -58,9 +62,9 @@ summary shows the SHA-256.
   place of `curl`, checks it against the pinned SHA-256 exactly as `fetch-displaycaps.sh` does, and
   unpacks it. Once IceCaps 1.0 is released, the same script switches to the release URL.
 
-**The versions move too.** IceCaps holds AudioCaps **1.1.6**, DisplayCaps **1.1.0** and InputCaps
-**1.1.1**. IceFin pins AudioCaps 1.1.3, DisplayCaps 1.0.0 and the InputCaps commit just before
-1.1.0, so moving to IceCaps also moves all three. Section 5 keeps those changes apart from the bundle.
+**The versions move too.** IceCaps holds AudioCaps **1.1.7**, DisplayCaps **1.1.2** and InputCaps
+**1.1.2**. IceFin's 2.0 branch pins AudioCaps 1.1.6, DisplayCaps 1.1.1 and InputCaps 1.1.2, so moving to
+IceCaps also moves the first two. Section 5 keeps those changes apart from the bundle.
 
 ## 2. The functions IceFin calls: all there
 
@@ -108,8 +112,11 @@ char *links = icecaps_links_json(snap);        /* which display, sink and remote
 - **`icecaps_can_play(snap, audio_id, display_id, …)`** asks `ac_can_play` and
   `dc_snapshot_can_show` and joins their answers, with `display_id` NULL meaning the display
   `same_device` links to the audio endpoint. When none is linked, for example with two connected
-  displays of one model, NULL returns `ICECAPS_ERROR`, so pass the display the film plays on. It is the
-  one call that replaces two of IceFin's.
+  displays of one model, NULL answers `ICECAPS_UNKNOWN` (or `ICECAPS_NO`, if the sound alone can't play) and
+  `display_id` is null in the reasons: pass the display the film plays on. It is the one call that replaces
+  two of IceFin's.
+- **Check each part for NULL,** and keep a context to one thread at a time; the rules are in `consumers.md`, under
+  Threads. IceFin's own lock is more than enough.
 - **One context per probe kind.** As with the libraries, don't share an IceCaps context with a
   single-library context for the same thing.
 
@@ -137,7 +144,7 @@ Compare in two steps, so a difference is either the bundle's or a library releas
 at once.
 
 1. **The bundle against the same library versions.** Build IceFin twice, with the three single
-   libraries at IceCaps' versions (AudioCaps 1.1.6, DisplayCaps 1.1.0, InputCaps 1.1.1) and with
+   libraries at IceCaps' versions (AudioCaps 1.1.7, DisplayCaps 1.1.2, InputCaps 1.1.2) and with
    `ICEFIN_ICECAPS_SONAME`, and compare:
    - **Symbols.** Each `Api` resolves every function it wants: the same "missing functions" log
      line, and the same status. `nm -D --defined-only libicecaps.so.1` lists the 86.
@@ -149,9 +156,10 @@ at once.
      and the web parity check (`tests/icefin/web/parity.py`). That means the same carrier mode
      (section 2) and the Virtual AV decisions unchanged (161 of
      161, D57).
-2. **The library releases.** Against IceFin's current pins (AudioCaps 1.1.3, DisplayCaps 1.0.0,
-   InputCaps `a4c3cbb`), the remaining differences should be exactly these. Take the rows up to the
-   versions your IceCaps holds (`icecaps --version`):
+2. **The library releases.** Against IceFin's current pins (AudioCaps 1.1.6, DisplayCaps 1.1.1,
+   InputCaps 1.1.2), the remaining differences should be exactly the last two rows. The rows above them are for an
+   app that comes from older versions; take those between your versions and the ones your IceCaps holds
+   (`icecaps --version`):
 
    | Release | What IceFin can see change |
    | --- | --- |
@@ -159,7 +167,11 @@ at once.
    | InputCaps `a4c3cbb` → 1.1.0 | **Only the version strings:** `inc_version()`, `library_version` and the schema version. `a4c3cbb` is the commit just before the release: it already has `inc_version`, `library_version`, the numeric CEC address, the Bluetooth address in upper case and the shared `SANDBOX_PERMISSION_MISSING`. |
    | InputCaps 1.1.0 → 1.1.1 | **Bluetooth controllers** that BlueZ carries over uhid (Bluetooth LE always; classic by default from BlueZ 5.74) go from virtual to physical. IceFin's `isVirtual`, and the origin its Controllers page and report show, change for them. Their `id` becomes stable across reconnects, so an id saved from an earlier version changes once. A remapper's pad that claims Bluetooth stays virtual. In a strict snap with only the `joystick` plug they still come out as virtual; `raw-input`, `hardware-observe` and `system-observe` fix that. Schema unchanged. InputCaps checked this with simulated pads; a real Bluetooth pad is still to be checked. |
    | AudioCaps 1.1.3 → 1.1.4 | `ac_version` exists, so `carrierFor()` goes by the version. With **two connected displays of one model**, both outputs report the model's sink key and no serial or connector (IceFin doesn't read `sink_key`). `SANDBOX_PERMISSION_MISSING` only for a required permission, and not in a snap with nothing to reach. Reserved HDMI latency values read as "not given". |
-   | AudioCaps 1.1.4 → 1.1.6 | Only the version strings. 1.1.6 stops a probe with PipeWire running from writing to freed memory, which could crash the app. |
+   | AudioCaps 1.1.4 → 1.1.5, InputCaps 1.1.1 → 1.1.2 | Only the version strings. The change is in their `capture` programs. |
+   | AudioCaps 1.1.5 → 1.1.6 | Only the version strings. 1.1.6 stops a probe with PipeWire running from writing to freed memory, which could crash the app. |
+   | DisplayCaps 1.1.0 → 1.1.1 | The version strings; and a replayed capture made with 1.1.1 shows its serials as `redacted-serial-1` instead of a hash. Live snapshots are the same. |
+   | AudioCaps 1.1.6 → 1.1.7 | PulseAudio: **passthrough is `unknown`, with a reason, for an output whose formats the server doesn't list.** Before, it was known to have none. Over SSH with X11 forwarding, an X server that accepts the connection but never answers keeps PulseAudio `unknown` (`timeout`) in that app while the connection stays open, and a probe with `deadline_ms` 0 waits just as long. Before, it held up the whole probe. Crash fixes for apps with several threads. |
+   | DisplayCaps 1.1.1 → 1.1.2 | In an X11 session whose server accepts only `XDM-AUTHORIZATION-1` (some XDMCP logins), the X11 facts are `unknown`, with a reason. Otherwise only the version strings. Crash fixes for X11 sessions. |
 
    Anything else is a regression to report.
 

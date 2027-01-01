@@ -6,7 +6,7 @@ three: one shared library, one header and one command, plus the answers no singl
 because they need two of them at once (which display, audio sink and CEC remote are the same TV; the
 lip-sync offset to start from; whether sound follows the picture; which setup this is).
 
-**Status:** 1.0 candidate (P0–P4 built; the release is the owner's, see [docs/RELEASE-1.0.md](docs/RELEASE-1.0.md)). Not released.
+**Status:** 1.0.0 for Linux ([release notes](docs/release-notes/v1.0.0.md)).
 
 Using it: [docs/consumers.md](docs/consumers.md); moving an app from the three libraries:
 [docs/migrating.md](docs/migrating.md). Packaging: [packaging/README.md](packaging/README.md).
@@ -37,9 +37,16 @@ icecaps_snapshot_free(snap);
 icecaps_context_free(ctx);
 ```
 
+## Needed at run time
+
+For full answers: `libpipewire-0.3.so.0`, `libpulse.so.0`, `libasound.so.2` and `libxcb.so.1`. IceCaps opens them if they
+are there and also loads without them; then the part that needs the missing one is `unknown`. Packages must name them
+as dependencies themselves, because the binary no longer does
+([docs/consumers.md](docs/consumers.md#libraries-icecaps-needs-at-run-time)).
+
 ## Coming (see [docs/PLAN.md](docs/PLAN.md))
 
-- The release through icesuite-release (the owner's), and IceCaps for Windows (1.1).
+- IceCaps for Windows (1.1).
 
 ## Building and testing
 

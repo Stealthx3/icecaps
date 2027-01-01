@@ -15,7 +15,7 @@ while IFS= read -r -d '' f; do
   esac
   n=$((n + 1))
   head -n 5 -- "$f" | grep -qF -- "$want" || { echo "spdx: $f has no '$want' in its first five lines" >&2; bad=$((bad + 1)); }
-done < <(git ls-files -z -- '*.rs' '*.sh' '*.py' '*.mjs' '*.c' '*.h' '*.cpp' '*.cs' '*.csproj' '*.toml' '*.yml' '*.yaml' \
+done < <(git ls-files -z -- '*.rs' '*.sh' '*.py' '*.mjs' '*.c' '*.h' '*.S' '*.cpp' '*.cs' '*.csproj' '*.toml' '*.yml' '*.yaml' \
            ':!tests/fixtures' ':!parity' ':!docs/standards')
 [ "$n" -gt 0 ] || { echo "spdx: no files found (run it in a git checkout)" >&2; exit 1; }
 echo "spdx: $n files checked, $bad without the header; $shims icesuite-devkit launchers left out"

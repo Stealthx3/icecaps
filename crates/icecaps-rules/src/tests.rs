@@ -469,7 +469,7 @@ fn bluetooth_in_the_clear_joins_without_naming_the_address() {
 }
 
 /// Every form a replayed capture's first address can arrive in: as InputCaps passes it on from its
-/// next version, in the clear, and hashed (AudioCaps, and InputCaps up to 1.1.1). The hash was
+/// next version, in the clear, and hashed (AudioCaps, and InputCaps up to 1.1.2). The hash was
 /// computed apart from the code: SHA-256 of 00:00:5E:00:53:00, first 16 digits.
 const NUMBERED: [(&str, &str); 5] = [
     ("redacted", "00:00:5E:00:53:00"),

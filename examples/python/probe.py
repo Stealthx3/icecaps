@@ -7,6 +7,7 @@ Same output as probe.c.
 Run: ICECAPS_LIB=target/release/libicecaps.so python3 examples/python/probe.py COMBINED_FIXTURE_DIR
 """
 import ctypes as C
+import json
 import os
 import sys
 
@@ -53,7 +54,6 @@ sig("inc_snapshot_device_id", S, P, C.c_size_t)
 OPTIONS = b'{"audio":{"deadline_ms":0},"display":{"deadline_ms":0},"input":{"deadline_ms":0}}'
 ONE = b'{"deadline_ms":0}'
 ANSWER = ["error", "unknown", "no", "yes"]
-ICECAPS_ERROR = -2
 
 
 def own(ptr, prefix):
@@ -64,10 +64,13 @@ def own(ptr, prefix):
 
 def film(snap, audio_id, display_id):
     """Can this film play on an audio output and a display? None for the display means the one the
-    bundle links to that output. ICECAPS_ERROR says there is none to use (analog output, or two
+    bundle links to that output. The second value is False when there is none (analog output, or two
     connected displays of one model): list the displays, let the user choose, and pass that id."""
-    return lib.icecaps_can_play(snap, audio_id, display_id, b"pipe_wire", b'{"codec":"ac3"}', None,
-                                b'{"width":3840,"height":2160,"frame_rate_millihz":23976}', None)
+    why = P()
+    a = lib.icecaps_can_play(snap, audio_id, display_id, b"pipe_wire", b'{"codec":"ac3"}', None,
+                             b'{"width":3840,"height":2160,"frame_rate_millihz":23976}', C.byref(why))
+    reasons = own(why, "icecaps")
+    return a, not reasons or json.loads(reasons)["display_id"] is not None
 
 
 def films(snap):
@@ -77,8 +80,8 @@ def films(snap):
     outputs = [lib.ac_snapshot_endpoint_id(audio, k) for k in range(lib.ac_snapshot_endpoint_count(audio))]
     linked = 0
     for eid in outputs:
-        a = film(snap, eid, None)
-        if a == ICECAPS_ERROR:
+        a, has_display = film(snap, eid, None)
+        if not has_display:
             continue
         linked += 1
         print(f"film on {eid.decode()} and its linked display: {ANSWER[a + 2]}")
@@ -86,7 +89,7 @@ def films(snap):
         return
     for k in range(lib.dc_snapshot_endpoint_count(display)):
         chosen = lib.dc_snapshot_endpoint_id(display, k)
-        print(f"film on {outputs[0].decode()} and {chosen.decode()}: {ANSWER[film(snap, outputs[0], chosen) + 2]}")
+        print(f"film on {outputs[0].decode()} and {chosen.decode()}: {ANSWER[film(snap, outputs[0], chosen)[0] + 2]}")
 
 
 def same_as_direct(d, snap):
